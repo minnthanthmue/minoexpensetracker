@@ -20,7 +20,6 @@ import type {
   MonthlyBudgetRecord,
   Subcategory,
   Transaction,
-  TransactionTemplate,
   TransactionType,
 } from '../types/mino';
 import {
@@ -41,7 +40,6 @@ import { PWAInstallButton } from './PWAInstallButton';
 
 interface SettingsScreenProps {
   transactions: Transaction[];
-  transactionTemplates: TransactionTemplate[];
   budgetHistory: MonthlyBudgetRecord[];
   categories: Category[];
   subcategories: Subcategory[];
@@ -67,7 +65,6 @@ interface SettingsScreenProps {
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   transactions,
-  transactionTemplates,
   budgetHistory,
   categories,
   subcategories,
@@ -297,7 +294,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       transactions,
       categories,
       subcategories,
-      transactionTemplates,
       budgetHistory,
       settings,
     };
@@ -345,7 +341,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const visibleCategories = categories.filter((c) => c.type === catType);
 
   return (
-    <div className="space-y-8 max-w-2xl">
+    <div className="space-y-6">
       <header>
         <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
           Settings
@@ -953,7 +949,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <div className="my-3 rounded-2xl border border-[#EABFD0]/70 bg-[#FCE8F0]/65 p-4 dark:border-[#EABFD0]/25 dark:bg-[#EABFD0]/[0.08]" role="alertdialog" aria-labelledby="restore-confirm-title">
               <h3 id="restore-confirm-title" className="text-sm font-semibold text-[#7A2948] dark:text-[#F8C4D7]">Replace local data?</h3>
               <p className="mt-1 text-xs leading-relaxed text-[#6D6771] dark:text-[#D4CFD9]">
-                This backup contains {pendingRestore.transactions.length} transactions. Restoring it replaces your current transactions, categories, shortcuts, budget history and settings.
+                This backup contains {pendingRestore.transactions.length} transactions. Restoring it replaces your current transactions, categories, budget history and settings.
               </p>
               <div className="mt-3 flex justify-end gap-2">
                 <button type="button" onClick={() => setPendingRestore(null)} className="min-h-10 rounded-lg border border-[#29252B]/10 bg-white/75 px-3 text-xs font-medium text-[#514B55] dark:border-white/10 dark:bg-white/[0.05] dark:text-[#D4CFD9]">Cancel</button>
@@ -989,7 +985,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-xs text-[#6D6771] dark:text-[#A29CA8]">
-                  Delete transactions and shortcuts, and reset settings and budget history?
+                  Delete all transactions and reset settings and budget history?
                 </span>
                 <div className="flex items-center gap-2 shrink-0">
                   <button

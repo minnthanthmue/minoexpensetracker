@@ -142,7 +142,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
               type="button"
               onClick={() => setMonthFilter(shiftMonth(activeMonth, -1))}
               aria-label="Previous month"
-              className="btn-tactile min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8] hover:bg-white/65 dark:hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+              className="btn-tactile min-h-11 min-w-11 flex items-center justify-center rounded-xl text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8] hover:bg-white/65 dark:hover:bg-white/6 focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
             >
               <ChevronLeft className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -153,7 +153,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -3 }}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="min-w-[132px] text-center text-sm font-medium text-[#29252B] dark:text-[#F5F2F8] truncate"
+                className="min-w-33 text-center text-sm font-medium text-[#29252B] dark:text-[#F5F2F8] truncate"
               >
                 {formatMonthLabel(monthFilter)}
               </motion.span>
@@ -162,7 +162,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
               type="button"
               onClick={() => setMonthFilter(shiftMonth(activeMonth, 1))}
               aria-label="Next month"
-              className="btn-tactile min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8] hover:bg-white/65 dark:hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+              className="btn-tactile min-h-11 min-w-11 flex items-center justify-center rounded-xl text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8] hover:bg-white/65 dark:hover:bg-white/6 focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
             >
               <ChevronRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -182,7 +182,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
         </div>
 
         {/* Search & Type Segmented Control */}
-        <div className="flex flex-col sm:flex-row gap-2.5">
+        <div className="flex flex-col gap-2.5">
           <div className="relative flex-1 min-w-0">
             <Search
               className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#89838D] dark:text-[#A29CA8] pointer-events-none"
@@ -219,7 +219,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
             <div
               role="group"
               aria-label="Filter by type"
-              className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/70 dark:bg-white/[0.05] border border-white/80 dark:border-white/[0.08] sm:w-[240px] shrink-0"
+              className="grid w-full grid-cols-3 gap-1 p-1 rounded-xl bg-white/70 dark:bg-white/[0.05] border border-white/80 dark:border-white/[0.08] shrink-0"
             >
               {(
                 [

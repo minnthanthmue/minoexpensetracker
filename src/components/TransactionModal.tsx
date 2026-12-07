@@ -9,11 +9,9 @@ import type {
   PaymentMethod,
   Subcategory,
   Transaction,
-  TransactionTemplate,
   TransactionType,
 } from '../types/mino';
 import { getCurrencyMeta, getTodayLocalDate, isValidLocalDate } from '../utils/format';
-import type { TransactionTemplateInput } from '../hooks/useMinoStore';
 import {
   CATEGORY_ICON_OPTIONS,
   CategoryBadge,
@@ -24,7 +22,7 @@ import {
 interface TransactionModalProps {
   isOpen: boolean;
   editingTransaction: Transaction | null;
-  prefillTransaction: Transaction | TransactionTemplate | null;
+  prefillTransaction: Transaction | null;
   categories: Category[];
   subcategories: Subcategory[];
   currency: CurrencyCode;
@@ -39,7 +37,6 @@ interface TransactionModalProps {
     paymentMethod?: PaymentMethod;
     date: string;
   }) => boolean;
-  onSaveTemplate: (data: TransactionTemplateInput) => boolean;
   onDuplicate: (transaction: Transaction) => void;
   onDelete?: (id: string) => void;
   onAddCategory: (input: {
@@ -59,7 +56,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   currency,
   onClose,
   onSave,
-  onSaveTemplate,
   onDuplicate,
   onDelete,
   onAddCategory,
@@ -75,7 +71,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [date, setDate] = useState(getTodayLocalDate());
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [templateStatus, setTemplateStatus] = useState<string | null>(null);
 
   const [showNewCat, setShowNewCat] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -102,7 +97,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     if (!isOpen) return;
     setError(null);
     setConfirmDelete(false);
-    setTemplateStatus(null);
     setShowNewCat(false);
     setNewCatName('');
     setIconManuallyPicked(false);
@@ -144,7 +138,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setPaymentMethod(prefillTransaction.paymentMethod ?? '');
       setDescription(prefillTransaction.description ?? '');
       setNotes(prefillTransaction.notes ?? '');
-      setDate('date' in prefillTransaction ? prefillTransaction.date : getTodayLocalDate());
+      setDate(prefillTransaction.date);
     } else {
       setType('expense');
       setAmountInput('');
@@ -253,37 +247,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     onClose();
   };
 
-  const handleSaveTemplate = () => {
-    const numeric = Number.parseFloat(amountInput);
-    if (!Number.isFinite(numeric) || numeric <= 0) {
-      setError('Enter an amount greater than zero.');
-      amountRef.current?.focus();
-      return;
-    }
-    const amount = currencyMeta.decimals === 0
-      ? Math.round(numeric)
-      : Math.round(numeric * 100) / 100;
-    if (amount <= 0) {
-      setError('Enter an amount greater than zero.');
-      return;
-    }
-    const saved = onSaveTemplate({
-      type,
-      amount,
-      categoryId,
-      ...(subcategoryId ? { subcategoryId } : {}),
-      description,
-      ...(notes.trim() ? { notes: notes.trim() } : {}),
-      ...(paymentMethod ? { paymentMethod } : {}),
-    });
-    if (saved) {
-      setError(null);
-      setTemplateStatus('Shortcut saved');
-    } else {
-      setError('This shortcut could not be saved. Check its category.');
-    }
-  };
-
   const handleCreateCategory = () => {
     const created = onAddCategory({
       name: newCatName,
@@ -321,7 +284,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#29252B]/28 backdrop-blur-[4px]"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#29252B]/28 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="transaction-modal-title"
@@ -335,15 +298,15 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.985 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full sm:max-w-md max-h-[92dvh] flex flex-col rounded-t-[28px] sm:rounded-[28px] glass-modal text-[#29252B] dark:text-[#F5F2F8] overflow-hidden"
+            className="w-full max-h-[calc(100dvh-env(safe-area-inset-top,0px)-8px)] flex flex-col rounded-t-[28px] glass-modal text-[#29252B] dark:text-[#F5F2F8] overflow-hidden"
           >
             {/* Mobile grab handle */}
-            <div className="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
+            <div className="pt-3 pb-1 flex justify-center shrink-0">
               <div className="w-9 h-1 rounded-full bg-[#29252B]/15 dark:bg-white/20" />
             </div>
 
             {/* Header */}
-            <div className="px-5 pt-2 pb-3 sm:pt-5 flex items-center justify-between shrink-0">
+            <div className="px-5 pt-2 pb-3 flex items-center justify-between shrink-0">
               <h2 id="transaction-modal-title" className="text-[16px] font-semibold tracking-tight">
                 {editingTransaction ? 'Edit transaction' : 'New transaction'}
               </h2>
@@ -531,7 +494,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                    className="grid grid-cols-2 sm:grid-cols-3 gap-2"
+                    className="grid grid-cols-2 gap-2"
                   >
                     {filteredCategories.map((cat) => {
                       const selected = categoryId === cat.id;
@@ -649,7 +612,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 )}
 
                 {/* 5 & 6. Payment Method & Date */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 gap-3.5">
                   <div>
                     <label
                       htmlFor="tx-payment-method"
@@ -744,16 +707,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   Save transaction
                 </button>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSaveTemplate}
-                    className="btn-tactile min-h-[42px] rounded-xl border border-[#C9B9E8]/60 bg-[#EEE9FA]/55 text-xs font-medium text-[#4B3B78] hover:bg-[#EEE9FA]/80 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] dark:border-[#C9B9E8]/30 dark:bg-[#C9B9E8]/10 dark:text-[#D5C7F2]"
-                  >
-                    <Plus className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />
-                    Save as shortcut
-                  </button>
-                  {editingTransaction ? (
+                {editingTransaction && (
                     <button
                       type="button"
                       onClick={() => onDuplicate(editingTransaction)}
@@ -762,12 +716,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       <Plus className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />
                       Duplicate
                     </button>
-                  ) : <span aria-hidden="true" />}
-                </div>
-                {templateStatus && (
-                  <p role="status" className="text-center text-[11px] text-[#5E4B8A] dark:text-[#D5C7F2]">
-                    {templateStatus}
-                  </p>
                 )}
 
                 {editingTransaction && onDelete && (

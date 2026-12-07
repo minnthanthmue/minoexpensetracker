@@ -52,19 +52,6 @@ export interface Transaction {
   createdAt: number;
 }
 
-export interface TransactionTemplate {
-  id: string;
-  name: string;
-  type: TransactionType;
-  amount: number;
-  categoryId: string;
-  subcategoryId?: string;
-  description: string;
-  notes?: string;
-  paymentMethod?: PaymentMethod;
-  createdAt: number;
-}
-
 export interface MonthlyBudgetRecord {
   month: string;
   budget: number;
@@ -91,7 +78,6 @@ export interface MinoBackup {
   transactions: Transaction[];
   categories: Category[];
   subcategories?: Subcategory[];
-  transactionTemplates?: TransactionTemplate[];
   budgetHistory?: MonthlyBudgetRecord[];
   settings: MinoSettings;
 }

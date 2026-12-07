@@ -10,7 +10,6 @@ import type {
   PaymentMethod,
   Subcategory,
   Transaction,
-  TransactionTemplate,
   TransactionType,
 } from '../types/mino';
 import { getCurrentLocalMonth, getTodayLocalDate, isValidLocalDate } from '../utils/format';
@@ -19,13 +18,11 @@ import {
   loadCategories,
   loadSettings,
   loadSubcategories,
-  loadTransactionTemplates,
   loadTransactions,
   saveBudgetHistory,
   saveCategories,
   saveSettings,
   saveSubcategories,
-  saveTransactionTemplates,
   saveTransactions,
   validateBackup,
 } from '../utils/storage';
@@ -48,10 +45,8 @@ export interface TransactionInput {
   date: string;
 }
 
-export type TransactionTemplateInput = Omit<TransactionInput, 'date'>;
-
 function hasValidTransactionFields(
-  input: TransactionTemplateInput,
+  input: TransactionInput,
   categories: Category[],
   subcategories: Subcategory[]
 ): boolean {
@@ -76,7 +71,6 @@ export function useMinoStore() {
   const [categories, setCategories] = useState<Category[]>(() => loadCategories());
   const [subcategories, setSubcategories] = useState<Subcategory[]>(() => loadSubcategories());
   const [settings, setSettings] = useState<MinoSettings>(() => loadSettings());
-  const [transactionTemplates, setTransactionTemplates] = useState<TransactionTemplate[]>(() => loadTransactionTemplates());
   const [budgetHistory, setBudgetHistory] = useState<MonthlyBudgetRecord[]>(() => loadBudgetHistory());
   const currentMonth = getCurrentLocalMonth();
 
@@ -109,10 +103,6 @@ export function useMinoStore() {
   useEffect(() => {
     saveSettings(settings);
   }, [settings]);
-
-  useEffect(() => {
-    saveTransactionTemplates(transactionTemplates);
-  }, [transactionTemplates]);
 
   useEffect(() => {
     saveBudgetHistory(budgetHistory);
@@ -181,32 +171,6 @@ export function useMinoStore() {
     return true;
   }, [transactions, categories, subcategories, settings.currency]);
 
-  const addTransactionTemplate = useCallback((input: TransactionTemplateInput) => {
-    if (!hasValidTransactionFields(input, categories, subcategories)) return null;
-    const amount = roundTransactionAmount(input.amount, settings.currency);
-    if (amount <= 0) return null;
-    const category = categories.find((item) => item.id === input.categoryId);
-    if (!category) return null;
-    const template: TransactionTemplate = {
-      id: generateId('template'),
-      name: input.description.trim() || category.name,
-      type: input.type,
-      amount,
-      categoryId: input.categoryId,
-      ...(input.subcategoryId ? { subcategoryId: input.subcategoryId } : {}),
-      description: input.description.trim(),
-      ...(input.notes?.trim() ? { notes: input.notes.trim() } : {}),
-      ...(input.paymentMethod ? { paymentMethod: input.paymentMethod } : {}),
-      createdAt: Date.now(),
-    };
-    setTransactionTemplates((previous) => [template, ...previous]);
-    return template;
-  }, [categories, subcategories, settings.currency]);
-
-  const deleteTransactionTemplate = useCallback((id: string) => {
-    setTransactionTemplates((previous) => previous.filter((template) => template.id !== id));
-  }, []);
-
   const deleteTransaction = useCallback((id: string) => {
     setTransactions((prev) => prev.filter((tx) => tx.id !== id));
   }, []);
@@ -246,11 +210,6 @@ export function useMinoStore() {
           };
         })
       );
-      setTransactionTemplates((prev) => prev.map((template) => {
-        if (template.categoryId !== id) return template;
-        const { subcategoryId: _removed, ...rest } = template;
-        return { ...rest, categoryId: template.type === 'income' ? 'inc-other' : 'exp-other' };
-      }));
     },
     [categories]
   );
@@ -329,14 +288,6 @@ export function useMinoStore() {
         return rest;
       })
     );
-    setTransactionTemplates((prev) => prev.map((template) => {
-      if (template.subcategoryId !== id) return template;
-      const { subcategoryId: _removed, ...rest } = template;
-      if (reassignToSubcategoryId && reassignToSubcategoryId !== id) {
-        return { ...rest, subcategoryId: reassignToSubcategoryId };
-      }
-      return rest;
-    }));
   }, [subcategories]);
 
   const updateSettings = useCallback((partial: Partial<MinoSettings>) => {
@@ -378,7 +329,6 @@ export function useMinoStore() {
     setTransactions(validated.transactions);
     setCategories(validated.categories);
     setSubcategories(validated.subcategories ?? DEFAULT_SUBCATEGORIES);
-    setTransactionTemplates(validated.transactionTemplates ?? []);
     setBudgetHistory(validated.budgetHistory ?? []);
     setSettings(validated.settings);
     return true;
@@ -388,7 +338,6 @@ export function useMinoStore() {
     setTransactions([]);
     setCategories(DEFAULT_CATEGORIES);
     setSubcategories(DEFAULT_SUBCATEGORIES);
-    setTransactionTemplates([]);
     setBudgetHistory([]);
     setSettings((prev) => ({
       ...DEFAULT_SETTINGS,
@@ -436,14 +385,11 @@ export function useMinoStore() {
     categories,
     subcategories,
     settings,
-    transactionTemplates,
     budgetHistory,
     summary,
     addTransaction,
     updateTransaction,
     deleteTransaction,
-    addTransactionTemplate,
-    deleteTransactionTemplate,
     addCategory,
     deleteCategory,
     addSubcategory,

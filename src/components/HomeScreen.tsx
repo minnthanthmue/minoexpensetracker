@@ -1,14 +1,12 @@
 import React, { useMemo } from 'react';
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, Plus, Settings, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import type { Category, CurrencyCode, MinoSettings, Subcategory, Transaction, TransactionTemplate } from '../types/mino';
+import type { Category, CurrencyCode, MinoSettings, Subcategory, Transaction } from '../types/mino';
 import { formatHeaderDate, formatMoney, getGreeting } from '../utils/format';
-import { CategoryBadge } from './CategoryIcon';
 import { TransactionRow } from './TransactionRow';
 
 interface HomeScreenProps {
   transactions: Transaction[];
-  transactionTemplates: TransactionTemplate[];
   categories: Category[];
   subcategories: Subcategory[];
   settings: MinoSettings;
@@ -17,24 +15,17 @@ interface HomeScreenProps {
     monthIncome: number;
     monthExpense: number;
   };
-  onOpenAdd: () => void;
   onEditTransaction: (tx: Transaction) => void;
-  onUseTemplate: (template: TransactionTemplate) => void;
-  onDeleteTemplate: (id: string) => void;
   onNavigate: (tab: 'home' | 'history' | 'settings') => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   transactions,
-  transactionTemplates,
   categories,
   subcategories,
   settings,
   summary,
-  onOpenAdd,
   onEditTransaction,
-  onUseTemplate,
-  onDeleteTemplate,
   onNavigate,
 }) => {
   const categoryMap = useMemo(
@@ -55,9 +46,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const isOverBudget = remaining !== null && remaining < 0;
 
   return (
-    <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-10">
-      {/* Left Column on Desktop: Greeting, Hero Balance, Budget Progress */}
-      <div className="lg:col-span-5 space-y-4">
+    <div className="space-y-6">
+      <div className="space-y-4">
         {/* Top Greeting Row */}
         <header className="flex items-start justify-between gap-4 px-1">
           <div>
@@ -68,14 +58,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               {formatHeaderDate()}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('settings')}
-            aria-label="Open settings"
-            className="md:hidden btn-tactile min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-full text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8] hover:bg-white/60 dark:hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
-          >
-            <Settings className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-          </button>
         </header>
 
         {/* Tier 1 Hero Balance Glass Surface */}
@@ -87,7 +69,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <p className="text-[13px] font-medium text-[#6D6771] dark:text-[#A29CA8]">
               Total balance
             </p>
-            <p className="mt-1.5 text-[42px] sm:text-[46px] font-semibold tracking-[-0.03em] leading-[1.06] tabular-nums text-[#29252B] dark:text-[#F5F2F8]">
+            <p className="mt-1.5 text-[38px] font-semibold tracking-[-0.03em] leading-[1.06] tabular-nums text-[#29252B] dark:text-[#F5F2F8]">
               {formatMoney(summary.totalBalance, currency)}
             </p>
           </div>
@@ -185,67 +167,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           )}
         </section>
 
-        <section aria-label="Quick transaction shortcuts" className="space-y-2">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-[13px] font-semibold text-[#29252B] dark:text-[#F5F2F8]">
-              Shortcuts
-            </h2>
-            <button
-              type="button"
-              onClick={onOpenAdd}
-              className="min-h-9 rounded-lg px-2 text-xs font-medium text-[#5E4B8A] hover:bg-white/50 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] dark:text-[#D5C7F2] dark:hover:bg-white/[0.05]"
-            >
-              {transactionTemplates.length > 0 ? 'Add shortcut' : 'Create one'}
-            </button>
-          </div>
-          {transactionTemplates.length > 0 ? (
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {transactionTemplates.map((template) => {
-                const category = categoryMap.get(template.categoryId);
-                return (
-                  <div key={template.id} className="glass-surface relative flex min-w-[142px] max-w-[190px] shrink-0 items-center rounded-2xl pr-1">
-                    <button
-                      type="button"
-                      onClick={() => onUseTemplate(template)}
-                      className="flex min-h-[64px] min-w-0 flex-1 items-center gap-2.5 rounded-2xl px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
-                    >
-                      <CategoryBadge icon={category?.icon ?? 'tag'} type={template.type} size="sm" />
-                      <span className="min-w-0">
-                        <span className="block truncate text-xs font-medium text-[#29252B] dark:text-[#F5F2F8]">
-                          {template.name}
-                        </span>
-                        <span className="mt-0.5 block truncate text-[11px] tabular-nums text-[#89838D] dark:text-[#A29CA8]">
-                          {formatMoney(template.amount, currency)}
-                        </span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteTemplate(template.id)}
-                      aria-label={`Remove ${template.name} shortcut`}
-                      className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#89838D] hover:bg-[#FCE8F0]/70 hover:text-[#9B3B5E] focus-visible:outline-2 focus-visible:outline-[#C9B9E8] dark:hover:bg-[#EABFD0]/10"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenAdd}
-              className="glass-subtle flex min-h-14 w-full items-center gap-2 rounded-2xl px-4 text-left text-xs text-[#6D6771] hover:bg-white/65 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] dark:text-[#A29CA8] dark:hover:bg-white/[0.06]"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Save a transaction as a shortcut for next time
-            </button>
-          )}
-        </section>
       </div>
 
-      {/* Right Column on Desktop: Recent Transactions Glass Surface */}
-      <section aria-label="Recent transactions" className="lg:col-span-7 space-y-3">
+      <section aria-label="Recent transactions" className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-[14px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
             Recent transactions
@@ -278,14 +202,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <p className="mt-1 text-sm text-[#89838D] dark:text-[#A29CA8]">
                 Record your first expense or income to see your balance update.
               </p>
-              <button
-                type="button"
-                onClick={onOpenAdd}
-                className="btn-tactile mt-5 inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] dark:from-[#EABFD0]/25 dark:via-[#C9B9E8]/25 dark:to-[#BBD3F0]/25 border border-[#C9B9E8]/70 dark:border-[#C9B9E8]/35 text-[#29252B] dark:text-[#F5F2F8] text-sm font-medium hover:brightness-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
-              >
-                <Plus className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                Add transaction
-              </button>
             </motion.div>
           ) : (
             <motion.div

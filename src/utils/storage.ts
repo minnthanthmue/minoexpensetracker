@@ -8,7 +8,6 @@ import type {
   PaymentMethod,
   Subcategory,
   Transaction,
-  TransactionTemplate,
 } from '../types/mino';
 import { isValidLocalDate } from './format';
 
@@ -17,7 +16,6 @@ const KEYS = {
   categories: 'mino_categories_v1',
   subcategories: 'mino_subcategories_v1',
   settings: 'mino_settings_v1',
-  transactionTemplates: 'mino_transaction_templates_v1',
   budgetHistory: 'mino_budget_history_v1',
 } as const;
 
@@ -90,18 +88,6 @@ function hasValidTransactionOptionals(item: unknown): boolean {
   );
 }
 
-function hasValidTemplateOptionals(item: unknown): boolean {
-  if (typeof item !== 'object' || item === null) return false;
-  const raw = item as Record<string, unknown>;
-  return (
-    (!('description' in raw) || typeof raw.description === 'string') &&
-    (!('notes' in raw) || typeof raw.notes === 'string') &&
-    (!('subcategoryId' in raw) || (typeof raw.subcategoryId === 'string' && Boolean(raw.subcategoryId.trim()))) &&
-    (!('paymentMethod' in raw) || (typeof raw.paymentMethod === 'string' && VALID_PAYMENT_METHODS.has(raw.paymentMethod as PaymentMethod))) &&
-    (!('createdAt' in raw) || (typeof raw.createdAt === 'number' && Number.isFinite(raw.createdAt)))
-  );
-}
-
 function sanitizeCategory(item: unknown): Category | null {
   if (typeof item !== 'object' || item === null) return null;
   const raw = item as Partial<Category>;
@@ -139,36 +125,6 @@ function sanitizeSubcategory(item: unknown): Subcategory | null {
     categoryId: raw.categoryId,
     name: raw.name.trim(),
     ...(typeof raw.isDefault === 'boolean' ? { isDefault: raw.isDefault } : {}),
-  };
-}
-
-function sanitizeTemplate(item: unknown): TransactionTemplate | null {
-  if (typeof item !== 'object' || item === null) return null;
-  const raw = item as Partial<TransactionTemplate>;
-  if (
-    typeof raw.id !== 'string' || !raw.id.trim() ||
-    typeof raw.name !== 'string' || !raw.name.trim() ||
-    (raw.type !== 'expense' && raw.type !== 'income') ||
-    typeof raw.amount !== 'number' || !Number.isFinite(raw.amount) || raw.amount <= 0 ||
-    typeof raw.categoryId !== 'string' || !raw.categoryId.trim()
-  ) {
-    return null;
-  }
-  return {
-    id: raw.id,
-    name: raw.name.trim(),
-    type: raw.type,
-    amount: raw.amount,
-    categoryId: raw.categoryId,
-    ...(typeof raw.subcategoryId === 'string' && raw.subcategoryId.trim()
-      ? { subcategoryId: raw.subcategoryId.trim() }
-      : {}),
-    description: typeof raw.description === 'string' ? raw.description : '',
-    ...(typeof raw.notes === 'string' && raw.notes.trim() ? { notes: raw.notes.trim() } : {}),
-    ...(typeof raw.paymentMethod === 'string' && VALID_PAYMENT_METHODS.has(raw.paymentMethod as PaymentMethod)
-      ? { paymentMethod: raw.paymentMethod as PaymentMethod }
-      : {}),
-    createdAt: typeof raw.createdAt === 'number' && Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now(),
   };
 }
 
@@ -220,21 +176,6 @@ export function loadTransactions(): Transaction[] {
     if (tx) valid.push(tx);
   }
   return valid;
-}
-
-export function loadTransactionTemplates(): TransactionTemplate[] {
-  const parsed = safeParse<unknown>(localStorage.getItem(KEYS.transactionTemplates), []);
-  if (!Array.isArray(parsed)) return [];
-  const result = new Map<string, TransactionTemplate>();
-  for (const item of parsed) {
-    const template = sanitizeTemplate(item);
-    if (template) result.set(template.id, template);
-  }
-  return [...result.values()];
-}
-
-export function saveTransactionTemplates(templates: TransactionTemplate[]): void {
-  localStorage.setItem(KEYS.transactionTemplates, JSON.stringify(templates));
 }
 
 export function loadBudgetHistory(): MonthlyBudgetRecord[] {
@@ -310,25 +251,18 @@ export function validateBackup(data: unknown): MinoBackup | null {
     !Array.isArray(candidate.transactions) ||
     !Array.isArray(candidate.categories) ||
     (candidate.subcategories !== undefined && !Array.isArray(candidate.subcategories)) ||
-    (candidate.transactionTemplates !== undefined && !Array.isArray(candidate.transactionTemplates)) ||
     (candidate.budgetHistory !== undefined && !Array.isArray(candidate.budgetHistory)) ||
     typeof candidate.settings !== 'object' || candidate.settings === null
   ) {
     return null;
   }
-  if (
-    candidate.transactions.some((item) => !hasValidTransactionOptionals(item)) ||
-    (candidate.transactionTemplates ?? []).some((item) => !hasValidTemplateOptionals(item))
-  ) return null;
+  if (candidate.transactions.some((item) => !hasValidTransactionOptionals(item))) return null;
 
   const validTransactions = candidate.transactions.map(sanitizeTransaction);
   const validCategories = candidate.categories.map(sanitizeCategory);
   const validSubcategories = candidate.subcategories
     ? candidate.subcategories.map(sanitizeSubcategory)
     : [...DEFAULT_SUBCATEGORIES];
-  const validTemplates = candidate.transactionTemplates
-    ? candidate.transactionTemplates.map(sanitizeTemplate)
-    : [];
   const validBudgetHistory = candidate.budgetHistory
     ? candidate.budgetHistory.map(sanitizeBudgetHistory)
     : [];
@@ -337,14 +271,12 @@ export function validateBackup(data: unknown): MinoBackup | null {
     validTransactions.some((item) => item === null) ||
     validCategories.some((item) => item === null) ||
     validSubcategories.some((item) => item === null) ||
-    validTemplates.some((item) => item === null) ||
     validBudgetHistory.some((item) => item === null)
   ) return null;
 
   const transactions = validTransactions as Transaction[];
   const categories = mergeDefaultCategories(validCategories as Category[]);
   const subcategories = mergeDefaultSubcategories(validSubcategories as Subcategory[]);
-  const transactionTemplates = validTemplates as TransactionTemplate[];
   const budgetHistory = validBudgetHistory as MonthlyBudgetRecord[];
   const categoryIds = new Set(categories.map((category) => category.id));
   const categoryById = new Map(categories.map((category) => [category.id, category]));
@@ -356,7 +288,6 @@ export function validateBackup(data: unknown): MinoBackup | null {
     !hasUniqueIds(transactions.map((transaction) => transaction.id)) ||
     !hasUniqueIds(categories.map((category) => category.id)) ||
     !hasUniqueIds(subcategories.map((subcategory) => subcategory.id)) ||
-    !hasUniqueIds(transactionTemplates.map((template) => template.id)) ||
     !hasUniqueIds(budgetHistory.map((record) => record.month)) ||
     subcategories.some((subcategory) => !categoryIds.has(subcategory.categoryId)) ||
     transactions.some((transaction) => {
@@ -366,12 +297,6 @@ export function validateBackup(data: unknown): MinoBackup | null {
         : undefined;
       return !category || category.type !== transaction.type ||
         (transaction.subcategoryId && (!subcategory || subcategory.categoryId !== transaction.categoryId));
-    }) ||
-    transactionTemplates.some((template) => {
-      const category = categoryById.get(template.categoryId);
-      const subcategory = template.subcategoryId ? subcategoryById.get(template.subcategoryId) : undefined;
-      return !category || category.type !== template.type ||
-        (template.subcategoryId && (!subcategory || subcategory.categoryId !== template.categoryId));
     })
   ) return null;
 
@@ -395,7 +320,6 @@ export function validateBackup(data: unknown): MinoBackup | null {
     transactions,
     categories,
     subcategories,
-    transactionTemplates,
     budgetHistory,
     settings,
   };

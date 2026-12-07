@@ -6,11 +6,18 @@
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent;
     overflow-x: hidden;
+    min-height: 100%;
   }
 
   body {
     overflow-x: hidden;
     text-rendering: optimizeLegibility;
+    min-width: 320px;
+    min-height: 100dvh;
+  }
+
+  #root {
+    min-height: 100dvh;
   }
 
   input[type="number"]::-webkit-inner-spin-button,
@@ -21,6 +28,14 @@
 
   input[type="number"] {
     -moz-appearance: textfield;
+  }
+}
+
+@media (max-width: 430px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
 

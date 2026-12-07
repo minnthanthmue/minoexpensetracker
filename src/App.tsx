@@ -8,7 +8,7 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { SettingsScreen } from './components/SettingsScreen';
 import { TransactionModal } from './components/TransactionModal';
 import { type TransactionInput, useMinoStore } from './hooks/useMinoStore';
-import type { TabId, Transaction, TransactionTemplate } from './types/mino';
+import type { TabId, Transaction } from './types/mino';
 
 export default function App() {
   const {
@@ -16,14 +16,11 @@ export default function App() {
     categories,
     subcategories,
     settings,
-    transactionTemplates,
     budgetHistory,
     summary,
     addTransaction,
     updateTransaction,
     deleteTransaction,
-    addTransactionTemplate,
-    deleteTransactionTemplate,
     addCategory,
     deleteCategory,
     addSubcategory,
@@ -38,7 +35,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
-  const [prefillTransaction, setPrefillTransaction] = useState<Transaction | TransactionTemplate | null>(null);
+  const [prefillTransaction, setPrefillTransaction] = useState<Transaction | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -79,12 +76,6 @@ export default function App() {
     setModalOpen(true);
   }, []);
 
-  const openTemplateDraft = useCallback((template: TransactionTemplate) => {
-    setEditingTx(null);
-    setPrefillTransaction(template);
-    setModalOpen(true);
-  }, []);
-
   const closeTransactionModal = useCallback(() => {
     setModalOpen(false);
     setEditingTx(null);
@@ -115,23 +106,6 @@ export default function App() {
     [deleteTransaction, showToast]
   );
 
-  const handleSaveTemplate = useCallback(
-    (data: Parameters<typeof addTransactionTemplate>[0]) => {
-      const template = addTransactionTemplate(data);
-      if (template) showToast('Shortcut saved');
-      return template !== null;
-    },
-    [addTransactionTemplate, showToast]
-  );
-
-  const handleDeleteTemplate = useCallback(
-    (id: string) => {
-      deleteTransactionTemplate(id);
-      showToast('Shortcut removed');
-    },
-    [deleteTransactionTemplate, showToast]
-  );
-
   const navItems: { id: TabId; label: string; icon: typeof Home }[] = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'history', label: 'History', icon: History },
@@ -141,7 +115,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-dvh text-[#29252B] dark:text-[#F5F2F8] flex flex-col">
+      <div className="relative min-h-dvh text-[#29252B] dark:text-[#F5F2F8] flex flex-col overflow-x-hidden">
         {/* Unified pastel gradient backdrop across Home, History, and Settings */}
         <div aria-hidden="true" className="fixed inset-0 -z-10 pointer-events-none mino-canvas" />
 
@@ -156,7 +130,7 @@ export default function App() {
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               role="status"
               aria-live="polite"
-              className="fixed top-[calc(14px+env(safe-area-inset-top,0px))] md:top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none glass-surface rounded-full px-4 py-2 flex items-center gap-2 text-xs font-medium text-[#29252B] dark:text-[#F5F2F8]"
+              className="fixed top-[calc(env(safe-area-inset-top,0px)+12px)] left-1/2 -translate-x-1/2 z-50 pointer-events-none glass-surface rounded-full px-4 py-2 flex items-center gap-2 text-xs font-medium text-[#29252B] dark:text-[#F5F2F8]"
             >
               <span className="w-4 h-4 rounded-full bg-[#EEE9FA] dark:bg-[#C9B9E8]/25 flex items-center justify-center text-[#5E4B8A] dark:text-[#D5C7F2]">
                 <Check className="w-2.5 h-2.5" strokeWidth={2.5} aria-hidden="true" />
@@ -166,33 +140,8 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        {/* Desktop Top Header */}
-        <header className="hidden md:block sticky top-0 z-30 bg-[#FFFAF8]/72 dark:bg-[#16151B]/78 backdrop-blur-xl border-b border-white/75 dark:border-white/[0.08]">
-          <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
-            <a
-              href="#home"
-              onClick={(e) => {
-                e.preventDefault();
-                setActiveTab('home');
-              }}
-              className="text-[18px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8] whitespace-nowrap shrink-0"
-            >
-              Mino
-            </a>
-
-            <button
-              type="button"
-              onClick={openAddModal}
-              className="btn-tactile min-h-[40px] px-4 rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] dark:from-[#EABFD0]/25 dark:via-[#C9B9E8]/25 dark:to-[#BBD3F0]/25 border border-[#C9B9E8]/65 dark:border-[#C9B9E8]/35 hover:brightness-[0.98] text-[#29252B] dark:text-[#F5F2F8] text-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
-            >
-              <Plus className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              Add transaction
-            </button>
-          </div>
-        </header>
-
         {/* Main Content with Smooth Page Transitions */}
-        <main className="flex-1 w-full max-w-4xl mx-auto px-5 sm:px-6 pt-6 sm:pt-10 pb-[calc(112px+env(safe-area-inset-bottom,0px))]">
+        <main className="mx-auto min-h-0 w-full max-w-[430px] flex-1 px-4 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
           <OfflineIndicator />
 
           <AnimatePresence mode="wait" initial={false}>
@@ -206,15 +155,11 @@ export default function App() {
               {activeTab === 'home' && (
                 <HomeScreen
                   transactions={transactions}
-                  transactionTemplates={transactionTemplates}
                   categories={categories}
                   subcategories={subcategories}
                   settings={settings}
                   summary={summary}
-                  onOpenAdd={openAddModal}
                   onEditTransaction={openEditModal}
-                  onUseTemplate={openTemplateDraft}
-                  onDeleteTemplate={handleDeleteTemplate}
                   onNavigate={setActiveTab}
                 />
               )}
@@ -242,7 +187,6 @@ export default function App() {
               {activeTab === 'settings' && (
                 <SettingsScreen
                   transactions={transactions}
-                  transactionTemplates={transactionTemplates}
                   budgetHistory={budgetHistory}
                   categories={categories}
                   subcategories={subcategories}
@@ -262,34 +206,14 @@ export default function App() {
           </AnimatePresence>
         </main>
 
-        {/* Mobile Floating Liquid Glass Quick-Add Button */}
-        <AnimatePresence>
-          {activeTab !== 'settings' && (
-            <motion.button
-              key="mobile-fab"
-              type="button"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              whileTap={{ scale: 0.94 }}
-              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              onClick={openAddModal}
-              aria-label="Add transaction"
-              className="md:hidden fixed right-5 bottom-[calc(86px+env(safe-area-inset-bottom,0px))] z-30 w-[52px] h-[52px] rounded-full liquid-glass-nav bg-gradient-to-br from-[#FCE8F0]/80 via-[#EEE9FA]/80 to-[#E5F0FC]/80 dark:from-[#EABFD0]/28 dark:via-[#C9B9E8]/28 dark:to-[#BBD3F0]/28 text-[#29252B] dark:text-[#F5F2F8] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
-            >
-              <Plus className="w-[22px] h-[22px]" strokeWidth={1.9} aria-hidden="true" />
-            </motion.button>
-          )}
-        </AnimatePresence>
-
         {/* Floating Liquid Glass Bottom Navigation Bar */}
         <nav
           aria-label="Main navigation"
-          className="fixed left-1/2 bottom-[calc(14px+env(safe-area-inset-bottom,0px))] z-40 w-[calc(100vw-24px)] max-w-90 -translate-x-1/2 rounded-full liquid-glass-nav p-1.5"
+          className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto w-auto max-w-102.5 rounded-full liquid-glass-nav p-1.5"
         >
           <LayoutGroup id="mino-nav">
-            <div className="grid w-full grid-cols-4 items-center gap-0.5">
-              {navItems.map((item) => {
+            <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_48px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-0.5">
+              {navItems.slice(0, 2).map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
                 return (
@@ -300,7 +224,7 @@ export default function App() {
                     transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                     onClick={() => setActiveTab(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className="relative min-h-11.5 min-w-0 px-1.5 py-1.5 flex flex-col items-center justify-center gap-1 rounded-full select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+                    className="relative min-h-11.5 min-w-0 px-0.5 py-1.5 flex flex-col items-center justify-center gap-1 rounded-full select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
                   >
                     {active && (
                       <motion.span
@@ -311,12 +235,12 @@ export default function App() {
                           damping: 36,
                           mass: 0.85,
                         }}
-                        className="absolute inset-0 rounded-full bg-gradient-to-br from-[#EEE9FA]/92 via-[#FCE8F0]/78 to-[#E5F0FC]/84 dark:from-[#C9B9E8]/[0.24] dark:via-[#EABFD0]/[0.15] dark:to-[#BBD3F0]/[0.2] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.9),0_1px_3px_rgba(68,52,92,0.06)] dark:shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.16)]"
+                        className="absolute inset-0 rounded-full bg-linear-to-br from-[#EEE9FA]/92 via-[#FCE8F0]/78 to-[#E5F0FC]/84 dark:from-[#C9B9E8]/24 dark:via-[#EABFD0]/15 dark:to-[#BBD3F0]/20 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.9),0_1px_3px_rgba(68,52,92,0.06)] dark:shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.16)]"
                         aria-hidden="true"
                       />
                     )}
                     <Icon
-                      className={`relative z-10 w-[19px] h-[19px] transition-all duration-200 ease-out ${
+                      className={`relative z-10 w-4.75 h-4.75 transition-all duration-200 ease-out ${
                         active
                           ? 'scale-[1.03] text-[#4B3B78] dark:text-[#D5C7F2]'
                           : 'scale-100 text-[#89838D] dark:text-[#9C99A3]'
@@ -336,6 +260,48 @@ export default function App() {
                   </motion.button>
                 );
               })}
+              <motion.button
+                type="button"
+                aria-label="Add transaction"
+                onClick={openAddModal}
+                whileTap={{ scale: 0.92 }}
+                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#C9B9E8]/70 bg-linear-to-br from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-[#4B3B78] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_3px_8px_rgba(68,52,92,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] dark:border-[#C9B9E8]/40 dark:from-[#EABFD0]/35 dark:via-[#C9B9E8]/35 dark:to-[#BBD3F0]/35 dark:text-[#F5F2F8]"
+              >
+                <Plus className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+              </motion.button>
+              {navItems.slice(2).map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <motion.button
+                    key={item.id}
+                    type="button"
+                    whileTap={{ scale: 0.96 }}
+                    transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                    onClick={() => setActiveTab(item.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className="relative min-h-11.5 min-w-0 px-0.5 py-1.5 flex flex-col items-center justify-center gap-1 rounded-full select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="mino-liquid-glass-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 36, mass: 0.85 }}
+                        className="absolute inset-0 rounded-full bg-linear-to-br from-[#EEE9FA]/92 via-[#FCE8F0]/78 to-[#E5F0FC]/84 dark:from-[#C9B9E8]/24 dark:via-[#EABFD0]/15 dark:to-[#BBD3F0]/20"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon
+                      className={`relative z-10 h-4.75 w-4.75 transition-colors duration-200 ${active ? 'text-[#4B3B78] dark:text-[#D5C7F2]' : 'text-[#89838D] dark:text-[#9C99A3]'}`}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span className={`relative z-10 text-[10px] leading-none ${active ? 'font-semibold text-[#4B3B78] dark:text-[#D5C7F2]' : 'text-[#6D6771] dark:text-[#9C99A3]'}`}>
+                      {item.label}
+                    </span>
+                  </motion.button>
+                );
+              })}
             </div>
           </LayoutGroup>
         </nav>
@@ -350,7 +316,6 @@ export default function App() {
           currency={settings.currency}
           onClose={closeTransactionModal}
           onSave={handleSaveTransaction}
-          onSaveTemplate={handleSaveTemplate}
           onDuplicate={openDuplicateDraft}
           onDelete={handleDeleteTransaction}
           onAddCategory={addCategory}
