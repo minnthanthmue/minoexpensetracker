@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import { motion } from 'motion/react';
 import type {
@@ -177,6 +177,27 @@ function formatChangePercent(value: number): string {
   return `${rounded > 0 ? '+' : ''}${rounded}%`;
 }
 
+function formatSavingsRate(value: number | null): string {
+  return value === null ? '—' : `${(Math.round(value * 10) / 10).toFixed(1)}%`;
+}
+
+function getChartScaleMaximum(maxAmount: number): number {
+  if (maxAmount <= 0) return 1;
+  const target = maxAmount * 1.08;
+  const magnitude = 10 ** Math.floor(Math.log10(target));
+  const normalized = target / magnitude;
+  const step = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+  return step * magnitude;
+}
+
+function formatAxisAmount(amount: number, currency: CurrencyCode): string {
+  const absolute = Math.abs(amount);
+  if (absolute >= 1_000_000_000) return `${formatMoney(amount / 1_000_000_000, currency)}b`;
+  if (absolute >= 1_000_000) return `${formatMoney(amount / 1_000_000, currency)}m`;
+  if (absolute >= 1_000) return `${formatMoney(amount / 1_000, currency)}k`;
+  return formatMoney(amount, currency);
+}
+
 function displayDate(dateKey: string): string {
   return parseLocalDate(dateKey).toLocaleDateString('en-US', {
     month: 'short',
@@ -265,28 +286,32 @@ const TrendChart: React.FC<TrendChartProps> = ({
   compact = false,
 }) => {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const plot = { left: 62, top: 20, width: 520, height: compact ? 130 : 156 };
+  const plot = { left: 54, top: 18, width: 292, height: compact ? 140 : 176 };
   const baseline = plot.top + plot.height;
   const maxAmount = Math.max(0, ...points.flatMap((point) => [point.income, point.expense]));
-  const scaleMax = maxAmount > 0 ? maxAmount * 1.18 : 1;
+  const scaleMax = getChartScaleMaximum(maxAmount);
   const slot = plot.width / Math.max(points.length, 1);
-  const barWidth = Math.max(2.5, Math.min(12, slot * (points.length > 18 ? 0.28 : 0.3)));
+  const barWidth = Math.max(3, Math.min(8, slot * 0.32));
   const labelStep = bucketUnit === 'day'
     ? period === '1M' ? 5 : 1
     : Math.max(1, Math.ceil(points.length / 8));
   const selectedPoint = activeIndex === null ? null : points[activeIndex];
+
+  useEffect(() => {
+    setActiveIndex(null);
+  }, [points, period]);
 
   return (
     <div className="relative min-w-0">
       {selectedPoint && (
         <div
           role="status"
-          className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded-xl border border-white/80 bg-[#FFFAF8]/95 px-3 py-2 text-xs shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-[#211F28]/95"
+          className="pointer-events-none absolute left-1/2 top-2 z-20 w-max max-w-[calc(100vw-56px)] -translate-x-1/2 rounded-xl border border-white/80 bg-[#FFFAF8]/95 px-3 py-2 text-xs shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-[#211F28]/95"
         >
           <div className="mb-1 text-center font-medium text-[#514B55] dark:text-[#D4CFD9]">
             {selectedPoint.tooltipLabel}
           </div>
-          <div className="flex items-center gap-3 tabular-nums">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 tabular-nums">
             {selectedPoint.income > 0 && (
               <span className="text-[#386396] dark:text-[#A9CEF7]">
                 Income {formatMoney(selectedPoint.income, currency)}
@@ -304,7 +329,7 @@ const TrendChart: React.FC<TrendChartProps> = ({
         </div>
       )}
       <svg
-        viewBox={`0 0 600 ${compact ? 202 : 228}`}
+        viewBox={`0 0 360 ${compact ? 220 : 256}`}
         role="img"
         aria-label={`${showLegend ? 'Income and expenses' : 'Selected category'} over time`}
         className="block w-full overflow-visible"
@@ -330,7 +355,7 @@ const TrendChart: React.FC<TrendChartProps> = ({
                 fillOpacity="0.56"
                 fontSize="9"
               >
-                {formatMoney(scaleMax * fraction, currency)}
+                {formatAxisAmount(scaleMax * fraction, currency)}
               </text>
             </g>
           );
@@ -344,7 +369,7 @@ const TrendChart: React.FC<TrendChartProps> = ({
               key={`${point.label}-${index}`}
               role="button"
               tabIndex={0}
-              aria-label={`${period === '1M' ? `Day ${point.label}` : point.label}: income ${formatMoney(point.income, currency)}, expenses ${formatMoney(point.expense, currency)}`}
+              aria-label={`${point.tooltipLabel}: income ${formatMoney(point.income, currency)}, expenses ${formatMoney(point.expense, currency)}`}
               onMouseEnter={() => setActiveIndex(index)}
               onMouseLeave={() => setActiveIndex(null)}
               onFocus={() => setActiveIndex(index)}
@@ -359,6 +384,13 @@ const TrendChart: React.FC<TrendChartProps> = ({
               }}
               className="cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
             >
+              <rect
+                x={plot.left + slot * index}
+                y={plot.top}
+                width={slot}
+                height={plot.height + 24}
+                fill="transparent"
+              />
               <rect
                 x={center - barWidth - 1}
                 y={baseline - incomeHeight}
@@ -422,6 +454,7 @@ interface SummaryPanelProps {
   tone: 'income' | 'expense' | 'savings';
   currency: CurrencyCode;
   previousAmount: number;
+  featured?: boolean;
 }
 
 const SummaryPanel: React.FC<SummaryPanelProps> = ({
@@ -431,6 +464,7 @@ const SummaryPanel: React.FC<SummaryPanelProps> = ({
   tone,
   currency,
   previousAmount,
+  featured = false,
 }) => {
   const colors = {
     income: 'bg-[#E5F0FC]/65 dark:bg-[#BBD3F0]/[0.09] text-[#386396] dark:text-[#A9CEF7]',
@@ -440,16 +474,16 @@ const SummaryPanel: React.FC<SummaryPanelProps> = ({
   const Icon = tone === 'expense' ? TrendingDown : TrendingUp;
 
   return (
-    <section className={`glass-surface min-w-0 rounded-2xl p-2.5 ${colors[tone]}`}>
-      <div className="flex min-w-0 items-center gap-1 text-[9px] font-medium leading-tight text-[#6D6771] dark:text-[#A29CA8]">
+    <section className={`glass-surface min-w-0 rounded-2xl p-3 ${colors[tone]} ${featured ? 'col-span-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1' : ''}`}>
+      <div className="flex min-w-0 items-center gap-1 text-[10px] font-medium leading-tight text-[#6D6771] dark:text-[#A29CA8]">
         <Icon className="h-3 w-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
         <span className="min-w-0 whitespace-normal">{label}</span>
       </div>
-      <div className="mt-2 wrap-break-word text-sm font-semibold leading-tight tracking-tight tabular-nums text-[#29252B] dark:text-[#F5F2F8]">
+      <div className={`wrap-break-word text-base font-semibold leading-tight tracking-tight tabular-nums text-[#29252B] dark:text-[#F5F2F8] ${featured ? 'row-span-1 col-start-2 row-start-1 mt-0 text-right' : 'mt-2'}`}>
         {formatMoney(amount, currency)}
       </div>
       <div
-        className={`mt-2 min-h-6 whitespace-normal wrap-break-word text-[10px] leading-tight tabular-nums ${comparisonTone(
+        className={`${featured ? 'col-span-2 mt-0' : 'mt-2'} min-h-6 whitespace-normal wrap-break-word text-[10px] leading-tight tabular-nums ${comparisonTone(
           amount,
           previousAmount,
           tone === 'expense'
@@ -588,24 +622,33 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   const hasTrendData = trendPoints.some((point) => point.income > 0 || point.expense > 0);
   const totalExpenses = totals.expense;
   const categoryChanges = useMemo(() => {
-    const currentByCategory = new Map<string, { amount: number; count: number }>();
-    const previousByCategory = new Map<string, { amount: number; count: number }>();
+    const currentByCategory = new Map<string, { amount: number; dates: Set<string> }>();
+    const previousByCategory = new Map<string, { amount: number; dates: Set<string> }>();
+    const currentDaysByType: Record<TransactionType, Set<string>> = {
+      expense: new Set(),
+      income: new Set(),
+    };
     for (const transaction of currentTransactions) {
-      const current = currentByCategory.get(transaction.categoryId) ?? { amount: 0, count: 0 };
+      const current = currentByCategory.get(transaction.categoryId) ?? { amount: 0, dates: new Set<string>() };
       current.amount += transaction.amount;
-      current.count += 1;
+      current.dates.add(transaction.date);
+      currentDaysByType[transaction.type].add(transaction.date);
       currentByCategory.set(transaction.categoryId, current);
     }
     for (const transaction of previousTransactions) {
-      const previous = previousByCategory.get(transaction.categoryId) ?? { amount: 0, count: 0 };
+      const previous = previousByCategory.get(transaction.categoryId) ?? { amount: 0, dates: new Set<string>() };
       previous.amount += transaction.amount;
-      previous.count += 1;
+      previous.dates.add(transaction.date);
       previousByCategory.set(transaction.categoryId, previous);
     }
     return categories.flatMap((category) => {
-      const current = currentByCategory.get(category.id) ?? { amount: 0, count: 0 };
-      const previous = previousByCategory.get(category.id) ?? { amount: 0, count: 0 };
-      if (previous.amount <= 0 || previous.count < 2) return [];
+      const current = currentByCategory.get(category.id) ?? { amount: 0, dates: new Set<string>() };
+      const previous = previousByCategory.get(category.id) ?? { amount: 0, dates: new Set<string>() };
+      if (
+        previous.amount <= 0 ||
+        previous.dates.size < 2 ||
+        currentDaysByType[category.type].size < 2
+      ) return [];
       const change = ((current.amount - previous.amount) / previous.amount) * 100;
       return Math.abs(change) >= 25
         ? [{ category, current: current.amount, previous: previous.amount, change }]
@@ -620,44 +663,51 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       unit: range.bucketUnit === 'day' ? 'days' : range.bucketUnit === 'month' ? 'months' : 'years',
     };
   }, [trendPoints, range, transactions.length]);
-  const topExpenseCategory = expenseCategoryTotals[0];
-  const topExpenseShare = topExpenseCategory && totalExpenses > 0
-    ? (topExpenseCategory.amount / totalExpenses) * 100
-    : null;
+  const expenseActivityDays = new Set(
+    currentTransactions
+      .filter((transaction) => transaction.type === 'expense')
+      .map((transaction) => transaction.date)
+  ).size;
   const spendingObservation = (() => {
-    const notes: string[] = [];
-    if (topExpenseCategory && topExpenseShare !== null) {
-      notes.push(`${topExpenseCategory.category.name} is your largest expense category at ${topExpenseShare.toFixed(1)}% of spending.`);
-    } else if (totals.expense === 0) {
-      notes.push('No expenses were recorded in this period.');
+    if (totals.expense === 0) return 'Not enough expense activity to identify a pattern.';
+    if (range.bucketUnit === 'day') {
+      if (expenseActivityDays < 2) return 'More than one day of expense activity is needed for an observation.';
+      return `Expenses were recorded on ${expenseActivityDays} of ${trendPoints.length} days.`;
     }
-    if (!range.allTime && totals.previousExpense > 0) {
-      const change = ((totals.expense - totals.previousExpense) / totals.previousExpense) * 100;
-      notes.push(`Total spending is ${formatChangePercent(change)} compared with the previous period.`);
-    } else if (!range.allTime && totals.expense > 0) {
-      notes.push('There is no previous expense activity to compare yet.');
+    const activeBuckets = trendPoints.filter((point) => point.expense > 0).length;
+    if (activeBuckets < 2) {
+      return `Expense activity appears in ${activeBuckets} ${range.bucketUnit}${activeBuckets === 1 ? '' : 's'}; more periods are needed to identify a trend.`;
     }
-    return notes.join(' ');
+    const unit = range.bucketUnit === 'month' ? 'months' : 'years';
+    return `Expense activity appears in ${activeBuckets} of ${trendPoints.length} ${unit}.`;
   })();
-  const previousCategoryCounts = new Map<string, number>();
+  const previousCategoryDates = new Map<string, Set<string>>();
+  const currentDaysByType: Record<TransactionType, Set<string>> = {
+    expense: new Set(),
+    income: new Set(),
+  };
+  for (const transaction of currentTransactions) {
+    currentDaysByType[transaction.type].add(transaction.date);
+  }
   for (const transaction of previousTransactions) {
-    previousCategoryCounts.set(
-      transaction.categoryId,
-      (previousCategoryCounts.get(transaction.categoryId) ?? 0) + 1
-    );
+    const dates = previousCategoryDates.get(transaction.categoryId) ?? new Set<string>();
+    dates.add(transaction.date);
+    previousCategoryDates.set(transaction.categoryId, dates);
   }
   const hasCategoryComparisonBase = categories.some(
-    (category) => (previousCategoryCounts.get(category.id) ?? 0) >= 2
+    (category) =>
+      (previousCategoryDates.get(category.id)?.size ?? 0) >= 2 &&
+      currentDaysByType[category.type].size >= 2
   );
 
   return (
     <div className="space-y-6 pb-3">
       <header className="space-y-3 px-1">
-        <div className="flex items-end justify-between gap-3">
+        <div className="space-y-1">
           <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#89838D] dark:text-[#A29CA8]">
             Your money, in perspective
           </p>
-          <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
+          <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
             Insights
           </h1>
         </div>
@@ -668,7 +718,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               type="button"
               aria-pressed={period === option}
               onClick={() => setPeriod(option)}
-              className={`min-h-9 min-w-9 shrink-0 rounded-lg px-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
+              className={`min-h-11 min-w-10 shrink-0 rounded-lg px-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
                 period === option
                   ? 'bg-white/90 text-[#4B3B78] shadow-sm dark:bg-white/11 dark:text-[#D5C7F2]'
                   : 'text-[#6D6771] hover:bg-white/55 dark:text-[#A29CA8] dark:hover:bg-white/6'
@@ -684,7 +734,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         {displayRange(range, period, transactions.length > 0)}
       </div>
 
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className="grid grid-cols-2 gap-2">
         <SummaryPanel
           label="Income"
           amount={totals.income}
@@ -723,32 +773,38 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
           )}
           tone="savings"
           currency={currency}
+          featured
         />
       </div>
 
       <section className="glass-subtle rounded-2xl p-4" aria-label="Savings and spending insights">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="min-w-0">
-            <p className="text-[11px] font-medium text-[#89838D] dark:text-[#A29CA8]">Savings rate</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums text-[#4B3B78] dark:text-[#D5C7F2]">
-              {savingsRate === null ? '—' : `${formatChangePercent(savingsRate)}`}
-                          {savingsRate === null ? '—' : `${Math.round(savingsRate * 10) / 10}%`}
-            </p>
-            <p className="mt-0.5 text-[11px] text-[#89838D] dark:text-[#A29CA8]">
-              {savingsRate === null ? 'Income is needed to calculate this.' : 'Net savings divided by income'}
+        <div className="divide-y divide-[#29252B]/6 dark:divide-white/8">
+          <div className="flex items-center justify-between gap-4 pb-3">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-[#514B55] dark:text-[#D4CFD9]">Savings rate</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-[#89838D] dark:text-[#A29CA8]">
+                {savingsRate === null ? 'Income is needed to calculate this.' : 'Net savings divided by income'}
+              </p>
+            </div>
+            <p className="shrink-0 text-lg font-semibold tabular-nums text-[#4B3B78] dark:text-[#D5C7F2]">
+              {formatSavingsRate(savingsRate)}
             </p>
           </div>
-          <div className="min-w-0">
-            <p className="text-[11px] font-medium text-[#89838D] dark:text-[#A29CA8]">Income consistency</p>
-            <p className="mt-1 text-sm font-semibold tabular-nums text-[#29252B] dark:text-[#F5F2F8]">
+          <div className="flex items-center justify-between gap-4 pt-3">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-[#514B55] dark:text-[#D4CFD9]">Income consistency</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-[#89838D] dark:text-[#A29CA8]">
+                {incomeConsistency.active === 0
+                  ? 'No income recorded in this period.'
+                  : period === '1D'
+                    ? 'More days are needed to assess income consistency.'
+                    : incomeConsistency.active < 2
+                      ? 'More recorded periods are needed to assess cadence.'
+                      : 'Periods with at least one income transaction.'}
+              </p>
+            </div>
+            <p className="shrink-0 text-sm font-semibold tabular-nums text-[#29252B] dark:text-[#F5F2F8]">
               {incomeConsistency.active} of {incomeConsistency.total} {incomeConsistency.unit}
-            </p>
-            <p className="mt-0.5 text-[11px] text-[#89838D] dark:text-[#A29CA8]">
-              {incomeConsistency.active === 0
-                ? 'No income recorded in this period.'
-                : incomeConsistency.active < 2
-                  ? 'More recorded periods are needed to assess cadence.'
-                  : 'Periods with at least one income transaction.'}
             </p>
           </div>
         </div>
@@ -795,18 +851,18 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       </section>
 
       <section className="glass-surface rounded-2xl p-4">
-        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2 px-1">
+        <div className="mb-2 flex flex-col gap-1 px-1">
           <h2 className="text-[15px] font-semibold text-[#29252B] dark:text-[#F5F2F8]">
             Income &amp; expenses
           </h2>
-          <span className="text-xs text-[#89838D] dark:text-[#A29CA8]">
+          <span className="text-[11px] text-[#89838D] dark:text-[#A29CA8]">
             {range.bucketUnit === 'day' ? (period === '1D' ? 'Daily total' : 'Daily totals') : range.bucketUnit === 'month' ? 'Monthly totals' : 'Yearly totals'}
           </span>
         </div>
         {hasTrendData ? (
           <TrendChart points={trendPoints} currency={currency} period={period} bucketUnit={range.bucketUnit} />
         ) : (
-          <div className="flex min-h-55 flex-col items-center justify-center px-6 text-center">
+          <div className="flex min-h-36 flex-col items-center justify-center px-6 text-center">
             <p className="text-sm font-medium text-[#514B55] dark:text-[#D4CFD9]">No transactions in this period</p>
             <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#89838D] dark:text-[#A29CA8]">
               Add income or expenses to see how your activity changes over time.
@@ -963,7 +1019,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                       setSelectedCategoryId(entry.category.id);
                       setShowAllTransactions(false);
                     }}
-                    className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
+                    className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
                       selectedCategory?.category.id === entry.category.id
                         ? selectedType === 'expense'
                           ? 'border-[#EABFD0] bg-[#FCE8F0]/75 text-[#7A3B56] dark:border-[#EABFD0]/30 dark:bg-[#EABFD0]/10 dark:text-[#F1B8CE]'
@@ -980,7 +1036,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               {selectedCategory && (
                 <motion.div key={selectedCategory.category.id} initial={{ opacity: 0.65 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }}>
                   <div className="grid grid-cols-2 gap-x-5 gap-y-3 border-b border-[#29252B]/6 pb-4 dark:border-white/8">
-                    <div className="col-span-2 min-w-0">
+                    <div className="min-w-0">
                       <p className="text-[11px] text-[#89838D] dark:text-[#A29CA8]">Total this period</p>
                       <p className="mt-1 truncate text-base font-semibold tabular-nums text-[#29252B] dark:text-[#F5F2F8]">
                         {formatMoney(selectedCategory.amount, currency)}
@@ -1008,7 +1064,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                     <div>
                       <p className="text-[11px] text-[#89838D] dark:text-[#A29CA8]">Previous period</p>
                       <p className="mt-1 truncate text-sm font-medium tabular-nums text-[#514B55] dark:text-[#D4CFD9]">
-                        {formatMoney(previousCategoryTotal, currency)}
+                        {range.allTime
+                          ? 'Not compared'
+                          : previousCategoryTransactions.length > 0
+                            ? formatMoney(previousCategoryTotal, currency)
+                            : 'No activity'}
                       </p>
                     </div>
                   </div>

@@ -278,7 +278,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-surface rounded-[26px] py-14 px-5 text-center"
+            className="glass-surface rounded-2xl py-12 px-5 text-center"
           >
             <p className="text-[15px] font-medium text-[#29252B] dark:text-[#F5F2F8]">
               {transactions.length === 0 ? 'No transactions recorded' : 'No matching transactions'}
@@ -308,7 +308,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   aria-label={formatGroupDate(group.date)}
-                  className="glass-surface rounded-[26px] px-4 py-3"
+                  className="glass-surface rounded-2xl px-4 py-3"
                 >
                   <div className="flex items-center justify-between pb-2.5 border-b border-[#29252B]/[0.06] dark:border-white/[0.08]">
                     <h2 className="text-[12px] font-medium text-[#6D6771] dark:text-[#A29CA8]">

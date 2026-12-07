@@ -212,7 +212,7 @@ export default function App() {
           className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto w-auto max-w-102.5 rounded-full liquid-glass-nav p-1.5"
         >
           <LayoutGroup id="mino-nav">
-            <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_48px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-0.5">
+            <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_64px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-0.5">
               {navItems.slice(0, 2).map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
@@ -264,11 +264,11 @@ export default function App() {
                 type="button"
                 aria-label="Add transaction"
                 onClick={openAddModal}
-                whileTap={{ scale: 0.92 }}
-                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#C9B9E8]/70 bg-linear-to-br from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-[#4B3B78] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_3px_8px_rgba(68,52,92,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] dark:border-[#C9B9E8]/40 dark:from-[#EABFD0]/35 dark:via-[#C9B9E8]/35 dark:to-[#BBD3F0]/35 dark:text-[#F5F2F8]"
+                whileTap={{ scale: 0.92, y: -2 }}
+                transition={{ type: 'spring', stiffness: 460, damping: 26, mass: 0.72 }}
+                className="relative z-20 mx-auto flex h-15 w-15 -translate-y-2 items-center justify-center rounded-full border border-white/90 bg-linear-to-br from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-[#4B3B78] shadow-[0_8px_18px_-8px_rgba(68,52,92,0.3),inset_0_1px_1px_rgba(255,255,255,0.98)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] dark:border-white/25 dark:from-[#EABFD0]/40 dark:via-[#C9B9E8]/38 dark:to-[#BBD3F0]/38 dark:text-[#F5F2F8] dark:shadow-[0_8px_18px_-8px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)]"
               >
-                <Plus className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                <Plus className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
               </motion.button>
               {navItems.slice(2).map((item) => {
                 const Icon = item.icon;

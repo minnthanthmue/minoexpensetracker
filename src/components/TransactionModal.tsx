@@ -185,6 +185,32 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const scrollY = window.scrollY;
+    const bodyStyles = {
+      position: document.body.style.position,
+      top: document.body.style.top,
+      left: document.body.style.left,
+      right: document.body.style.right,
+      width: document.body.style.width,
+    };
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.left = '0';
+    document.body.style.right = '0';
+    document.body.style.width = '100%';
+
+    return () => {
+      document.body.style.position = bodyStyles.position;
+      document.body.style.top = bodyStyles.top;
+      document.body.style.left = bodyStyles.left;
+      document.body.style.right = bodyStyles.right;
+      document.body.style.width = bodyStyles.width;
+      window.scrollTo(0, scrollY);
+    };
+  }, [isOpen]);
+
   const handleSelectCategory = (nextCategoryId: string) => {
     if (nextCategoryId !== categoryId) {
       setCategoryId(nextCategoryId);
@@ -284,7 +310,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#29252B]/28 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-[#29252B]/32 px-4 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+12px)] backdrop-blur-[6px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="transaction-modal-title"
@@ -294,11 +320,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         >
           <motion.div
             key="tx-modal-sheet"
-            initial={{ opacity: 0, y: 26, scale: 0.985 }}
+            initial={{ opacity: 0, y: 14, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.985 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full max-h-[calc(100dvh-env(safe-area-inset-top,0px)-8px)] flex flex-col rounded-t-[28px] glass-modal text-[#29252B] dark:text-[#F5F2F8] overflow-hidden"
+            exit={{ opacity: 0, y: 10, scale: 0.985 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="transaction-modal-card w-full max-w-107.5 min-h-0 flex flex-col rounded-4xl glass-transaction-modal text-[#29252B] dark:text-[#F5F2F8] overflow-hidden"
           >
             {/* Mobile grab handle */}
             <div className="pt-3 pb-1 flex justify-center shrink-0">
@@ -320,8 +346,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-y-auto">
-              <div className="px-5 pb-6 space-y-5">
+            <form
+              id="transaction-form"
+              onSubmit={handleSubmit}
+              className="transaction-modal-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y"
+            >
+              <div className="px-5 pb-6 pt-1 space-y-4">
                 {/* 1. Large Amount Input */}
                 <div className="glass-subtle rounded-2xl px-4 py-3.5">
                   <label
@@ -494,7 +524,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                    className="grid grid-cols-2 gap-2"
+                    className="grid grid-cols-2 gap-1.5"
                   >
                     {filteredCategories.map((cat) => {
                       const selected = categoryId === cat.id;
@@ -698,9 +728,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </div>
               </div>
 
-              {/* 8. Sticky Bottom Save / Delete Bar */}
-              <div className="mt-auto px-5 py-4 pb-safe border-t border-[#29252B]/[0.06] dark:border-white/[0.08] bg-white/60 dark:bg-white/[0.03] backdrop-blur-md space-y-2.5 shrink-0">
+            </form>
+
+            {/* Fixed Bottom Save / Delete Bar */}
+            <div className="shrink-0 px-5 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+16px)] border-t border-[#29252B]/[0.06] dark:border-white/[0.08] transaction-modal-footer space-y-2.5">
                 <button
+                  form="transaction-form"
                   type="submit"
                   className="btn-tactile w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] dark:from-[#EABFD0]/30 dark:via-[#C9B9E8]/30 dark:to-[#BBD3F0]/30 border border-[#C9B9E8]/75 dark:border-[#C9B9E8]/40 hover:brightness-[0.98] text-[#29252B] dark:text-[#F5F2F8] text-[15px] font-semibold shadow-[0_6px_18px_-8px_rgba(94,75,138,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
                 >
@@ -757,8 +790,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     )}
                   </div>
                 )}
-              </div>
-            </form>
+            </div>
           </motion.div>
         </motion.div>
       )}

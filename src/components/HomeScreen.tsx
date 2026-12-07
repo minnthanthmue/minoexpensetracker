@@ -63,7 +63,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Tier 1 Hero Balance Glass Surface */}
         <section
           aria-label="Balance overview"
-          className="glass-hero rounded-[28px] p-6 space-y-5"
+          className="glass-hero rounded-3xl p-5 space-y-5"
         >
           <div>
             <p className="text-[13px] font-medium text-[#6D6771] dark:text-[#A29CA8]">
@@ -194,7 +194,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="glass-surface rounded-[26px] py-12 px-5 text-center"
+              className="glass-surface rounded-2xl py-10 px-5 text-center"
             >
               <p className="text-[15px] font-medium text-[#29252B] dark:text-[#F5F2F8]">
                 No transactions yet
@@ -210,7 +210,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
-              className="glass-surface rounded-[26px] px-4 py-1.5 divide-y divide-[#29252B]/[0.06] dark:divide-white/[0.08]"
+              className="glass-surface rounded-2xl px-4 py-1.5 divide-y divide-[#29252B]/[0.06] dark:divide-white/[0.08]"
             >
               <AnimatePresence initial={false}>
                 {recent.map((tx) => (

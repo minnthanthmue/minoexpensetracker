@@ -351,7 +351,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       {/* General Preferences */}
       <section
         aria-label="Preferences"
-        className="glass-surface rounded-[26px] px-5 divide-y divide-[#29252B]/[0.06] dark:divide-white/[0.08]"
+        className="glass-surface rounded-2xl px-4 divide-y divide-[#29252B]/[0.06] dark:divide-white/[0.08]"
       >
         {/* Currency */}
         <div className="py-4 flex items-center justify-between gap-4">
@@ -460,7 +460,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
       </section>
 
-      <section aria-label="Budget history" className="glass-surface rounded-[26px] p-5 space-y-4">
+      <section aria-label="Budget history" className="glass-surface rounded-2xl p-4 space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-[#29252B] dark:text-[#F5F2F8]">Budget history</h2>
           <p className="mt-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
@@ -521,7 +521,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       </section>
 
       {/* Manage Categories & Subcategories */}
-      <section aria-label="Manage categories" className="glass-surface rounded-[26px] p-5 space-y-4">
+      <section aria-label="Manage categories" className="glass-surface rounded-2xl p-4 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-[#29252B] dark:text-[#F5F2F8]">
@@ -893,7 +893,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           )}
         </div>
 
-        <div className="glass-surface rounded-[26px] px-5 divide-y divide-[#29252B]/[0.06] dark:divide-white/[0.08]">
+        <div className="glass-surface rounded-2xl px-4 divide-y divide-[#29252B]/[0.06] dark:divide-white/[0.08]">
           <button
             type="button"
             onClick={handleExportCsv}
