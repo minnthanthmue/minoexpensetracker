@@ -1,3 +1,4 @@
+
 import React, { useMemo } from 'react';
 import { ArrowDownLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -32,10 +33,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     () => new Map(categories.map((c) => [c.id, c])),
     [categories]
   );
+
   const subcategoryMap = useMemo(
     () => new Map(subcategories.map((s) => [s.id, s])),
     [subcategories]
   );
+
   const recent = useMemo(() => transactions.slice(0, 5), [transactions]);
   const currency: CurrencyCode = settings.currency;
 
@@ -48,15 +51,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        {/* Top Greeting Row */}
-        <header className="flex items-start justify-between gap-4 px-1">
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
-              {getGreeting()}
-            </h1>
-            <p className="mt-0.5 text-[13px] text-[#89838D] dark:text-[#A29CA8]">
-              {formatHeaderDate()}
-            </p>
+
+        {/* Top Greeting Row with App Logo */}
+        <header className="flex items-center justify-between gap-4 px-1">
+          <div className="flex items-center gap-3">
+            <img
+              src="/mino-logo.png"
+              alt="mino"
+              className="h-10 w-10 object-contain shrink-0"
+            />
+            <div>
+              <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
+                {getGreeting()}
+              </h1>
+              <p className="mt-0.5 text-[13px] text-[#89838D] dark:text-[#A29CA8]">
+                {formatHeaderDate()}
+              </p>
+            </div>
           </div>
         </header>
 
@@ -166,7 +177,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </button>
           )}
         </section>
-
       </div>
 
       <section aria-label="Recent transactions" className="space-y-3">
@@ -230,4 +240,4 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </section>
     </div>
   );
-};
+}
