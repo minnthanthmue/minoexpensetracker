@@ -1,0 +1,6 @@
+{
+  "name": "Mino",
+  "description": "Minimal, local-first personal expense tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
