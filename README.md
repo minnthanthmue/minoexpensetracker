@@ -1,245 +1,310 @@
-# mino — Personal Finance Tracker
+# mino.
 
-**Simple finance. Clear insights. Better awareness.**
+<p align="center">
+  <img src="public/mino-logo.png" width="100" alt="mino logo" />
+</p>
 
-mino is a modern, minimal personal finance application designed to help users track income, manage expenses, monitor monthly budgets, and understand their financial habits.
+<h3 align="center">Less clutter. More clarity.</h3>
 
-Built with a soft pastel aesthetic and glassmorphism-inspired interface, mino makes everyday money management simple, intuitive, and visually enjoyable.
+<p align="center">
+  A personal expense tracker built to make everyday money management simpler.
+  <br />
+  Designed and developed as an independent student project.
+</p>
 
----
+<p align="center">
+  <a href="https://minoexpensetracker.vercel.app"><strong>✦ EXPLORE MINO LIVE ↗</strong></a>
+</p>
 
-## ✨ Features
-
-### 1. Home Dashboard
-- View total account balance.
-- Track monthly income and expenses.
-- Monitor monthly budget progress.
-- View remaining budget.
-- Access recent transactions.
-- Quickly add new transactions.
-
-### 2. Transaction Management
-- Add, edit, and delete transactions.
-- Track income and expenses separately.
-- Organize transactions by category and subcategory.
-- Add optional transaction notes.
-- Track payment methods.
-- Search and filter transaction history.
-- Duplicate existing transactions.
-- Save frequently used transaction templates.
-
-### 3. Categories & Subcategories
-- Organize expenses into predefined categories.
-- Create custom categories and subcategories.
-- Customize category icons.
-- Manage income categories separately.
-- Add detailed transaction classifications.
-
-**Default expense categories:**
-- Food
-- Transport
-- Shopping
-- Housing
-- Bills
-- Entertainment
-- Health
-- Education
-- Other
-
-### 4. Budget Management
-- Set monthly spending budgets.
-- Track spending against budget limits.
-- Calculate remaining budget automatically.
-- Monitor overspending.
-- Review historical monthly budgets.
-- Compare spending between months.
-
-### 5. Financial Insights
-Understand your financial habits through visual analytics.
-
-- Monthly income and expense summaries.
-- Net savings calculations.
-- Savings rate.
-- Daily and monthly financial trends.
-- Expense breakdown by category.
-- Subcategory spending analysis.
-- Individual category trends.
-- Income consistency over time.
-- Previous-period comparisons.
-- Data-driven spending observations.
-
-**Insight periods:**
-- 1 Month
-- 3 Months
-- 6 Months
-- 1 Year
-
-### 6. Payment Methods
-Organize transactions by payment method.
-
-Default payment methods:
-- Cash
-- Bank
-- Credit Card
-- Suica
-- PayPay
-- Other
-
-Custom payment methods can also be managed.
-
-### 7. Data Management
-- Local data persistence.
-- CSV transaction export.
-- Full data backup.
-- Backup restoration.
-- Data validation during import.
-- Protection against accidental data loss.
+<p align="center">
+  <img src="https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=20232A" />
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" />
+  <img src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white" />
+  <img src="https://img.shields.io/badge/Progress-Active%20Development-E8BFD0?style=flat-square" />
+</p>
 
 ---
 
-## 🎨 Design System
+## 01 — The Concept
 
-mino uses a premium, minimal visual language inspired by modern iOS interfaces.
+### Your money, your clarity.
 
-### Color Palette
+Managing personal finances doesn't have to be complicated.
 
-| Color | Hex |
+I started developing **mino** with a simple idea: create a personal expense tracker that makes it easier to understand where money goes, keep everyday spending organized, and stay aware of monthly finances.
+
+Many finance applications come with complicated interfaces and features that aren't always necessary for everyday use. I wanted to approach this differently.
+
+mino focuses on the essentials: recording transactions, organizing expenses, monitoring budgets, and understanding spending habits.
+
+It's a project where I'm bringing together my interests in frontend development, interface design, and practical problem-solving.
+
+## 02 — What Can You Do With mino?
+
+### The essentials, thoughtfully organized.
+
+| Feature | Description |
 |---|---|
-| Soft Pink | `#FCE8F0` |
-| Powder Blue | `#E5F0FC` |
-| Pale Lavender | `#EEE9FA` |
-| Warm White | `#FFFAF8` |
-| Dark Text | `#29252B` |
-| Secondary Text | `#89838D` |
-| Muted Pink | `#EABFD0` |
-| Muted Blue | `#BBD3F0` |
-| Lavender Accent | `#C9B9E8` |
+| **Home Dashboard** | View your balance, monthly income, expenses, budget progress, and recent transactions. |
+| **Transaction Management** | Record income and expenses with categories, subcategories, payment methods, dates, and notes. |
+| **Transaction History** | Search, filter, review, edit, delete, and duplicate previous transactions. |
+| **Financial Insights** | Explore spending trends, category breakdowns, monthly comparisons, and savings information. |
+| **Personal Settings** | Customize your currency, budget, opening balance, categories, and payment methods. |
+| **Data Management** | Export transaction records and create or restore data backups. |
 
-### Design Principles
-- Glassmorphism and frosted glass surfaces.
-- Soft pastel gradients.
-- Minimal and consistent iconography.
-- Refined typography and visual hierarchy.
-- Rounded components and subtle shadows.
-- Smooth transitions and interactions.
-- Mobile-first responsive layouts.
-- Floating Liquid Glass navigation.
+### A little more about the experience
+
+**01. Home — Your financial overview**
+
+The home dashboard brings important financial information together in one place.
+
+- Current balance
+- Monthly income and expenses
+- Budget progress
+- Recent transactions
+- Quick access to adding a transaction
+
+**02. Transactions — Every detail matters**
+
+Recording a transaction should be quick and straightforward.
+
+- Income and expense selection
+- Categories and optional subcategories
+- Transaction dates
+- Payment methods
+- Optional notes
+- Editing, deleting, and duplicating transactions
+
+**03. History — Keep track of everything**
+
+The history section helps make previous financial activity easier to understand.
+
+- Organized transaction history
+- Search and filtering
+- Date and category filters
+- Income and expense filters
+- Transaction management
+
+**04. Insights — Understand your spending**
+
+Numbers become more useful when they are easy to understand.
+
+- Daily and monthly trends
+- Category and subcategory breakdowns
+- Income and expense comparisons
+- Monthly financial summaries
+- Net savings and savings rate
+
+**05. Settings — Make it personal**
+
+Everyone manages money differently, so mino includes customization options.
+
+- Currency preferences
+- Monthly budget
+- Opening balance
+- Custom categories and subcategories
+- Payment method management
+- Data export and backup
 
 ---
 
-## 🛠️ Technology Stack
+## 03 — Design Philosophy
 
-| Technology | Purpose |
+### A softer approach to personal finance.
+
+I wanted mino to feel different from a traditional financial dashboard.
+
+The interface uses a soft pastel palette, translucent surfaces, and a glass-inspired visual style. The intention is to create an experience that feels calm and modern without sacrificing readability or usability.
+
+**The visual language**
+
+| Design Element | Direction |
 |---|---|
-| React | User interface |
-| TypeScript | Type safety |
-| Tailwind CSS | Styling |
-| Lucide React | Icons |
-| Recharts | Data visualization |
-| IndexedDB / Local Storage | Local data persistence |
-| PWA | Installable application experience |
+| Primary palette | Soft pink and powder blue |
+| Supporting colors | Pale lavender and warm white |
+| UI style | Glassmorphism |
+| Navigation | Floating Liquid Glass navigation |
+| Typography | Clean and readable |
+| Iconography | Lucide React |
+| Layout | Responsive and mobile-first |
+| Motion | Subtle transitions and animations |
 
-*The actual implementation may vary depending on the project's current dependencies and architecture.*
+**What guided my design decisions**
+
+- **Simplicity:** Keep the interface focused on useful information.
+- **Consistency:** Maintain a recognizable visual style across every section.
+- **Readability:** Make financial information easy to scan and understand.
+- **Usability:** Keep important actions accessible.
+- **Responsiveness:** Create a comfortable experience on different screen sizes.
+
+I believe a good interface isn't just about looking attractive. It should also make everyday tasks feel easier.
 
 ---
 
-## 📱 Application Structure
+## 04 — Built With
 
-mino is organized into four main sections:
+### The technology behind the project.
 
-| Section | Description |
+I used a modern frontend development stack to build mino and practice the technologies I'm learning.
+
+| Technology | How I use it |
 |---|---|
-| Home | Financial overview and recent transactions |
-| History | Transaction management and filtering |
-| Insights | Financial trends and spending analysis |
-| Settings | Preferences, categories and data management |
+| React | Building the application interface and reusable components |
+| TypeScript | Writing structured, type-safe code |
+| Vite | Development server and production builds |
+| Tailwind CSS | Styling and responsive layouts |
+| Lucide React | Consistent interface icons |
+| Recharts | Financial charts and data visualization |
+| Vite PWA | Progressive Web App functionality |
+
+### Project structure
+
+```text
+mino/
+│
+├── public/
+│   ├── apple-touch-icon.png
+│   ├── pwa-192.png
+│   ├── pwa-512.png
+│   └── mino-logo.png
+│
+├── src/
+│   ├── components/
+│   │   ├── HomeScreen.tsx
+│   │   ├── HistoryScreen.tsx
+│   │   ├── InsightsScreen.tsx
+│   │   ├── SettingsScreen.tsx
+│   │   └── TransactionModal.tsx
+│   │
+│   ├── hooks/
+│   ├── types/
+│   ├── utils/
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+│
+├── index.html
+├── package.json
+└── vite.config.ts
+```
 
 ---
 
-## 🚀 Getting Started
+## 05 — Data & Privacy
 
-### Prerequisites
+### Personal finance should stay personal.
+
+mino follows a local-first approach, so users don't need to create an account or connect a bank account to use its core features.
+
+Financial records are designed to be stored locally in the browser rather than requiring a dedicated backend service.
+
+Data management includes:
+
+- Local transaction storage
+- CSV export
+- Data backup and restoration
+
+**Important:** Clearing browser or site data may remove locally stored transactions. Keeping a separate backup is recommended.
+
+---
+
+## 06 — My Development Journey
+
+### Learning by building something useful.
+
+As a university student studying Digital Business & Innovation, I wanted to work on a project that connects what I learn in class with practical development.
+
+mino has given me an opportunity to explore more than just writing code. I've been learning how different parts of an application work together, from the interface and user interactions to data management and responsive design.
+
+Some of the areas I've been developing my skills in include:
+
+- Building reusable components with React.
+- Using TypeScript to structure application data.
+- Managing application state and transactions.
+- Designing interfaces with usability in mind.
+- Creating charts and visual financial summaries.
+- Improving responsive layouts for mobile devices.
+- Exploring Progressive Web App functionality.
+- Refining UI/UX through testing and iteration.
+
+One important lesson I've learned is that a working feature doesn't automatically make a good user experience. The details — layout, feedback, accessibility, and consistency — matter just as much.
+
+mino is an ongoing personal project, and I see it as a practical way to keep improving my development skills.
+
+---
+
+## 07 — Getting Started
+
+### Run mino locally.
+
+**Requirements**
+
 - Node.js
 - npm
-- A modern web browser
+- Git
 
-### Installation
-
-Clone the repository:
+**1. Clone the repository**
 
 ```bash
-git clone YOUR_REPOSITORY_URL
+git clone https://github.com/minnthanthmue/minoexpensetracker.git
 ```
 
-Navigate into the project:
+**2. Navigate into the project**
 
 ```bash
-cd mino
+cd minoexpensetracker
 ```
 
-Install dependencies:
+**3. Install dependencies**
 
 ```bash
 npm install
 ```
 
-Start the development server:
+**4. Start the development server**
 
 ```bash
 npm run dev
 ```
 
-Open the local URL displayed in your terminal.
-
-### Production Build
+**5. Create a production build**
 
 ```bash
 npm run build
 ```
 
-Preview the production build:
+---
 
-```bash
-npm run preview
-```
+## 08 — What's Next?
+
+### Still learning. Still improving.
+
+I want to continue developing mino while keeping the original idea intact: a useful expense tracker that doesn't feel unnecessarily complicated.
+
+My ongoing priorities are:
+
+- Improving the overall user experience.
+- Refining financial charts and summaries.
+- Maintaining consistent responsive layouts.
+- Improving application performance and reliability.
+- Continuing to polish the visual design.
 
 ---
 
-## 💾 Data & Privacy
+<p align="center">
+  <img src="public/mino-logo.png" width="64" alt="mino logo" />
+</p>
 
-mino is designed around local-first financial data management.
+<h2 align="center">mino.</h2>
 
-- Personal transactions are stored locally by default.
-- No account registration is required for the local-first version.
-- No external financial account connection is required.
-- Users can export and back up their financial records.
-- Imported backup data should be validated before restoration.
+<p align="center">
+  Your money. Your clarity.
+  <br /><br />
+  <a href="https://minoexpensetracker.vercel.app"><strong>VISIT LIVE DEMO ↗</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://github.com/minnthanthmue/minoexpensetracker">VIEW SOURCE CODE ↗</a>
+</p>
 
-Always maintain a separate backup of important financial records.
-
----
-
-## 🗺️ Development Priorities
-
-Future development focuses on:
-
-- Improving transaction-entry efficiency.
-- Refining financial insights and trend analysis.
-- Improving data reliability and backup functionality.
-- Enhancing mobile usability.
-- Maintaining a consistent design system.
-- Optimizing performance and responsiveness.
-
-The goal is to keep mino simple while continuously improving its reliability and user experience.
-
----
-
-## 📄 License
-
-All rights reserved unless a separate license is provided.
-
----
-
-**mino**
-
-*Simple finance. Clear insights. Better awareness.*
+<p align="center">
+  <sub>Designed and developed with curiosity, creativity, and a lot of learning.</sub>
+</p>
