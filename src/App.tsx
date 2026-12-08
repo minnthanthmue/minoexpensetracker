@@ -1,16 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, History, Home, PieChart, Plus, Settings as SettingsIcon } from 'lucide-react';
-import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react';
+import {
+  Check,
+  History,
+  Home,
+  PieChart,
+  Plus,
+  Settings as SettingsIcon,
+} from 'lucide-react';
+import {
+  AnimatePresence,
+  LayoutGroup,
+  motion,
+  MotionConfig,
+} from 'motion/react';
+
+import { AuthScreen } from './components/auth/AuthScreen';
 import { HistoryScreen } from './components/HistoryScreen';
 import { HomeScreen } from './components/HomeScreen';
 import { InsightsScreen } from './components/InsightsScreen';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { SettingsScreen } from './components/SettingsScreen';
 import { TransactionModal } from './components/TransactionModal';
-import { type TransactionInput, useMinoStore } from './hooks/useMinoStore';
-import type { TabId, Transaction } from './types/mino';
 
-export default function App() {
+import { useAuth } from './hooks/useAuth';
+import { type TransactionInput, useMinoStore } from './hooks/useMinoStore';
+
+import type { TabId, Transaction } from './types/mino';
+import { setStorageUser } from './utils/storage';
+
+function MinoApp({ userId }: { userId: string }) {
   const {
     transactions,
     categories,
@@ -30,20 +48,23 @@ export default function App() {
     updateSettings,
     restoreBackup,
     clearAllData,
-  } = useMinoStore();
+  } = useMinoStore(userId);
 
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [prefillTransaction, setPrefillTransaction] = useState<Transaction | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
+
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
+
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
       toastTimerRef.current = null;
@@ -106,7 +127,11 @@ export default function App() {
     [deleteTransaction, showToast]
   );
 
-  const navItems: { id: TabId; label: string; icon: typeof Home }[] = [
+  const navItems: {
+    id: TabId;
+    label: string;
+    icon: typeof Home;
+  }[] = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'history', label: 'History', icon: History },
     { id: 'insights', label: 'Insights', icon: PieChart },
@@ -116,10 +141,8 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-dvh text-[#29252B] dark:text-[#F5F2F8] flex flex-col overflow-x-hidden">
-        {/* Unified pastel gradient backdrop across Home, History, and Settings */}
         <div aria-hidden="true" className="fixed inset-0 -z-10 pointer-events-none mino-canvas" />
 
-        {/* Subtle Save / Delete Confirmation Toast */}
         <AnimatePresence>
           {toastMessage && (
             <motion.div
@@ -140,7 +163,6 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        {/* Main Content with Smooth Page Transitions */}
         <main className="mx-auto min-h-0 w-full max-w-[430px] flex-1 px-4 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
           <OfflineIndicator />
 
@@ -206,7 +228,6 @@ export default function App() {
           </AnimatePresence>
         </main>
 
-        {/* Floating Liquid Glass Bottom Navigation Bar */}
         <nav
           aria-label="Main navigation"
           className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto w-auto max-w-102.5 rounded-full liquid-glass-nav p-1.5"
@@ -216,6 +237,7 @@ export default function App() {
               {navItems.slice(0, 2).map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
+
                 return (
                   <motion.button
                     key={item.id}
@@ -229,37 +251,23 @@ export default function App() {
                     {active && (
                       <motion.span
                         layoutId="mino-liquid-glass-pill"
-                        transition={{
-                          type: 'spring',
-                          stiffness: 420,
-                          damping: 36,
-                          mass: 0.85,
-                        }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 36, mass: 0.85 }}
                         className="absolute inset-0 rounded-full bg-linear-to-br from-[#EEE9FA]/92 via-[#FCE8F0]/78 to-[#E5F0FC]/84 dark:from-[#C9B9E8]/24 dark:via-[#EABFD0]/15 dark:to-[#BBD3F0]/20 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.9),0_1px_3px_rgba(68,52,92,0.06)] dark:shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.16)]"
                         aria-hidden="true"
                       />
                     )}
                     <Icon
-                      className={`relative z-10 w-4.75 h-4.75 transition-all duration-200 ease-out ${
-                        active
-                          ? 'scale-[1.03] text-[#4B3B78] dark:text-[#D5C7F2]'
-                          : 'scale-100 text-[#89838D] dark:text-[#9C99A3]'
-                      }`}
+                      className={`relative z-10 w-4.75 h-4.75 transition-all duration-200 ease-out ${active ? 'scale-[1.03] text-[#4B3B78] dark:text-[#D5C7F2]' : 'scale-100 text-[#89838D] dark:text-[#9C99A3]'}`}
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
-                    <span
-                      className={`relative z-10 text-[10.5px] leading-none tracking-tight transition-colors duration-200 ease-out ${
-                        active
-                          ? 'font-semibold text-[#4B3B78] dark:text-[#D5C7F2]'
-                          : 'font-normal text-[#6D6771] dark:text-[#9C99A3]'
-                      }`}
-                    >
+                    <span className={`relative z-10 text-[10.5px] leading-none tracking-tight transition-colors duration-200 ease-out ${active ? 'font-semibold text-[#4B3B78] dark:text-[#D5C7F2]' : 'font-normal text-[#6D6771] dark:text-[#9C99A3]'}`}>
                       {item.label}
                     </span>
                   </motion.button>
                 );
               })}
+
               <motion.button
                 type="button"
                 aria-label="Add transaction"
@@ -270,9 +278,11 @@ export default function App() {
               >
                 <Plus className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
               </motion.button>
+
               {navItems.slice(2).map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
+
                 return (
                   <motion.button
                     key={item.id}
@@ -306,7 +316,6 @@ export default function App() {
           </LayoutGroup>
         </nav>
 
-        {/* Add / Edit Transaction Sheet */}
         <TransactionModal
           isOpen={modalOpen}
           editingTransaction={editingTx}
@@ -324,4 +333,45 @@ export default function App() {
       </div>
     </MotionConfig>
   );
+}
+
+function AuthenticatedGate({ userId }: { userId: string }) {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    setStorageUser(userId);
+    setReady(true);
+
+    return () => {
+      setStorageUser(null);
+    };
+  }, [userId]);
+
+  if (!ready) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        Loading Mino...
+      </div>
+    );
+  }
+
+  return <MinoApp userId={userId} />;
+}
+
+export default function App() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        Loading Mino...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthScreen onAuthenticated={() => {}} />;
+  }
+
+  return <AuthenticatedGate key={user.id} userId={user.id} />;
 }
