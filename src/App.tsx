@@ -53,7 +53,8 @@ function MinoApp({ userId }: { userId: string }) {
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
-  const [prefillTransaction, setPrefillTransaction] = useState<Transaction | null>(null);
+  const [prefillTransaction, setPrefillTransaction] =
+    useState<Transaction | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
@@ -107,13 +108,18 @@ function MinoApp({ userId }: { userId: string }) {
     (data: TransactionInput): boolean => {
       if (editingTx) {
         const updated = updateTransaction(editingTx.id, data);
+
         if (!updated) return false;
+
         showToast('Transaction updated');
       } else {
         const added = addTransaction(data);
+
         if (!added) return false;
+
         showToast('Transaction saved');
       }
+
       return true;
     },
     [editingTx, updateTransaction, addTransaction, showToast]
@@ -140,9 +146,13 @@ function MinoApp({ userId }: { userId: string }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-dvh text-[#29252B] dark:text-[#F5F2F8] flex flex-col overflow-x-hidden">
-        <div aria-hidden="true" className="fixed inset-0 -z-10 pointer-events-none mino-canvas" />
+      <div className="relative flex min-h-dvh flex-col overflow-x-hidden text-[#29252B] dark:text-[#F5F2F8]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10 mino-canvas"
+        />
 
+        {/* Toast notification */}
         <AnimatePresence>
           {toastMessage && (
             <motion.div
@@ -150,20 +160,29 @@ function MinoApp({ userId }: { userId: string }) {
               initial={{ opacity: 0, y: -12, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.96 }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              transition={{
+                duration: 0.2,
+                ease: [0.22, 1, 0.36, 1],
+              }}
               role="status"
               aria-live="polite"
-              className="fixed top-[calc(env(safe-area-inset-top,0px)+12px)] left-1/2 -translate-x-1/2 z-50 pointer-events-none glass-surface rounded-full px-4 py-2 flex items-center gap-2 text-xs font-medium text-[#29252B] dark:text-[#F5F2F8]"
+              className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top,0px)+12px)] z-50 flex -translate-x-1/2 items-center gap-2 rounded-full glass-surface px-4 py-2 text-xs font-medium text-[#29252B] dark:text-[#F5F2F8]"
             >
-              <span className="w-4 h-4 rounded-full bg-[#EEE9FA] dark:bg-[#C9B9E8]/25 flex items-center justify-center text-[#5E4B8A] dark:text-[#D5C7F2]">
-                <Check className="w-2.5 h-2.5" strokeWidth={2.5} aria-hidden="true" />
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#EEE9FA] text-[#5E4B8A] dark:bg-[#C9B9E8]/25 dark:text-[#D5C7F2]">
+                <Check
+                  className="h-2.5 w-2.5"
+                  strokeWidth={2.5}
+                  aria-hidden="true"
+                />
               </span>
+
               <span>{toastMessage}</span>
             </motion.div>
           )}
         </AnimatePresence>
 
-        <main className="mx-auto min-h-0 w-full max-w-[430px] flex-1 px-4 pt-[calc(env(safe-area-inset-top,0px)+16px)] pb-[calc(96px+env(safe-area-inset-bottom,0px))]">
+        {/* Main content */}
+        <main className="mx-auto min-h-0 w-full max-w-[430px] flex-1 px-4 pb-[calc(96px+env(safe-area-inset-bottom,0px))] pt-[calc(env(safe-area-inset-top,0px)+16px)]">
           <OfflineIndicator />
 
           <AnimatePresence mode="wait" initial={false}>
@@ -172,7 +191,10 @@ function MinoApp({ userId }: { userId: string }) {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              transition={{
+                duration: 0.2,
+                ease: [0.22, 1, 0.36, 1],
+              }}
             >
               {activeTab === 'home' && (
                 <HomeScreen
@@ -228,9 +250,10 @@ function MinoApp({ userId }: { userId: string }) {
           </AnimatePresence>
         </main>
 
+        {/* Floating bottom navigation */}
         <nav
           aria-label="Main navigation"
-          className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-40 mx-auto w-auto max-w-102.5 rounded-full liquid-glass-nav p-1.5"
+          className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-30 mx-auto w-auto max-w-102.5 rounded-full liquid-glass-nav p-1.5"
         >
           <LayoutGroup id="mino-nav">
             <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_64px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-0.5">
@@ -243,40 +266,70 @@ function MinoApp({ userId }: { userId: string }) {
                     key={item.id}
                     type="button"
                     whileTap={{ scale: 0.96 }}
-                    transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{
+                      duration: 0.14,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
                     onClick={() => setActiveTab(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className="relative min-h-11.5 min-w-0 px-0.5 py-1.5 flex flex-col items-center justify-center gap-1 rounded-full select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+                    className="relative flex min-h-11.5 min-w-0 select-none flex-col items-center justify-center gap-1 rounded-full px-0.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
                   >
                     {active && (
                       <motion.span
                         layoutId="mino-liquid-glass-pill"
-                        transition={{ type: 'spring', stiffness: 420, damping: 36, mass: 0.85 }}
-                        className="absolute inset-0 rounded-full bg-linear-to-br from-[#EEE9FA]/92 via-[#FCE8F0]/78 to-[#E5F0FC]/84 dark:from-[#C9B9E8]/24 dark:via-[#EABFD0]/15 dark:to-[#BBD3F0]/20 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.9),0_1px_3px_rgba(68,52,92,0.06)] dark:shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.16)]"
+                        transition={{
+                          type: 'spring',
+                          stiffness: 420,
+                          damping: 36,
+                          mass: 0.85,
+                        }}
+                        className="absolute inset-0 rounded-full bg-linear-to-br from-[#EEE9FA]/92 via-[#FCE8F0]/78 to-[#E5F0FC]/84 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.9),0_1px_3px_rgba(68,52,92,0.06)] dark:from-[#C9B9E8]/24 dark:via-[#EABFD0]/15 dark:to-[#BBD3F0]/20 dark:shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.16)]"
                         aria-hidden="true"
                       />
                     )}
+
                     <Icon
-                      className={`relative z-10 w-4.75 h-4.75 transition-all duration-200 ease-out ${active ? 'scale-[1.03] text-[#4B3B78] dark:text-[#D5C7F2]' : 'scale-100 text-[#89838D] dark:text-[#9C99A3]'}`}
+                      className={`relative z-10 h-4.75 w-4.75 transition-all duration-200 ease-out ${
+                        active
+                          ? 'scale-[1.03] text-[#4B3B78] dark:text-[#D5C7F2]'
+                          : 'scale-100 text-[#89838D] dark:text-[#9C99A3]'
+                      }`}
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
-                    <span className={`relative z-10 text-[10.5px] leading-none tracking-tight transition-colors duration-200 ease-out ${active ? 'font-semibold text-[#4B3B78] dark:text-[#D5C7F2]' : 'font-normal text-[#6D6771] dark:text-[#9C99A3]'}`}>
+
+                    <span
+                      className={`relative z-10 text-[10.5px] leading-none tracking-tight transition-colors duration-200 ease-out ${
+                        active
+                          ? 'font-semibold text-[#4B3B78] dark:text-[#D5C7F2]'
+                          : 'font-normal text-[#6D6771] dark:text-[#9C99A3]'
+                      }`}
+                    >
                       {item.label}
                     </span>
                   </motion.button>
                 );
               })}
 
+              {/* Center add transaction button */}
               <motion.button
                 type="button"
                 aria-label="Add transaction"
                 onClick={openAddModal}
                 whileTap={{ scale: 0.92, y: -2 }}
-                transition={{ type: 'spring', stiffness: 460, damping: 26, mass: 0.72 }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 460,
+                  damping: 26,
+                  mass: 0.72,
+                }}
                 className="relative z-20 mx-auto flex h-15 w-15 -translate-y-2 items-center justify-center rounded-full border border-white/90 bg-linear-to-br from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-[#4B3B78] shadow-[0_8px_18px_-8px_rgba(68,52,92,0.3),inset_0_1px_1px_rgba(255,255,255,0.98)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] dark:border-white/25 dark:from-[#EABFD0]/40 dark:via-[#C9B9E8]/38 dark:to-[#BBD3F0]/38 dark:text-[#F5F2F8] dark:shadow-[0_8px_18px_-8px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)]"
               >
-                <Plus className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
+                <Plus
+                  className="h-6 w-6"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
               </motion.button>
 
               {navItems.slice(2).map((item) => {
@@ -288,25 +341,45 @@ function MinoApp({ userId }: { userId: string }) {
                     key={item.id}
                     type="button"
                     whileTap={{ scale: 0.96 }}
-                    transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{
+                      duration: 0.14,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
                     onClick={() => setActiveTab(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className="relative min-h-11.5 min-w-0 px-0.5 py-1.5 flex flex-col items-center justify-center gap-1 rounded-full select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+                    className="relative flex min-h-11.5 min-w-0 select-none flex-col items-center justify-center gap-1 rounded-full px-0.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
                   >
                     {active && (
                       <motion.span
                         layoutId="mino-liquid-glass-pill"
-                        transition={{ type: 'spring', stiffness: 420, damping: 36, mass: 0.85 }}
+                        transition={{
+                          type: 'spring',
+                          stiffness: 420,
+                          damping: 36,
+                          mass: 0.85,
+                        }}
                         className="absolute inset-0 rounded-full bg-linear-to-br from-[#EEE9FA]/92 via-[#FCE8F0]/78 to-[#E5F0FC]/84 dark:from-[#C9B9E8]/24 dark:via-[#EABFD0]/15 dark:to-[#BBD3F0]/20"
                         aria-hidden="true"
                       />
                     )}
+
                     <Icon
-                      className={`relative z-10 h-4.75 w-4.75 transition-colors duration-200 ${active ? 'text-[#4B3B78] dark:text-[#D5C7F2]' : 'text-[#89838D] dark:text-[#9C99A3]'}`}
+                      className={`relative z-10 h-4.75 w-4.75 transition-colors duration-200 ${
+                        active
+                          ? 'text-[#4B3B78] dark:text-[#D5C7F2]'
+                          : 'text-[#89838D] dark:text-[#9C99A3]'
+                      }`}
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
-                    <span className={`relative z-10 text-[10px] leading-none ${active ? 'font-semibold text-[#4B3B78] dark:text-[#D5C7F2]' : 'text-[#6D6771] dark:text-[#9C99A3]'}`}>
+
+                    <span
+                      className={`relative z-10 text-[10px] leading-none ${
+                        active
+                          ? 'font-semibold text-[#4B3B78] dark:text-[#D5C7F2]'
+                          : 'text-[#6D6771] dark:text-[#9C99A3]'
+                      }`}
+                    >
                       {item.label}
                     </span>
                   </motion.button>
@@ -316,6 +389,7 @@ function MinoApp({ userId }: { userId: string }) {
           </LayoutGroup>
         </nav>
 
+        {/* Transaction modal */}
         <TransactionModal
           isOpen={modalOpen}
           editingTransaction={editingTx}
@@ -349,7 +423,7 @@ function AuthenticatedGate({ userId }: { userId: string }) {
 
   if (!ready) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center">
         Loading Mino...
       </div>
     );
@@ -363,7 +437,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center">
         Loading Mino...
       </div>
     );

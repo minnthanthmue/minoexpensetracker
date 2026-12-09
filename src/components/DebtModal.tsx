@@ -1,13 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import {
-  CreditCard,
-  Landmark,
-  Users,
-  Wallet,
-  X,
-  Check,
-  AlertCircle,
-} from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { X, ChevronDown, AlertCircle, Check } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
 import type { Debt, DebtType } from '../types/debt';
@@ -22,36 +15,11 @@ interface DebtModalProps {
   ) => Promise<boolean>;
 }
 
-const DEBT_TYPES: {
-  id: DebtType;
-  label: string;
-  description: string;
-  icon: React.ElementType;
-}[] = [
-  {
-    id: 'credit_card',
-    label: 'Credit card',
-    description: 'Credit card balance',
-    icon: CreditCard,
-  },
-  {
-    id: 'personal_loan',
-    label: 'Personal loan',
-    description: 'Bank or financial loan',
-    icon: Landmark,
-  },
-  {
-    id: 'borrowed',
-    label: 'Borrowed money',
-    description: 'Friends or family',
-    icon: Users,
-  },
-  {
-    id: 'other',
-    label: 'Other',
-    description: 'Other outstanding debt',
-    icon: Wallet,
-  },
+const DEBT_TYPES: { value: DebtType; label: string }[] = [
+  { value: 'credit_card', label: 'Credit card' },
+  { value: 'personal_loan', label: 'Personal loan' },
+  { value: 'borrowed', label: 'Borrowed money' },
+  { value: 'other', label: 'Other' },
 ];
 
 export function DebtModal({
@@ -70,21 +38,21 @@ export function DebtModal({
   const [dueDate, setDueDate] = useState('');
   const [notes, setNotes] = useState('');
 
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-
-  const isEditing = Boolean(editingDebt);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
 
     if (editingDebt) {
-      setName(editingDebt.name);
+      setName(editingDebt.name ?? '');
       setType(editingDebt.type);
-      setOriginalAmount(String(editingDebt.original_amount));
-      setOutstandingBalance(String(editingDebt.outstanding_balance));
-      setInterestRate(String(editingDebt.interest_rate));
-      setMinimumPayment(String(editingDebt.minimum_payment));
+      setOriginalAmount(String(editingDebt.original_amount ?? ''));
+      setOutstandingBalance(
+        String(editingDebt.outstanding_balance ?? '')
+      );
+      setInterestRate(String(editingDebt.interest_rate ?? 0));
+      setMinimumPayment(String(editingDebt.minimum_payment ?? 0));
       setDueDate(editingDebt.due_date ?? '');
       setNotes(editingDebt.notes ?? '');
     } else {
@@ -106,32 +74,43 @@ export function DebtModal({
     if (!isOpen) return;
 
     const previousOverflow = document.body.style.overflow;
+
     document.body.style.overflow = 'hidden';
 
-    const handleEscape = (event: KeyboardEvent) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !saving) {
         onClose();
       }
     };
 
-    window.addEventListener('keydown', handleEscape);
+    window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleEscape);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, saving, onClose]);
 
-  const handleSave = async (event: React.FormEvent) => {
+  const formatCurrency = (value: string) => {
+    if (!value) return '';
+
+    return `${currencySymbol}${value}`;
+  };
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (saving) return;
+
     setError('');
 
+    const cleanName = name.trim();
     const original = Number(originalAmount);
     const balance = Number(outstandingBalance);
     const interest = Number(interestRate);
     const minimum = Number(minimumPayment);
 
-    if (!name.trim()) {
+    if (!cleanName) {
       setError('Please enter a debt name.');
       return;
     }
@@ -141,12 +120,10 @@ export function DebtModal({
       return;
     }
 
-    if (
-      !Number.isFinite(balance) ||
-      balance < 0 ||
-      balance > original
-    ) {
-      setError('Outstanding balance must be between zero and the original amount.');
+    if (!Number.isFinite(balance) || balance < 0 || balance > original) {
+      setError(
+        'Outstanding balance must be between zero and the original amount.'
+      );
       return;
     }
 
@@ -164,7 +141,7 @@ export function DebtModal({
 
     try {
       const success = await onSave({
-        name: name.trim(),
+        name: cleanName,
         type,
         original_amount: original,
         outstanding_balance: balance,
@@ -186,288 +163,321 @@ export function DebtModal({
     }
   };
 
-  return (
+  if (!isOpen || typeof document === 'undefined') {
+    return null;
+  }
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-[#29252B]/35 px-4 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+12px)] backdrop-blur-[6px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !saving) {
+            if (
+              event.target === event.currentTarget &&
+              !saving
+            ) {
               onClose();
             }
           }}
         >
           <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.97 }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="debt-modal-title"
+            initial={{ opacity: 0, y: 20, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-            className="w-full max-w-107.5 min-h-0 flex flex-col rounded-4xl glass-transaction-modal text-[#29252B] dark:text-[#F5F2F8] overflow-hidden"
+            exit={{ opacity: 0, y: 15, scale: 0.98 }}
+            transition={{ duration: 0.2 }}
+            className="w-full max-w-md max-h-[85dvh] overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 pb-10 text-[#302A36] shadow-2xl dark:bg-[#24212A] dark:text-[#F5F2F8]"
+            onMouseDown={(event) => event.stopPropagation()}
           >
             {/* Header */}
-            <div className="shrink-0 px-5 pt-3 pb-4">
-              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#D8D2DA] dark:bg-white/20" />
+            <div className="mb-6 flex items-center justify-between gap-3">
+              <div>
+                <h2
+                  id="debt-modal-title"
+                  className="text-xl font-semibold"
+                >
+                  {editingDebt ? 'Edit debt' : 'Add a debt'}
+                </h2>
 
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-semibold tracking-tight">
-                    {isEditing ? 'Edit debt' : 'Add a debt'}
-                  </h2>
-                  <p className="mt-1 text-sm text-[#918995] dark:text-[#A9A2AE]">
-                    Keep track of what you owe.
-                  </p>
+                <p className="mt-1 text-xs text-[#968D9A] dark:text-[#A9A2AE]">
+                  Keep track of what you owe.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={saving}
+                aria-label="Close modal"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/[0.05] transition hover:bg-black/10 disabled:opacity-50 dark:bg-white/[0.08]"
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {/* Debt name */}
+              <div>
+                <label
+                  htmlFor="debt-name"
+                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                >
+                  Debt name
+                </label>
+
+                <input
+                  id="debt-name"
+                  type="text"
+                  required
+                  maxLength={100}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="e.g. Credit card, Student loan"
+                  className="w-full rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 py-3.5 text-sm outline-none transition focus:border-[#A58BD6] focus:ring-2 focus:ring-[#A58BD6]/15 dark:border-white/[0.09] dark:bg-white/[0.05]"
+                />
+              </div>
+
+              {/* Debt type */}
+              <div>
+                <label
+                  htmlFor="debt-type"
+                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                >
+                  Debt type
+                </label>
+
+                <div className="relative">
+                  <select
+                    id="debt-type"
+                    value={type}
+                    onChange={(event) =>
+                      setType(event.target.value as DebtType)
+                    }
+                    className="w-full appearance-none rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 py-3.5 pr-10 text-sm outline-none transition focus:border-[#A58BD6] dark:border-white/[0.09] dark:bg-[#302B38]"
+                  >
+                    {DEBT_TYPES.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <ChevronDown
+                    size={17}
+                    className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#968D9A]"
+                  />
+                </div>
+              </div>
+
+              {/* Original amount */}
+              <div>
+                <label
+                  htmlFor="original-amount"
+                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                >
+                  Original amount
+                </label>
+
+                <div className="flex items-center rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 focus-within:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]">
+                  {currencySymbol && (
+                    <span className="mr-2 text-sm text-[#968D9A]">
+                      {currencySymbol}
+                    </span>
+                  )}
+
+                  <input
+                    id="original-amount"
+                    type="number"
+                    min="0.01"
+                    step="any"
+                    required
+                    value={originalAmount}
+                    onChange={(event) => {
+                      setOriginalAmount(event.target.value);
+
+                      if (!editingDebt) {
+                        setOutstandingBalance(event.target.value);
+                      }
+                    }}
+                    placeholder="0"
+                    className="w-full bg-transparent py-3.5 text-sm outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Outstanding balance */}
+              <div>
+                <label
+                  htmlFor="outstanding-balance"
+                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                >
+                  Remaining balance
+                </label>
+
+                <div className="flex items-center rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 focus-within:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]">
+                  {currencySymbol && (
+                    <span className="mr-2 text-sm text-[#968D9A]">
+                      {currencySymbol}
+                    </span>
+                  )}
+
+                  <input
+                    id="outstanding-balance"
+                    type="number"
+                    min="0"
+                    max={originalAmount || undefined}
+                    step="any"
+                    required
+                    value={outstandingBalance}
+                    onChange={(event) =>
+                      setOutstandingBalance(event.target.value)
+                    }
+                    placeholder="0"
+                    className="w-full bg-transparent py-3.5 text-sm outline-none"
+                  />
                 </div>
 
+                <p className="mt-1.5 text-[10px] text-[#968D9A]">
+                  The amount you still need to repay.
+                </p>
+              </div>
+
+              {/* Interest rate */}
+              <div>
+                <label
+                  htmlFor="interest-rate"
+                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                >
+                  Annual interest rate
+                </label>
+
+                <div className="flex items-center rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 focus-within:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]">
+                  <input
+                    id="interest-rate"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={interestRate}
+                    onChange={(event) =>
+                      setInterestRate(event.target.value)
+                    }
+                    placeholder="0"
+                    className="w-full bg-transparent py-3.5 text-sm outline-none"
+                  />
+
+                  <span className="text-sm text-[#968D9A]">%</span>
+                </div>
+              </div>
+
+              {/* Minimum payment */}
+              <div>
+                <label
+                  htmlFor="minimum-payment"
+                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                >
+                  Minimum monthly payment
+                </label>
+
+                <div className="flex items-center rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 focus-within:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]">
+                  {currencySymbol && (
+                    <span className="mr-2 text-sm text-[#968D9A]">
+                      {currencySymbol}
+                    </span>
+                  )}
+
+                  <input
+                    id="minimum-payment"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={minimumPayment}
+                    onChange={(event) =>
+                      setMinimumPayment(event.target.value)
+                    }
+                    placeholder="0"
+                    className="w-full bg-transparent py-3.5 text-sm outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Due date */}
+              <div>
+                <label
+                  htmlFor="debt-due-date"
+                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                >
+                  Payment due date
+                </label>
+
+                <input
+                  id="debt-due-date"
+                  type="date"
+                  value={dueDate}
+                  onChange={(event) => setDueDate(event.target.value)}
+                  className="w-full rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 py-3.5 text-sm outline-none transition focus:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]"
+                />
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label
+                  htmlFor="debt-notes"
+                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                >
+                  Notes
+                </label>
+
+                <textarea
+                  id="debt-notes"
+                  rows={3}
+                  maxLength={1000}
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                  placeholder="Add any additional details..."
+                  className="w-full resize-none rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 py-3.5 text-sm outline-none transition focus:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]"
+                />
+              </div>
+
+              {/* Error */}
+              {error && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-2xl bg-red-500/10 p-3 text-xs text-red-500"
+                >
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="flex gap-3 pt-2">
                 <button
                   type="button"
                   onClick={onClose}
                   disabled={saving}
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-black/[0.045] transition hover:bg-black/[0.08] disabled:opacity-50 dark:bg-white/[0.08] dark:hover:bg-white/[0.14]"
-                  aria-label="Close"
+                  className="min-h-12 flex-1 rounded-2xl bg-black/[0.05] text-sm font-semibold transition hover:bg-black/10 disabled:opacity-50 dark:bg-white/[0.08]"
                 >
-                  <X size={19} />
+                  Cancel
                 </button>
-              </div>
-            </div>
 
-            {/* Form */}
-            <form
-              onSubmit={handleSave}
-              className="transaction-modal-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y"
-            >
-              <div className="space-y-6 px-5 pb-6">
-                {/* Debt name */}
-                <section>
-                  <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#958C99]">
-                    Debt name
-                  </label>
-
-                  <input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Visa card, Personal loan"
-                    maxLength={60}
-                    className="w-full rounded-2xl border border-black/[0.06] bg-white/55 px-4 py-3.5 text-sm outline-none transition focus:border-[#A58BD6] dark:border-white/[0.08] dark:bg-white/[0.06]"
-                  />
-                </section>
-
-                {/* Debt type */}
-                <section>
-                  <label className="mb-3 block text-xs font-semibold uppercase tracking-wider text-[#958C99]">
-                    Debt type
-                  </label>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    {DEBT_TYPES.map((item) => {
-                      const Icon = item.icon;
-                      const selected = type === item.id;
-
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setType(item.id)}
-                          className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition ${
-                            selected
-                              ? 'border-[#A58BD6] bg-[#A58BD6]/10'
-                              : 'border-black/[0.06] bg-white/40 hover:bg-white/70 dark:border-white/[0.08] dark:bg-white/[0.04]'
-                          }`}
-                        >
-                          <div
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                              selected
-                                ? 'bg-[#A58BD6]/20 text-[#8465B8]'
-                                : 'bg-black/[0.04] text-[#958C99] dark:bg-white/[0.08]'
-                            }`}
-                          >
-                            <Icon size={17} />
-                          </div>
-
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold">
-                              {item.label}
-                            </p>
-                            <p className="mt-0.5 text-[10px] text-[#958C99]">
-                              {item.description}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-
-                {/* Amounts */}
-                <section>
-                  <label className="mb-3 block text-xs font-semibold uppercase tracking-wider text-[#958C99]">
-                    Amount details
-                  </label>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-2 block text-xs text-[#958C99]">
-                        Original amount
-                      </label>
-                      <div className="flex items-center rounded-2xl border border-black/[0.06] bg-white/55 px-3 dark:border-white/[0.08] dark:bg-white/[0.06]">
-                        {currencySymbol && (
-                          <span className="mr-1 text-sm text-[#958C99]">
-                            {currencySymbol}
-                          </span>
-                        )}
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          inputMode="decimal"
-                          value={originalAmount}
-                          onChange={(e) => setOriginalAmount(e.target.value)}
-                          placeholder="0"
-                          className="min-w-0 w-full bg-transparent py-3.5 text-sm outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="mb-2 block text-xs text-[#958C99]">
-                        Remaining balance
-                      </label>
-                      <div className="flex items-center rounded-2xl border border-black/[0.06] bg-white/55 px-3 dark:border-white/[0.08] dark:bg-white/[0.06]">
-                        {currencySymbol && (
-                          <span className="mr-1 text-sm text-[#958C99]">
-                            {currencySymbol}
-                          </span>
-                        )}
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          inputMode="decimal"
-                          value={outstandingBalance}
-                          onChange={(e) => setOutstandingBalance(e.target.value)}
-                          placeholder="0"
-                          className="min-w-0 w-full bg-transparent py-3.5 text-sm outline-none"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
-                {/* Interest and minimum payment */}
-                <section>
-                  <label className="mb-3 block text-xs font-semibold uppercase tracking-wider text-[#958C99]">
-                    Repayment details
-                  </label>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-2 block text-xs text-[#958C99]">
-                        Interest rate (% yearly)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        inputMode="decimal"
-                        value={interestRate}
-                        onChange={(e) => setInterestRate(e.target.value)}
-                        placeholder="0"
-                        className="w-full rounded-2xl border border-black/[0.06] bg-white/55 px-3 py-3.5 text-sm outline-none dark:border-white/[0.08] dark:bg-white/[0.06]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="mb-2 block text-xs text-[#958C99]">
-                        Minimum payment
-                      </label>
-                      <div className="flex items-center rounded-2xl border border-black/[0.06] bg-white/55 px-3 dark:border-white/[0.08] dark:bg-white/[0.06]">
-                        {currencySymbol && (
-                          <span className="mr-1 text-sm text-[#958C99]">
-                            {currencySymbol}
-                          </span>
-                        )}
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          inputMode="decimal"
-                          value={minimumPayment}
-                          onChange={(e) => setMinimumPayment(e.target.value)}
-                          placeholder="0"
-                          className="min-w-0 w-full bg-transparent py-3.5 text-sm outline-none"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
-                {/* Due date */}
-                <section>
-                  <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#958C99]">
-                    Payment due date
-                  </label>
-
-                  <input
-                    type="date"
-                    value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                    className="w-full rounded-2xl border border-black/[0.06] bg-white/55 px-4 py-3.5 text-sm outline-none dark:border-white/[0.08] dark:bg-white/[0.06]"
-                  />
-                  <p className="mt-2 text-[11px] text-[#958C99]">
-                    Optional. You can leave this empty.
-                  </p>
-                </section>
-
-                {/* Notes */}
-                <section>
-                  <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[#958C99]">
-                    Notes
-                  </label>
-
-                  <textarea
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Add any additional details..."
-                    rows={3}
-                    maxLength={500}
-                    className="w-full resize-none rounded-2xl border border-black/[0.06] bg-white/55 px-4 py-3.5 text-sm outline-none transition focus:border-[#A58BD6] dark:border-white/[0.08] dark:bg-white/[0.06]"
-                  />
-                </section>
-
-                {/* Error */}
-                <AnimatePresence>
-                  {error && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -5 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                      className="flex items-start gap-2 rounded-2xl bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-400"
-                    >
-                      <AlertCircle size={17} className="mt-0.5 shrink-0" />
-                      <span>{error}</span>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              {/* Fixed footer */}
-              <div className="transaction-modal-footer sticky bottom-0 border-t border-black/[0.05] bg-white/75 px-5 py-4 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#24212A]/85">
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#A58BD6] to-[#8E9FD8] py-4 text-sm font-semibold text-white shadow-lg shadow-[#A58BD6]/20 transition hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#A58BD6] to-[#8E9FD8] text-sm font-semibold text-white shadow-md transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? (
-                    <>
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                      Saving...
-                    </>
+                    'Saving...'
                   ) : (
                     <>
                       <Check size={17} />
-                      {isEditing ? 'Save changes' : 'Add debt'}
+                      {editingDebt ? 'Save changes' : 'Add debt'}
                     </>
                   )}
                 </button>
@@ -476,6 +486,7 @@ export function DebtModal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
