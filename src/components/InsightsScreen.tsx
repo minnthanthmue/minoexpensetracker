@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  BarChart3,
   ChevronDown,
   HandCoins,
+  Plus,
+  PieChart,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
@@ -38,6 +41,9 @@ interface InsightsScreenProps {
   subcategories?: Subcategory[];
   currency: CurrencyCode;
   onEditTransaction: (transaction: Transaction) => void;
+
+  // Opens the existing transaction modal in App.tsx.
+  onAddTransaction: (type: TransactionType) => void;
 
   debts?: Debt[];
   payments?: DebtPayment[];
@@ -76,7 +82,15 @@ interface TrendPoint {
   expense: number;
 }
 
-const PERIODS: Period[] = ['1D', '1W', '1M', '3M', '6M', '1Y', 'All'];
+const PERIODS: Period[] = [
+  '1D',
+  '1W',
+  '1M',
+  '3M',
+  '6M',
+  '1Y',
+  'All',
+];
 
 const CHART_COLORS = [
   '#D88EAA',
@@ -89,7 +103,15 @@ const CHART_COLORS = [
   '#9B91A5',
 ];
 
-function localDate(year: number, month: number, day: number): string {
+// Shared frosted-glass card surface.
+const INSIGHT_CARD_CLASS =
+  'border border-white/[0.85] bg-white/[0.72] backdrop-blur-[16px] shadow-[0_8px_24px_-6px_rgba(24,24,27,0.06)] dark:border-white/10 dark:bg-[#211F28]/75 dark:shadow-[0_8px_24px_-6px_rgba(0,0,0,0.2)]';
+
+function localDate(
+  year: number,
+  month: number,
+  day: number
+): string {
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
@@ -165,10 +187,17 @@ function getDateRange(
       period === '3M' ? 3 :
       period === '6M' ? 6 : 12;
 
-    const startMonth = shiftMonth(currentMonth, 1 - monthCount);
+    const startMonth = shiftMonth(
+      currentMonth,
+      1 - monthCount
+    );
+
     const start = `${startMonth}-01`;
     const previousEnd = shiftDay(start, -1);
-    const previousStartMonth = shiftMonth(startMonth, -monthCount);
+    const previousStartMonth = shiftMonth(
+      startMonth,
+      -monthCount
+    );
 
     return {
       start,
@@ -192,17 +221,20 @@ function getDateRange(
       : today;
 
   const startMonth =
-    Number(start.slice(0, 4)) * 12 + Number(start.slice(5, 7));
+    Number(start.slice(0, 4)) * 12 +
+    Number(start.slice(5, 7));
 
   const endMonth =
-    Number(end.slice(0, 4)) * 12 + Number(end.slice(5, 7));
+    Number(end.slice(0, 4)) * 12 +
+    Number(end.slice(5, 7));
 
   return {
     start,
     end,
     previousStart: null,
     previousEnd: null,
-    bucketUnit: endMonth - startMonth > 24 ? 'year' : 'month',
+    bucketUnit:
+      endMonth - startMonth > 24 ? 'year' : 'month',
     allTime: true,
   };
 }
@@ -212,7 +244,8 @@ function inRange(
   start: string,
   end: string
 ): boolean {
-  return transaction.date >= start && transaction.date <= end;
+  return transaction.date >= start &&
+    transaction.date <= end;
 }
 
 function sumAmounts(
@@ -457,6 +490,55 @@ function makeTrendPoints(
   return points;
 }
 
+/* ---------------------------------------------
+   Reusable empty state
+--------------------------------------------- */
+
+interface InsightEmptyStateProps {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  buttonLabel: string;
+  onClick: () => void;
+}
+
+const InsightEmptyState: React.FC<InsightEmptyStateProps> = ({
+  icon,
+  title,
+  description,
+  buttonLabel,
+  onClick,
+}) => {
+  return (
+    <div className="flex min-h-[184px] flex-col items-center justify-center px-4 py-6 text-center">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F1EBF5] text-[#887797] dark:bg-[#C9B9E8]/15 dark:text-[#D5C7F2]">
+        {icon}
+      </div>
+
+      <h3 className="text-sm font-semibold text-[#39323F] dark:text-[#F5F2F8]">
+        {title}
+      </h3>
+
+      <p className="mt-1 max-w-[250px] text-xs leading-relaxed text-[#89818F] dark:text-[#A29CA8]">
+        {description}
+      </p>
+
+      <button
+        type="button"
+        onClick={onClick}
+        className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#E8DFEE] bg-[#F7F2FA] px-4 py-2 text-xs font-semibold text-[#51415F] transition-colors hover:bg-[#EFE6F5] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] dark:border-white/10 dark:bg-white/8 dark:text-[#D5C7F2] dark:hover:bg-white/12"
+      >
+        <Plus size={14} strokeWidth={2} aria-hidden="true" />
+        {buttonLabel}
+      </button>
+    </div>
+  );
+};
+
+/* ---------------------------------------------
+   Trend chart
+--------------------------------------------- */
+
 interface TrendChartProps {
   points: TrendPoint[];
   currency: CurrencyCode;
@@ -474,7 +556,8 @@ const TrendChart: React.FC<TrendChartProps> = ({
   showLegend = true,
   compact = false,
 }) => {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [activeIndex, setActiveIndex] =
+    useState<number | null>(null);
 
   const plot = {
     left: 54,
@@ -706,6 +789,10 @@ const TrendChart: React.FC<TrendChartProps> = ({
   );
 };
 
+/* ---------------------------------------------
+   Summary cards
+--------------------------------------------- */
+
 interface SummaryPanelProps {
   label: string;
   amount: number;
@@ -726,12 +813,18 @@ const SummaryPanel: React.FC<SummaryPanelProps> = ({
   featured = false,
 }) => {
   const colors = {
-    income:
-      'bg-[#E5F0FC]/65 dark:bg-[#BBD3F0]/[0.09] text-[#386396] dark:text-[#A9CEF7]',
-    expense:
-      'bg-[#FCE8F0]/70 dark:bg-[#EABFD0]/[0.09] text-[#8E4865] dark:text-[#F1B8CE]',
-    savings:
-      'bg-[#EEE9FA]/70 dark:bg-[#C9B9E8]/[0.1] text-[#5E4B8A] dark:text-[#D5C7F2]',
+    income: {
+      icon: 'bg-[#E5F0FC] text-[#386396] dark:bg-[#BBD3F0]/15 dark:text-[#A9CEF7]',
+      value: 'text-[#386396] dark:text-[#A9CEF7]',
+    },
+    expense: {
+      icon: 'bg-[#FCE8F0] text-[#8E4865] dark:bg-[#EABFD0]/15 dark:text-[#F1B8CE]',
+      value: 'text-[#8E4865] dark:text-[#F1B8CE]',
+    },
+    savings: {
+      icon: 'bg-[#EEE9FA] text-[#5E4B8A] dark:bg-[#C9B9E8]/15 dark:text-[#D5C7F2]',
+      value: 'text-[#5E4B8A] dark:text-[#D5C7F2]',
+    },
   };
 
   const Icon =
@@ -739,35 +832,40 @@ const SummaryPanel: React.FC<SummaryPanelProps> = ({
 
   return (
     <section
-      className={`glass-surface min-w-0 rounded-2xl p-3 ${colors[tone]} ${
+      className={`${INSIGHT_CARD_CLASS} min-w-0 rounded-2xl p-3 ${
         featured
-          ? 'col-span-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1'
+          ? 'col-span-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 p-4'
           : ''
       }`}
     >
-      <div className="flex min-w-0 items-center gap-1 text-[10px] font-medium leading-tight text-[#6D6771] dark:text-[#A29CA8]">
-        <Icon className="h-3 w-3 shrink-0" strokeWidth={1.8} />
-        <span className="min-w-0 whitespace-normal">{label}</span>
+      <div className="flex min-w-0 items-center gap-2">
+        <span
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${colors[tone].icon}`}
+        >
+          <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
+        </span>
+
+        <span className="min-w-0 text-[11px] font-medium text-[#6D6771] dark:text-[#A29CA8]">
+          {label}
+        </span>
       </div>
 
       <div
         className={`wrap-break-word text-base font-semibold leading-tight tracking-tight tabular-nums text-[#29252B] dark:text-[#F5F2F8] ${
           featured
-            ? 'row-span-1 col-start-2 row-start-1 mt-0 text-right'
-            : 'mt-2'
+            ? 'col-start-2 row-start-1 text-right'
+            : 'mt-3'
         }`}
       >
         {formatMoney(amount, currency)}
       </div>
 
       <div
-        className={`${
-          featured ? 'col-span-2 mt-0' : 'mt-2'
-        } min-h-6 whitespace-normal wrap-break-word text-[10px] leading-tight tabular-nums ${comparisonTone(
+        className={`min-h-5 whitespace-normal wrap-break-word text-[10px] leading-tight tabular-nums ${comparisonTone(
           amount,
           previousAmount,
           tone === 'expense'
-        )}`}
+        )} ${featured ? 'col-span-2 mt-1' : 'mt-2'}`}
       >
         {comparison}
       </div>
@@ -775,12 +873,17 @@ const SummaryPanel: React.FC<SummaryPanelProps> = ({
   );
 };
 
+/* ---------------------------------------------
+   Main Insights screen
+--------------------------------------------- */
+
 export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   transactions: transactionsProp = [],
   categories: categoriesProp = [],
   subcategories: subcategoriesProp = [],
   currency,
   onEditTransaction,
+  onAddTransaction,
 
   debts: debtsProp = [],
   payments: paymentsProp = [],
@@ -791,7 +894,6 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   onDeleteDebt,
   onAddPayment,
 }) => {
-  // Extra protection if a parent accidentally passes null.
   const transactions = transactionsProp ?? [];
   const categories = categoriesProp ?? [];
   const subcategories = subcategoriesProp ?? [];
@@ -801,6 +903,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   const today = getTodayLocalDate();
 
   const [period, setPeriod] = useState<Period>('1M');
+
   const [selectedType, setSelectedType] =
     useState<TransactionType>('expense');
 
@@ -810,8 +913,9 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   const [showAllTransactions, setShowAllTransactions] =
     useState(false);
 
+  // Keep the debt manager collapsed for a cleaner first impression.
   const [showDebtManager, setShowDebtManager] =
-    useState(true);
+    useState(false);
 
   const totalOutstandingDebt = useMemo(
     () =>
@@ -879,6 +983,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   );
 
   const currentSavings = totals.income - totals.expense;
+
   const previousSavings =
     totals.previousIncome - totals.previousExpense;
 
@@ -972,7 +1077,8 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   const selectedCategoryTransactions = selectedCategory
     ? currentTransactions.filter(
         (transaction) =>
-          transaction.categoryId === selectedCategory.category.id
+          transaction.categoryId === selectedCategory.category.id &&
+          transaction.type === selectedType
       )
     : [];
 
@@ -1022,7 +1128,8 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
     for (const transaction of selectedCategoryTransactions) {
       const name = transaction.subcategoryId
-        ? names.get(transaction.subcategoryId) ?? 'Other subcategory'
+        ? names.get(transaction.subcategoryId) ??
+          'Other subcategory'
         : 'No subcategory';
 
       grouped.set(
@@ -1227,7 +1334,8 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   );
 
   return (
-    <div className="space-y-6 pb-3">
+    <div className="space-y-6 pb-[104px]">
+      {/* Header and timeframe */}
       <header className="space-y-3 px-1">
         <div className="space-y-1">
           <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#89838D] dark:text-[#A29CA8]">
@@ -1240,7 +1348,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         </div>
 
         <div
-          className="-mx-1 flex gap-1 overflow-x-auto overscroll-x-contain rounded-xl border border-white/75 bg-white/45 p-1 dark:border-white/8 dark:bg-white/4"
+          className="flex gap-1 overflow-x-auto overscroll-x-contain rounded-2xl border border-white/85 bg-white/55 p-1.5 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/5"
           role="group"
           aria-label="Insights period"
         >
@@ -1250,27 +1358,103 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               type="button"
               aria-pressed={period === option}
               onClick={() => setPeriod(option)}
-              className={`min-h-11 min-w-10 shrink-0 rounded-lg px-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
+              className={`min-h-10 min-w-10 flex-1 shrink-0 rounded-xl px-2 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
                 period === option
-                  ? 'bg-white/90 text-[#4B3B78] shadow-sm dark:bg-white/11 dark:text-[#D5C7F2]'
-                  : 'text-[#6D6771] hover:bg-white/55 dark:text-[#A29CA8] dark:hover:bg-white/6'
+                  ? 'bg-[#443653] text-white shadow-sm dark:bg-[#C9B9E8] dark:text-[#292431]'
+                  : 'text-[#6D6771] hover:bg-white/70 dark:text-[#A29CA8] dark:hover:bg-white/8'
               }`}
             >
               {option}
             </button>
           ))}
         </div>
+
+        <div
+          className="flex items-center justify-between gap-3 rounded-xl border border-white/75 bg-white/45 px-3 py-2.5 text-xs font-medium text-[#514B55] backdrop-blur-xl dark:border-white/8 dark:bg-white/4 dark:text-[#D4CFD9]"
+          aria-live="polite"
+        >
+          <span>{displayRange(range, period, transactions.length > 0)}</span>
+
+          <span className="shrink-0 text-[10px] text-[#89838D] dark:text-[#A29CA8]">
+            {period === 'All' ? 'Lifetime' : 'Selected period'}
+          </span>
+        </div>
       </header>
 
-      <div
-        className="rounded-xl bg-white/40 px-3 py-2 text-xs font-medium text-[#514B55] dark:bg-white/4 dark:text-[#D4CFD9]"
-        aria-live="polite"
-      >
-        {displayRange(range, period, transactions.length > 0)}
-      </div>
+      {/* Financial summary */}
+      <section className="space-y-3">
+        <div className="px-1">
+          <h2 className="text-[15px] font-semibold text-[#29252B] dark:text-[#F5F2F8]">
+            Financial summary
+          </h2>
 
-      {/* Debt Overview */}
-      <section className="glass-surface overflow-hidden rounded-2xl">
+          <p className="mt-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
+            A quick look at your money during this period.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <SummaryPanel
+            label="Income"
+            amount={totals.income}
+            previousAmount={totals.previousIncome}
+            comparison={
+              period === 'All'
+                ? 'All history'
+                : comparisonLabel(
+                    totals.income,
+                    totals.previousIncome,
+                    totals.income > 0,
+                    totals.previousIncome > 0
+                  )
+            }
+            tone="income"
+            currency={currency}
+          />
+
+          <SummaryPanel
+            label="Expenses"
+            amount={totals.expense}
+            previousAmount={totals.previousExpense}
+            comparison={
+              period === 'All'
+                ? 'All history'
+                : comparisonLabel(
+                    totals.expense,
+                    totals.previousExpense,
+                    totals.expense > 0,
+                    totals.previousExpense > 0
+                  )
+            }
+            tone="expense"
+            currency={currency}
+          />
+
+          <SummaryPanel
+            label="Net savings"
+            amount={currentSavings}
+            previousAmount={previousSavings}
+            comparison={
+              period === 'All'
+                ? 'All history'
+                : comparisonLabel(
+                    currentSavings,
+                    previousSavings,
+                    currentTransactions.length > 0,
+                    previousTransactions.length > 0
+                  )
+            }
+            tone="savings"
+            currency={currency}
+            featured
+          />
+        </div>
+      </section>
+
+      {/* Debt overview */}
+      <section
+        className={`${INSIGHT_CARD_CLASS} overflow-hidden rounded-2xl`}
+      >
         <button
           type="button"
           onClick={() =>
@@ -1285,7 +1469,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
           <div className="min-w-0 flex-1">
             <h2 className="text-sm font-semibold text-[#29252B] dark:text-[#F5F2F8]">
-              Debt Overview
+              Debt overview
             </h2>
 
             <p className="mt-1 text-[11px] text-[#89838D] dark:text-[#A29CA8]">
@@ -1328,73 +1512,15 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         )}
       </section>
 
-      {/* Income, expenses and savings */}
-      <div className="grid grid-cols-2 gap-2">
-        <SummaryPanel
-          label="Income"
-          amount={totals.income}
-          previousAmount={totals.previousIncome}
-          comparison={
-            period === 'All'
-              ? 'All history'
-              : comparisonLabel(
-                  totals.income,
-                  totals.previousIncome,
-                  totals.income > 0,
-                  totals.previousIncome > 0
-                )
-          }
-          tone="income"
-          currency={currency}
-        />
-
-        <SummaryPanel
-          label="Expenses"
-          amount={totals.expense}
-          previousAmount={totals.previousExpense}
-          comparison={
-            period === 'All'
-              ? 'All history'
-              : comparisonLabel(
-                  totals.expense,
-                  totals.previousExpense,
-                  totals.expense > 0,
-                  totals.previousExpense > 0
-                )
-          }
-          tone="expense"
-          currency={currency}
-        />
-
-        <SummaryPanel
-          label="Net savings"
-          amount={currentSavings}
-          previousAmount={previousSavings}
-          comparison={
-            period === 'All'
-              ? 'All history'
-              : comparisonLabel(
-                  currentSavings,
-                  previousSavings,
-                  currentTransactions.length > 0,
-                  previousTransactions.length > 0
-                )
-          }
-          tone="savings"
-          currency={currency}
-          featured
-        />
-      </div>
-
       {/* Savings and spending insights */}
       <section
-        className="glass-subtle rounded-2xl p-4"
+        className={`${INSIGHT_CARD_CLASS} rounded-2xl p-4`}
         aria-label="Savings and spending insights"
       >
         <div className="divide-y divide-[#29252B]/6 dark:divide-white/8">
           <div className="flex items-center justify-between gap-4 pb-3">
             <div className="min-w-0">
-              <p className="text-xs font-medium text-[#514B55] dark:text-[#D4CFD9]">
+              <p className="text-xs font-semibold text-[#514B55] dark:text-[#D4CFD9]">
                 Savings rate
               </p>
 
@@ -1412,7 +1538,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
           <div className="flex items-center justify-between gap-4 pt-3">
             <div className="min-w-0">
-              <p className="text-xs font-medium text-[#514B55] dark:text-[#D4CFD9]">
+              <p className="text-xs font-semibold text-[#514B55] dark:text-[#D4CFD9]">
                 Income consistency
               </p>
 
@@ -1451,7 +1577,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
           </h2>
 
           {categoryChanges.length > 0 ? (
-            <div className="mt-2 space-y-2">
+            <div className="mt-3 space-y-3">
               {categoryChanges.map(
                 ({ category, current, previous, change }) => {
                   const favorable =
@@ -1472,7 +1598,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                       </span>
 
                       <span className="shrink-0 text-right tabular-nums">
-                        <span className="block font-medium text-[#29252B] dark:text-[#F5F2F8]">
+                        <span className="block font-semibold text-[#29252B] dark:text-[#F5F2F8]">
                           {formatMoney(current, currency)}
                         </span>
 
@@ -1495,7 +1621,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               )}
             </div>
           ) : (
-            <p className="mt-1 text-[11px] text-[#89838D] dark:text-[#A29CA8]">
+            <p className="mt-1 text-[11px] leading-relaxed text-[#89838D] dark:text-[#A29CA8]">
               {hasCategoryComparisonBase
                 ? 'No category changes of 25% or more with comparable activity.'
                 : range.allTime
@@ -1507,13 +1633,13 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       </section>
 
       {/* Income and expenses chart */}
-      <section className="glass-surface rounded-2xl p-4">
-        <div className="mb-2 flex flex-col gap-1 px-1">
+      <section className="space-y-3">
+        <div className="px-1">
           <h2 className="text-[15px] font-semibold text-[#29252B] dark:text-[#F5F2F8]">
             Income &amp; expenses
           </h2>
 
-          <span className="text-[11px] text-[#89838D] dark:text-[#A29CA8]">
+          <p className="mt-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
             {range.bucketUnit === 'day'
               ? period === '1D'
                 ? 'Daily total'
@@ -1521,27 +1647,27 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               : range.bucketUnit === 'month'
                 ? 'Monthly totals'
                 : 'Yearly totals'}
-          </span>
+          </p>
         </div>
 
-        {hasTrendData ? (
-          <TrendChart
-            points={trendPoints}
-            currency={currency}
-            period={period}
-            bucketUnit={range.bucketUnit}
-          />
-        ) : (
-          <div className="flex min-h-36 flex-col items-center justify-center px-6 text-center">
-            <p className="text-sm font-medium text-[#514B55] dark:text-[#D4CFD9]">
-              No transactions in this period
-            </p>
-
-            <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#89838D] dark:text-[#A29CA8]">
-              Add income or expenses to see how your activity changes over time.
-            </p>
-          </div>
-        )}
+        <div className={`${INSIGHT_CARD_CLASS} rounded-2xl p-3`}>
+          {hasTrendData ? (
+            <TrendChart
+              points={trendPoints}
+              currency={currency}
+              period={period}
+              bucketUnit={range.bucketUnit}
+            />
+          ) : (
+            <InsightEmptyState
+              icon={<BarChart3 size={21} strokeWidth={1.7} />}
+              title="Nothing recorded yet"
+              description="Add income or an expense to start seeing your cash flow."
+              buttonLabel="Add income"
+              onClick={() => onAddTransaction('income')}
+            />
+          )}
+        </div>
       </section>
 
       {/* Category breakdown */}
@@ -1552,234 +1678,252 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
           </h2>
 
           <p className="mt-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
-            Tap a category to explore its activity.
+            See where your expenses are going.
           </p>
         </div>
 
-        <div className="glass-surface grid gap-4 rounded-2xl p-4">
+        <div className={`${INSIGHT_CARD_CLASS} grid gap-4 rounded-2xl p-4`}>
           {totalExpenses > 0 ? (
-            <div className="mx-auto w-full max-w-55">
-              <svg
-                viewBox="0 0 180 180"
-                role="img"
-                aria-label="Expense share by category"
-                className="block w-full"
-              >
-                <circle
-                  cx="90"
-                  cy="90"
-                  r="68"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeOpacity="0.08"
-                  strokeWidth="22"
-                />
-
-                {expenseCategoryTotals.reduce<{
-                  offset: number;
-                  paths: React.ReactNode[];
-                }>(
-                  (result, entry, index) => {
-                    const fraction =
-                      entry.amount / totalExpenses;
-
-                    const segment = fraction * 427.26;
-
-                    result.paths.push(
-                      <circle
-                        key={entry.category.id}
-                        cx="90"
-                        cy="90"
-                        r="68"
-                        fill="none"
-                        stroke={
-                          CHART_COLORS[
-                            index % CHART_COLORS.length
-                          ]
-                        }
-                        strokeWidth={
-                          selectedType === 'expense' &&
-                          selectedCategory?.category.id === entry.category.id
-                            ? 25
-                            : 21
-                        }
-                        strokeDasharray={`${segment} ${427.26 - segment}`}
-                        strokeDashoffset={-result.offset}
-                        transform="rotate(-90 90 90)"
-                        className="transition-all duration-200"
-                      />
-                    );
-
-                    result.offset += segment;
-
-                    return result;
-                  },
-                  {
-                    offset: 0,
-                    paths: [],
-                  }
-                ).paths}
-
-                <text
-                  x="90"
-                  y="85"
-                  textAnchor="middle"
-                  fill="currentColor"
-                  fontSize="10"
-                  opacity="0.6"
+            <>
+              <div className="mx-auto w-full max-w-55">
+                <svg
+                  viewBox="0 0 180 180"
+                  role="img"
+                  aria-label="Expense share by category"
+                  className="block w-full"
                 >
-                  Total spent
-                </text>
+                  <circle
+                    cx="90"
+                    cy="90"
+                    r="68"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeOpacity="0.08"
+                    strokeWidth="22"
+                  />
 
-                <text
-                  x="90"
-                  y="105"
-                  textAnchor="middle"
-                  fill="currentColor"
-                  fontSize="14"
-                  fontWeight="600"
-                >
-                  {formatMoney(totalExpenses, currency)}
-                </text>
-              </svg>
-            </div>
-          ) : (
-            <div className="flex min-h-45 items-center justify-center px-4 text-center text-xs text-[#89838D] dark:text-[#A29CA8]">
-              No expenses to break down for this period.
-            </div>
-          )}
+                  {expenseCategoryTotals.reduce<{
+                    offset: number;
+                    paths: React.ReactNode[];
+                  }>(
+                    (result, entry, index) => {
+                      const fraction =
+                        entry.amount / totalExpenses;
 
-          <div className="min-w-0">
-            {expenseCategoryTotals.length > 0 ? (
-              <div className="max-h-75 space-y-1 overflow-y-auto pr-1">
-                {expenseCategoryTotals.map((entry, index) => {
-                  const percentage =
-                    totalExpenses > 0
-                      ? (entry.amount / totalExpenses) * 100
-                      : 0;
+                      const segment = fraction * 427.26;
 
-                  const active =
-                    selectedType === 'expense' &&
-                    selectedCategory?.category.id === entry.category.id;
+                      result.paths.push(
+                        <circle
+                          key={entry.category.id}
+                          cx="90"
+                          cy="90"
+                          r="68"
+                          fill="none"
+                          stroke={
+                            CHART_COLORS[
+                              index % CHART_COLORS.length
+                            ]
+                          }
+                          strokeWidth={
+                            selectedType === 'expense' &&
+                            selectedCategory?.category.id === entry.category.id
+                              ? 25
+                              : 21
+                          }
+                          strokeDasharray={`${segment} ${427.26 - segment}`}
+                          strokeDashoffset={-result.offset}
+                          transform="rotate(-90 90 90)"
+                          className="transition-all duration-200"
+                        />
+                      );
 
-                  return (
-                    <button
-                      key={entry.category.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedType('expense');
-                        setSelectedCategoryId(entry.category.id);
-                        setShowAllTransactions(false);
-                      }}
-                      aria-pressed={active}
-                      className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
-                        active
-                          ? 'bg-[#FCE8F0]/70 dark:bg-[#EABFD0]/10'
-                          : 'hover:bg-white/50 dark:hover:bg-white/4'
-                      }`}
-                    >
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{
-                          backgroundColor:
-                            CHART_COLORS[index % CHART_COLORS.length],
-                        }}
-                      />
+                      result.offset += segment;
 
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-[#29252B] dark:text-[#F5F2F8]">
-                          {entry.category.name}
-                        </span>
+                      return result;
+                    },
+                    {
+                      offset: 0,
+                      paths: [],
+                    }
+                  ).paths}
 
-                        <span className="mt-1 block h-1 overflow-hidden rounded-full bg-[#29252B]/6 dark:bg-white/8">
+                  <text
+                    x="90"
+                    y="85"
+                    textAnchor="middle"
+                    fill="currentColor"
+                    fontSize="10"
+                    opacity="0.6"
+                  >
+                    Total spent
+                  </text>
+
+                  <text
+                    x="90"
+                    y="105"
+                    textAnchor="middle"
+                    fill="currentColor"
+                    fontSize="14"
+                    fontWeight="600"
+                  >
+                    {formatMoney(totalExpenses, currency)}
+                  </text>
+                </svg>
+              </div>
+
+              <div className="min-w-0">
+                {expenseCategoryTotals.length > 0 ? (
+                  <div className="max-h-75 space-y-1 overflow-y-auto pr-1">
+                    {expenseCategoryTotals.map((entry, index) => {
+                      const percentage =
+                        totalExpenses > 0
+                          ? (entry.amount / totalExpenses) * 100
+                          : 0;
+
+                      const active =
+                        selectedType === 'expense' &&
+                        selectedCategory?.category.id === entry.category.id;
+
+                      return (
+                        <button
+                          key={entry.category.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedType('expense');
+                            setSelectedCategoryId(entry.category.id);
+                            setShowAllTransactions(false);
+                          }}
+                          aria-pressed={active}
+                          className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
+                            active
+                              ? 'bg-[#FCE8F0]/70 dark:bg-[#EABFD0]/10'
+                              : 'hover:bg-white/55 dark:hover:bg-white/4'
+                          }`}
+                        >
                           <span
-                            className="block h-full rounded-full"
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
                             style={{
-                              width: `${percentage}%`,
                               backgroundColor:
                                 CHART_COLORS[index % CHART_COLORS.length],
                             }}
                           />
-                        </span>
-                      </span>
 
-                      <span className="shrink-0 text-right">
-                        <span className="block text-xs font-semibold tabular-nums text-[#29252B] dark:text-[#F5F2F8]">
-                          {formatMoney(entry.amount, currency)}
-                        </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-medium text-[#29252B] dark:text-[#F5F2F8]">
+                              {entry.category.name}
+                            </span>
 
-                        <span className="block text-[10px] tabular-nums text-[#89838D] dark:text-[#A29CA8]">
-                          {percentage.toFixed(1)}%
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
+                            <span className="mt-1 block h-1 overflow-hidden rounded-full bg-[#29252B]/6 dark:bg-white/8">
+                              <span
+                                className="block h-full rounded-full"
+                                style={{
+                                  width: `${percentage}%`,
+                                  backgroundColor:
+                                    CHART_COLORS[index % CHART_COLORS.length],
+                                }}
+                              />
+                            </span>
+                          </span>
+
+                          <span className="shrink-0 text-right">
+                            <span className="block text-xs font-semibold tabular-nums text-[#29252B] dark:text-[#F5F2F8]">
+                              {formatMoney(entry.amount, currency)}
+                            </span>
+
+                            <span className="block text-[10px] tabular-nums text-[#89838D] dark:text-[#A29CA8]">
+                              {percentage.toFixed(1)}%
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="px-2 py-4 text-center text-xs text-[#89838D] dark:text-[#A29CA8]">
+                    Expense transactions are not assigned to an existing category.
+                  </p>
+                )}
               </div>
-            ) : (
-              <p className="px-2 py-4 text-center text-xs text-[#89838D] dark:text-[#A29CA8]">
-                No category activity yet.
-              </p>
-            )}
-          </div>
+            </>
+          ) : (
+            <InsightEmptyState
+              icon={<PieChart size={21} strokeWidth={1.7} />}
+              title="No expense data yet"
+              description="Log an expense to see where your money goes."
+              buttonLabel="Log expense"
+              onClick={() => onAddTransaction('expense')}
+            />
+          )}
         </div>
       </section>
 
       {/* Category trends */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-3 px-1">
-          <div>
-            <h2 className="text-[15px] font-semibold text-[#29252B] dark:text-[#F5F2F8]">
-              Category trends
-            </h2>
+        <div className="px-1">
+          <h2 className="text-[15px] font-semibold text-[#29252B] dark:text-[#F5F2F8]">
+            Category trends
+          </h2>
 
-            <p className="mt-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
-              Explore any income or expense category.
-            </p>
-          </div>
+          <p className="mt-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
+            Explore activity for each category.
+          </p>
+        </div>
 
+        <div className={`${INSIGHT_CARD_CLASS} rounded-2xl p-4`}>
+          {/* Full-width segmented control */}
           <div
-            className="grid grid-cols-2 gap-1 rounded-xl border border-white/75 bg-white/45 p-1 dark:border-white/8 dark:bg-white/4"
+            className="mb-4 grid w-full grid-cols-2 gap-1 rounded-full border border-[#EAE4ED] bg-[#F1EDF3] p-1 dark:border-white/10 dark:bg-white/6"
             role="group"
             aria-label="Category type"
           >
-            {(['expense', 'income'] as const).map((type) => (
-              <button
-                key={type}
-                type="button"
-                aria-pressed={selectedType === type}
-                onClick={() => {
-                  setSelectedType(type);
-                  setSelectedCategoryId(null);
-                  setShowAllTransactions(false);
-                }}
-                className={`min-h-8.5 rounded-lg px-3 text-xs font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
-                  selectedType === type
-                    ? type === 'expense'
-                      ? 'bg-[#FCE8F0] text-[#8E4865] dark:bg-[#EABFD0]/20 dark:text-[#F1B8CE]'
-                      : 'bg-[#E5F0FC] text-[#386396] dark:bg-[#BBD3F0]/20 dark:text-[#A9CEF7]'
-                    : 'text-[#6D6771] dark:text-[#A29CA8]'
-                }`}
-              >
-                {type === 'expense' ? 'Expenses' : 'Income'}
-              </button>
-            ))}
+            {(['expense', 'income'] as const).map((type) => {
+              const active = selectedType === type;
+
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setSelectedType(type);
+                    setSelectedCategoryId(null);
+                    setShowAllTransactions(false);
+                  }}
+                  className={`min-h-10 rounded-full px-3 text-xs font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] ${
+                    active
+                      ? 'bg-white text-[#493753] shadow-[0_2px_8px_rgba(40,30,50,0.08)] dark:bg-[#C9B9E8]/25 dark:text-[#E4D9F5]'
+                      : 'text-[#89818F] hover:text-[#51415F] dark:text-[#A29CA8] dark:hover:text-[#D4CFD9]'
+                  }`}
+                >
+                  {type === 'expense' ? 'Expenses' : 'Income'}
+                </button>
+              );
+            })}
           </div>
-        </div>
 
-        <div className="glass-surface rounded-2xl p-4">
           {categoryTotals.length === 0 ? (
-            <div className="flex min-h-35 flex-col items-center justify-center text-center">
-              <p className="text-sm font-medium text-[#514B55] dark:text-[#D4CFD9]">
-                No {selectedType} categories in this period
-              </p>
-
-              <p className="mt-1 max-w-xs text-xs text-[#89838D] dark:text-[#A29CA8]">
-                Category trends will appear when you record activity.
-              </p>
-            </div>
+            <InsightEmptyState
+              icon={<TrendingUp size={21} strokeWidth={1.7} />}
+              title={
+                selectedType === 'expense'
+                  ? 'No expense trends yet'
+                  : 'No income trends yet'
+              }
+              description={
+                selectedType === 'expense'
+                  ? 'Record an expense to start exploring your spending patterns.'
+                  : 'Record income to start exploring your income patterns.'
+              }
+              buttonLabel={
+                selectedType === 'expense'
+                  ? 'Log expense'
+                  : 'Add income'
+              }
+              onClick={() => onAddTransaction(selectedType)}
+            />
           ) : (
             <>
+              {/* Category selector */}
               <div
                 className="mb-4 flex gap-2 overflow-x-auto pb-1"
                 role="group"
@@ -1818,10 +1962,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               {selectedCategory && (
                 <motion.div
                   key={selectedCategory.category.id}
-                  initial={{ opacity: 0.65 }}
-                  animate={{ opacity: 1 }}
+                  initial={{ opacity: 0.65, y: 3 }}
+                  animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.18 }}
                 >
+                  {/* Category summary */}
                   <div className="grid grid-cols-2 gap-x-5 gap-y-3 border-b border-[#29252B]/6 pb-4 dark:border-white/8">
                     <div className="min-w-0">
                       <p className="text-[11px] text-[#89838D] dark:text-[#A29CA8]">
@@ -1881,6 +2026,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                     </div>
                   </div>
 
+                  {/* Category trend chart */}
                   {selectedCategoryTransactions.length > 0 ? (
                     <div className="pt-4">
                       <p className="mb-1 px-1 text-xs font-medium text-[#6D6771] dark:text-[#A29CA8]">
@@ -1902,13 +2048,14 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                     </p>
                   )}
 
+                  {/* Subcategories */}
                   {categorySubtotals.length > 0 && (
                     <div className="mt-3 border-t border-[#29252B]/6 pt-3 dark:border-white/8">
-                      <h3 className="mb-2 text-xs font-medium text-[#6D6771] dark:text-[#A29CA8]">
+                      <h3 className="mb-2 text-xs font-semibold text-[#6D6771] dark:text-[#A29CA8]">
                         Subcategories
                       </h3>
 
-                      <div className="grid gap-x-5 gap-y-1.5">
+                      <div className="grid gap-x-5 gap-y-2">
                         {categorySubtotals.map(([name, amount]) => (
                           <div
                             key={name}
@@ -1927,9 +2074,10 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                     </div>
                   )}
 
+                  {/* Related transactions */}
                   <div className="mt-3 border-t border-[#29252B]/6 pt-3 dark:border-white/8">
                     <div className="mb-1 flex items-center justify-between gap-3 px-1">
-                      <h3 className="text-xs font-medium text-[#6D6771] dark:text-[#A29CA8]">
+                      <h3 className="text-xs font-semibold text-[#6D6771] dark:text-[#A29CA8]">
                         Related transactions
                       </h3>
 
@@ -1962,7 +2110,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                             onClick={() =>
                               setShowAllTransactions((current) => !current)
                             }
-                            className="mt-2 min-h-10 w-full rounded-xl text-xs font-medium text-[#5E4B8A] hover:bg-white/55 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] dark:text-[#D5C7F2] dark:hover:bg-white/5"
+                            className="mt-2 min-h-10 w-full rounded-xl text-xs font-semibold text-[#5E4B8A] transition-colors hover:bg-white/55 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] dark:text-[#D5C7F2] dark:hover:bg-white/5"
                           >
                             {showAllTransactions
                               ? 'Show fewer'

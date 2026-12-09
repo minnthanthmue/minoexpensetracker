@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+
 import {
   Check,
   History,
@@ -7,6 +8,7 @@ import {
   Plus,
   Settings as SettingsIcon,
 } from 'lucide-react';
+
 import {
   AnimatePresence,
   LayoutGroup,
@@ -23,12 +25,22 @@ import { SettingsScreen } from './components/SettingsScreen';
 import { TransactionModal } from './components/TransactionModal';
 
 import { useAuth } from './hooks/useAuth';
-import { type TransactionInput, useMinoStore } from './hooks/useMinoStore';
+import { useDebtStore } from './hooks/useDebtStore';
+import {
+  type TransactionInput,
+  useMinoStore,
+} from './hooks/useMinoStore';
 
 import type { TabId, Transaction } from './types/mino';
+
 import { setStorageUser } from './utils/storage';
 
+/* ---------------------------------------------
+   Main authenticated application
+--------------------------------------------- */
+
 function MinoApp({ userId }: { userId: string }) {
+  // Main transaction and settings store.
   const {
     transactions,
     categories,
@@ -50,14 +62,37 @@ function MinoApp({ userId }: { userId: string }) {
     clearAllData,
   } = useMinoStore(userId);
 
+  // Debt store.
+  const {
+    debts,
+    payments,
+    loading: debtsLoading,
+    addDebt,
+    updateDebt,
+    deleteDebt,
+    addPayment,
+  } = useDebtStore(userId);
+
+  // Navigation and modal state.
   const [activeTab, setActiveTab] = useState<TabId>('home');
+
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+
+  const [editingTx, setEditingTx] =
+    useState<Transaction | null>(null);
+
   const [prefillTransaction, setPrefillTransaction] =
     useState<Transaction | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Toast state.
+  const [toastMessage, setToastMessage] =
+    useState<string | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
+
+  /* ---------------------------------------------
+     Toast notifications
+  --------------------------------------------- */
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -79,6 +114,10 @@ function MinoApp({ userId }: { userId: string }) {
       }
     };
   }, []);
+
+  /* ---------------------------------------------
+     Transaction modal handlers
+  --------------------------------------------- */
 
   const openAddModal = useCallback(() => {
     setEditingTx(null);
@@ -104,6 +143,10 @@ function MinoApp({ userId }: { userId: string }) {
     setPrefillTransaction(null);
   }, []);
 
+  /* ---------------------------------------------
+     Save transaction
+  --------------------------------------------- */
+
   const handleSaveTransaction = useCallback(
     (data: TransactionInput): boolean => {
       if (editingTx) {
@@ -122,8 +165,17 @@ function MinoApp({ userId }: { userId: string }) {
 
       return true;
     },
-    [editingTx, updateTransaction, addTransaction, showToast]
+    [
+      editingTx,
+      updateTransaction,
+      addTransaction,
+      showToast,
+    ]
   );
+
+  /* ---------------------------------------------
+     Delete transaction
+  --------------------------------------------- */
 
   const handleDeleteTransaction = useCallback(
     (id: string) => {
@@ -133,20 +185,45 @@ function MinoApp({ userId }: { userId: string }) {
     [deleteTransaction, showToast]
   );
 
+  /* ---------------------------------------------
+     Navigation items
+  --------------------------------------------- */
+
   const navItems: {
     id: TabId;
     label: string;
     icon: typeof Home;
   }[] = [
-    { id: 'home', label: 'Home', icon: Home },
-    { id: 'history', label: 'History', icon: History },
-    { id: 'insights', label: 'Insights', icon: PieChart },
-    { id: 'settings', label: 'Settings', icon: SettingsIcon },
+    {
+      id: 'home',
+      label: 'Home',
+      icon: Home,
+    },
+    {
+      id: 'history',
+      label: 'History',
+      icon: History,
+    },
+    {
+      id: 'insights',
+      label: 'Insights',
+      icon: PieChart,
+    },
+    {
+      id: 'settings',
+      label: 'Settings',
+      icon: SettingsIcon,
+    },
   ];
+
+  /* ---------------------------------------------
+     Render application
+  --------------------------------------------- */
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex min-h-dvh flex-col overflow-x-hidden text-[#29252B] dark:text-[#F5F2F8]">
+        {/* Background */}
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 -z-10 mino-canvas"
@@ -157,9 +234,21 @@ function MinoApp({ userId }: { userId: string }) {
           {toastMessage && (
             <motion.div
               key="mino-toast"
-              initial={{ opacity: 0, y: -12, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.96 }}
+              initial={{
+                opacity: 0,
+                y: -12,
+                scale: 0.96,
+              }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                scale: 1,
+              }}
+              exit={{
+                opacity: 0,
+                y: -8,
+                scale: 0.96,
+              }}
               transition={{
                 duration: 0.2,
                 ease: [0.22, 1, 0.36, 1],
@@ -188,14 +277,24 @@ function MinoApp({ userId }: { userId: string }) {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeTab}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
+              initial={{
+                opacity: 0,
+                y: 6,
+              }}
+              animate={{
+                opacity: 1,
+                y: 0,
+              }}
+              exit={{
+                opacity: 0,
+                y: -4,
+              }}
               transition={{
                 duration: 0.2,
                 ease: [0.22, 1, 0.36, 1],
               }}
             >
+              {/* Home */}
               {activeTab === 'home' && (
                 <HomeScreen
                   transactions={transactions}
@@ -208,6 +307,7 @@ function MinoApp({ userId }: { userId: string }) {
                 />
               )}
 
+              {/* History */}
               {activeTab === 'history' && (
                 <HistoryScreen
                   transactions={transactions}
@@ -218,6 +318,7 @@ function MinoApp({ userId }: { userId: string }) {
                 />
               )}
 
+              {/* Insights */}
               {activeTab === 'insights' && (
                 <InsightsScreen
                   transactions={transactions}
@@ -225,9 +326,22 @@ function MinoApp({ userId }: { userId: string }) {
                   subcategories={subcategories}
                   currency={settings.currency}
                   onEditTransaction={openEditModal}
+
+                  // Uses the existing transaction modal.
+                  onAddTransaction={openAddModal}
+
+                  // Debt management.
+                  debts={debts}
+                  payments={payments}
+                  debtsLoading={debtsLoading}
+                  onAddDebt={addDebt}
+                  onUpdateDebt={updateDebt}
+                  onDeleteDebt={deleteDebt}
+                  onAddPayment={addPayment}
                 />
               )}
 
+              {/* Settings */}
               {activeTab === 'settings' && (
                 <SettingsScreen
                   transactions={transactions}
@@ -250,13 +364,17 @@ function MinoApp({ userId }: { userId: string }) {
           </AnimatePresence>
         </main>
 
-        {/* Floating bottom navigation */}
+        {/* ---------------------------------------------
+            Floating bottom navigation
+        --------------------------------------------- */}
+
         <nav
           aria-label="Main navigation"
           className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-30 mx-auto w-auto max-w-102.5 rounded-full liquid-glass-nav p-1.5"
         >
           <LayoutGroup id="mino-nav">
             <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_64px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-0.5">
+              {/* Home and History */}
               {navItems.slice(0, 2).map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
@@ -316,7 +434,10 @@ function MinoApp({ userId }: { userId: string }) {
                 type="button"
                 aria-label="Add transaction"
                 onClick={openAddModal}
-                whileTap={{ scale: 0.92, y: -2 }}
+                whileTap={{
+                  scale: 0.92,
+                  y: -2,
+                }}
                 transition={{
                   type: 'spring',
                   stiffness: 460,
@@ -332,6 +453,7 @@ function MinoApp({ userId }: { userId: string }) {
                 />
               </motion.button>
 
+              {/* Insights and Settings */}
               {navItems.slice(2).map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
@@ -389,7 +511,10 @@ function MinoApp({ userId }: { userId: string }) {
           </LayoutGroup>
         </nav>
 
-        {/* Transaction modal */}
+        {/* ---------------------------------------------
+            Transaction modal
+        --------------------------------------------- */}
+
         <TransactionModal
           isOpen={modalOpen}
           editingTransaction={editingTx}
@@ -409,7 +534,15 @@ function MinoApp({ userId }: { userId: string }) {
   );
 }
 
-function AuthenticatedGate({ userId }: { userId: string }) {
+/* ---------------------------------------------
+   Authenticated user gate
+--------------------------------------------- */
+
+function AuthenticatedGate({
+  userId,
+}: {
+  userId: string;
+}) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -432,6 +565,10 @@ function AuthenticatedGate({ userId }: { userId: string }) {
   return <MinoApp userId={userId} />;
 }
 
+/* ---------------------------------------------
+   App entry point
+--------------------------------------------- */
+
 export default function App() {
   const { user, loading } = useAuth();
 
@@ -447,5 +584,10 @@ export default function App() {
     return <AuthScreen onAuthenticated={() => {}} />;
   }
 
-  return <AuthenticatedGate key={user.id} userId={user.id} />;
+  return (
+    <AuthenticatedGate
+      key={user.id}
+      userId={user.id}
+    />
+  );
 }
