@@ -26,6 +26,7 @@ import { TransactionModal } from './components/TransactionModal';
 
 import { useAuth } from './hooks/useAuth';
 import { useDebtStore } from './hooks/useDebtStore';
+
 import {
   type TransactionInput,
   useMinoStore,
@@ -39,7 +40,19 @@ import { setStorageUser } from './utils/storage';
    Main authenticated application
 --------------------------------------------- */
 
-function MinoApp({ userId }: { userId: string }) {
+interface MinoAppProps {
+  userId: string;
+  userEmail: string;
+  username: string;
+  createdAt: string;
+}
+
+function MinoApp({
+  userId,
+  userEmail,
+  username,
+  createdAt,
+}: MinoAppProps) {
   // Main transaction and settings store.
   const {
     transactions,
@@ -223,6 +236,7 @@ function MinoApp({ userId }: { userId: string }) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex min-h-dvh flex-col overflow-x-hidden text-[#29252B] dark:text-[#F5F2F8]">
+
         {/* Background */}
         <div
           aria-hidden="true"
@@ -327,7 +341,7 @@ function MinoApp({ userId }: { userId: string }) {
                   currency={settings.currency}
                   onEditTransaction={openEditModal}
 
-                  // Uses the existing transaction modal.
+                  // Existing transaction modal.
                   onAddTransaction={openAddModal}
 
                   // Debt management.
@@ -349,12 +363,24 @@ function MinoApp({ userId }: { userId: string }) {
                   categories={categories}
                   subcategories={subcategories}
                   settings={settings}
+
+                  // Authenticated user profile.
+                  userId={userId}
+                  userEmail={userEmail}
+                  username={username}
+                  createdAt={createdAt}
+
+                  // Settings.
                   onUpdateSettings={updateSettings}
+
+                  // Categories.
                   onAddCategory={addCategory}
                   onDeleteCategory={deleteCategory}
                   onAddSubcategory={addSubcategory}
                   onRenameSubcategory={renameSubcategory}
                   onDeleteSubcategory={deleteSubcategory}
+
+                  // Data management.
                   onImportCsv={importCsvTransactions}
                   onRestoreBackup={restoreBackup}
                   onClearAllData={clearAllData}
@@ -374,6 +400,7 @@ function MinoApp({ userId }: { userId: string }) {
         >
           <LayoutGroup id="mino-nav">
             <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_64px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-0.5">
+
               {/* Home and History */}
               {navItems.slice(0, 2).map((item) => {
                 const Icon = item.icon;
@@ -538,11 +565,19 @@ function MinoApp({ userId }: { userId: string }) {
    Authenticated user gate
 --------------------------------------------- */
 
+interface AuthenticatedGateProps {
+  userId: string;
+  userEmail: string;
+  username: string;
+  createdAt: string;
+}
+
 function AuthenticatedGate({
   userId,
-}: {
-  userId: string;
-}) {
+  userEmail,
+  username,
+  createdAt,
+}: AuthenticatedGateProps) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -562,7 +597,14 @@ function AuthenticatedGate({
     );
   }
 
-  return <MinoApp userId={userId} />;
+  return (
+    <MinoApp
+      userId={userId}
+      userEmail={userEmail}
+      username={username}
+      createdAt={createdAt}
+    />
+  );
 }
 
 /* ---------------------------------------------
@@ -584,10 +626,23 @@ export default function App() {
     return <AuthScreen onAuthenticated={() => {}} />;
   }
 
+  // Supabase authenticated user information.
+  const userEmail = user.email ?? '';
+
+  const username =
+    typeof user.user_metadata?.username === 'string'
+      ? user.user_metadata.username
+      : '';
+
+  const createdAt = user.created_at ?? '';
+
   return (
     <AuthenticatedGate
       key={user.id}
       userId={user.id}
+      userEmail={userEmail}
+      username={username}
+      createdAt={createdAt}
     />
   );
 }
