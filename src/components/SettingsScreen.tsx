@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+
 import {
   CalendarDays,
+  Camera,
   Check,
   ChevronDown,
   ChevronRight,
@@ -16,7 +18,12 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+
+import {
+  AnimatePresence,
+  LayoutGroup,
+  motion,
+} from 'motion/react';
 
 import { supabase } from '../lib/supabase';
 import { CURRENCIES } from '../data/defaults';
@@ -52,6 +59,10 @@ import {
 
 import { PWAInstallButton } from './PWAInstallButton';
 
+/* ---------------------------------------------
+   Types
+--------------------------------------------- */
+
 interface SettingsScreenProps {
   transactions: Transaction[];
   budgetHistory: MonthlyBudgetRecord[];
@@ -62,6 +73,7 @@ interface SettingsScreenProps {
   userId: string;
   userEmail: string;
   username: string;
+  avatarUrl: string;
   createdAt: string;
 
   onUpdateSettings: (partial: Partial<MinoSettings>) => void;
@@ -96,6 +108,10 @@ interface SettingsScreenProps {
   onClearAllData: () => void;
 }
 
+/* ---------------------------------------------
+   Shared styles
+--------------------------------------------- */
+
 const sectionTitleClass =
   'text-sm font-semibold text-[#29252B] dark:text-[#F5F2F8]';
 
@@ -108,16 +124,23 @@ const inputClass =
 const secondaryButtonClass =
   'min-h-[38px] rounded-lg px-3 text-xs font-medium text-[#6D6771] transition-colors hover:bg-white/60 dark:text-[#A29CA8] dark:hover:bg-white/[0.05]';
 
+/* ---------------------------------------------
+   Settings screen
+--------------------------------------------- */
+
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   transactions,
   budgetHistory,
   categories,
   subcategories,
   settings,
+
   userId,
   userEmail,
   username,
+  avatarUrl,
   createdAt,
+
   onUpdateSettings,
   onAddCategory,
   onDeleteCategory,
@@ -128,18 +151,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onRestoreBackup,
   onClearAllData,
 }) => {
-  // --------------------------------------------------
-  // Expandable sections
-  // --------------------------------------------------
+  /* ---------------------------------------------
+     Expandable sections
+  --------------------------------------------- */
 
   const [showAccountDetails, setShowAccountDetails] = useState(false);
   const [showBudgetHistory, setShowBudgetHistory] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
   const [showDataTools, setShowDataTools] = useState(false);
 
-  // --------------------------------------------------
-  // Financial preferences
-  // --------------------------------------------------
+  /* ---------------------------------------------
+     Financial preferences
+  --------------------------------------------- */
 
   const [budgetInput, setBudgetInput] = useState(
     settings.monthlyBudget === null
@@ -149,6 +172,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   const [budgetStatus, setBudgetStatus] = useState<string | null>(null);
 
+  const budgetTimerRef = useRef<number | null>(null);
+
   const currencyMeta = getCurrencyMeta(settings.currency);
 
   const budgetIsDirty =
@@ -157,30 +182,36 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       ? ''
       : String(settings.monthlyBudget));
 
-  // --------------------------------------------------
-  // Category management
-  // --------------------------------------------------
+  /* ---------------------------------------------
+     Category management
+  --------------------------------------------- */
 
   const [catType, setCatType] = useState<TransactionType>('expense');
+
   const [newCatName, setNewCatName] = useState('');
+
   const [newCatIcon, setNewCatIcon] =
     useState<CategoryIconName>('tag');
 
   const [iconManuallyPicked, setIconManuallyPicked] = useState(false);
+
   const [expandedCatId, setExpandedCatId] = useState<string | null>(null);
 
   const [newSubName, setNewSubName] = useState('');
+
   const [subFeedback, setSubFeedback] = useState<string | null>(null);
 
   const [renamingSubId, setRenamingSubId] = useState<string | null>(null);
+
   const [renameSubValue, setRenameSubValue] = useState('');
 
   const [deletingSubId, setDeletingSubId] = useState<string | null>(null);
+
   const [reassignSubId, setReassignSubId] = useState('');
 
-  // --------------------------------------------------
-  // Data management
-  // --------------------------------------------------
+  /* ---------------------------------------------
+     Data management
+  --------------------------------------------- */
 
   const [dataMessage, setDataMessage] = useState<{
     text: string;
@@ -188,23 +219,34 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   } | null>(null);
 
   const [confirmClear, setConfirmClear] = useState(false);
+
   const [pendingRestore, setPendingRestore] =
     useState<MinoBackup | null>(null);
 
   const backupInputRef = useRef<HTMLInputElement>(null);
   const csvInputRef = useRef<HTMLInputElement>(null);
 
-  // --------------------------------------------------
-  // Profile
-  // --------------------------------------------------
+  /* ---------------------------------------------
+     Profile state
+  --------------------------------------------- */
 
   const [usernameInput, setUsernameInput] = useState(username);
+
+  const [savedUsername, setSavedUsername] = useState(username);
+
   const [emailInput, setEmailInput] = useState(userEmail);
 
   const [passwordInput, setPasswordInput] = useState('');
+
   const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
 
   const [profileLoading, setProfileLoading] = useState(false);
+
+  const [avatarLoading, setAvatarLoading] = useState(false);
+
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState(avatarUrl);
+
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
 
   const [profileMessage, setProfileMessage] = useState<{
     text: string;
@@ -212,17 +254,25 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   } | null>(null);
 
   const [showEmailForm, setShowEmailForm] = useState(false);
+
   const [showPasswordForm, setShowPasswordForm] = useState(false);
 
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+
   const [accountCopied, setAccountCopied] = useState(false);
 
-  const usernameIsDirty =
-    usernameInput.trim() !== username.trim();
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
-  // --------------------------------------------------
-  // Sync external settings and auth information
-  // --------------------------------------------------
+  const copyTimerRef = useRef<number | null>(null);
+
+  const usernameIsDirty =
+    usernameInput.trim() !== savedUsername.trim();
+
+  const profileBusy = profileLoading || avatarLoading;
+
+  /* ---------------------------------------------
+     Synchronize updated props
+  --------------------------------------------- */
 
   useEffect(() => {
     setBudgetInput(
@@ -234,24 +284,61 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   useEffect(() => {
     setUsernameInput(username);
+    setSavedUsername(username);
   }, [username]);
 
   useEffect(() => {
     setEmailInput(userEmail);
   }, [userEmail]);
 
-  // --------------------------------------------------
-  // Profile handlers
-  // --------------------------------------------------
+  useEffect(() => {
+    setAvatarPreviewUrl(avatarUrl);
+    setAvatarLoadFailed(false);
+  }, [avatarUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (budgetTimerRef.current !== null) {
+        window.clearTimeout(budgetTimerRef.current);
+      }
+
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  /* ---------------------------------------------
+     Feedback helpers
+  --------------------------------------------- */
+
+  const showBudgetFeedback = (message: string) => {
+    if (budgetTimerRef.current !== null) {
+      window.clearTimeout(budgetTimerRef.current);
+    }
+
+    setBudgetStatus(message);
+
+    budgetTimerRef.current = window.setTimeout(() => {
+      setBudgetStatus(null);
+      budgetTimerRef.current = null;
+    }, 2000);
+  };
+
+  /* ---------------------------------------------
+     Save display name
+  --------------------------------------------- */
 
   const handleSaveUsername = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (profileBusy) return;
 
     const trimmed = usernameInput.trim();
 
     if (!trimmed) {
       setProfileMessage({
-        text: 'Username cannot be empty.',
+        text: 'Display name cannot be empty.',
         isError: true,
       });
       return;
@@ -259,7 +346,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
     if (trimmed.length > 30) {
       setProfileMessage({
-        text: 'Username must be 30 characters or fewer.',
+        text: 'Display name must be 30 characters or fewer.',
         isError: true,
       });
       return;
@@ -270,20 +357,25 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
     try {
       const { error } = await supabase.auth.updateUser({
-        data: { username: trimmed },
+        data: {
+          display_name: trimmed,
+          username: trimmed,
+        },
       });
 
       if (error) throw error;
 
+      setSavedUsername(trimmed);
+
       setProfileMessage({
-        text: 'Username updated successfully.',
+        text: 'Display name updated successfully.',
       });
     } catch (error) {
       setProfileMessage({
         text:
           error instanceof Error
             ? error.message
-            : 'Could not update username.',
+            : 'Could not update display name.',
         isError: true,
       });
     } finally {
@@ -291,8 +383,165 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
 
+  /* ---------------------------------------------
+     Upload profile photo
+  --------------------------------------------- */
+
+  const handleAvatarUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+
+    // Allow selecting the same file again later.
+    e.target.value = '';
+
+    if (!file || profileBusy) return;
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setProfileMessage({
+        text: 'Please choose a JPG, PNG, or WebP image.',
+        isError: true,
+      });
+      return;
+    }
+
+    const maxSize = 5 * 1024 * 1024;
+
+    if (file.size > maxSize) {
+      setProfileMessage({
+        text: 'Profile photos must be 5 MB or smaller.',
+        isError: true,
+      });
+      return;
+    }
+
+    const avatarPath = `${userId}/avatar`;
+
+    setAvatarLoading(true);
+    setProfileMessage(null);
+
+    try {
+      // Upload or replace the user's avatar.
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(avatarPath, file, {
+          cacheControl: '3600',
+          upsert: true,
+          contentType: file.type,
+        });
+
+      if (uploadError) throw uploadError;
+
+      // Obtain the public URL.
+      const { data } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(avatarPath);
+
+      // Refresh browser image caches.
+      const nextAvatarUrl =
+        `${data.publicUrl}?v=${Date.now()}`;
+
+      // Save the URL in authenticated user metadata.
+      const { error: metadataError } =
+        await supabase.auth.updateUser({
+          data: {
+            avatar_url: nextAvatarUrl,
+          },
+        });
+
+      if (metadataError) {
+        throw new Error(
+          `Image uploaded, but profile update failed: ${metadataError.message}`
+        );
+      }
+
+      setAvatarPreviewUrl(nextAvatarUrl);
+      setAvatarLoadFailed(false);
+
+      setProfileMessage({
+        text: 'Profile photo updated successfully.',
+      });
+    } catch (error) {
+      setProfileMessage({
+        text:
+          error instanceof Error
+            ? error.message
+            : 'Could not upload profile photo.',
+        isError: true,
+      });
+    } finally {
+      setAvatarLoading(false);
+    }
+  };
+
+  /* ---------------------------------------------
+     Remove profile photo
+  --------------------------------------------- */
+
+  const handleRemoveAvatar = async () => {
+    if (!avatarPreviewUrl || profileBusy) return;
+
+    setAvatarLoading(true);
+    setProfileMessage(null);
+
+    try {
+      // First remove the avatar URL from user metadata.
+      const { error: metadataError } =
+        await supabase.auth.updateUser({
+          data: {
+            avatar_url: null,
+          },
+        });
+
+      if (metadataError) throw metadataError;
+
+      // Update the local preview immediately.
+      setAvatarPreviewUrl('');
+      setAvatarLoadFailed(false);
+
+      // Then delete the stored image.
+      const { error: removeError } = await supabase.storage
+        .from('avatars')
+        .remove([`${userId}/avatar`]);
+
+      if (removeError) {
+        setProfileMessage({
+          text: 'Photo removed from your profile, but storage cleanup failed.',
+          isError: true,
+        });
+        return;
+      }
+
+      setProfileMessage({
+        text: 'Profile photo removed successfully.',
+      });
+    } catch (error) {
+      setProfileMessage({
+        text:
+          error instanceof Error
+            ? error.message
+            : 'Could not remove profile photo.',
+        isError: true,
+      });
+    } finally {
+      setAvatarLoading(false);
+    }
+  };
+
+  /* ---------------------------------------------
+     Change email
+  --------------------------------------------- */
+
   const handleChangeEmail = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (profileBusy) return;
 
     const trimmed = emailInput.trim().toLowerCase();
 
@@ -337,8 +586,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
 
+  /* ---------------------------------------------
+     Change password
+  --------------------------------------------- */
+
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (profileBusy) return;
 
     if (passwordInput.length < 8) {
       setProfileMessage({
@@ -386,7 +641,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
 
+  /* ---------------------------------------------
+     Sign out
+  --------------------------------------------- */
+
   const handleSignOut = async () => {
+    if (profileBusy) return;
+
     setProfileLoading(true);
     setProfileMessage(null);
 
@@ -407,14 +668,27 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
 
+  /* ---------------------------------------------
+     Copy account ID
+  --------------------------------------------- */
+
   const handleCopyUserId = async () => {
     try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard is unavailable.');
+      }
+
       await navigator.clipboard.writeText(userId);
 
       setAccountCopied(true);
 
-      window.setTimeout(() => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+
+      copyTimerRef.current = window.setTimeout(() => {
         setAccountCopied(false);
+        copyTimerRef.current = null;
       }, 1800);
     } catch {
       setProfileMessage({
@@ -424,9 +698,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
 
-  // --------------------------------------------------
-  // Derived data
-  // --------------------------------------------------
+  /* ---------------------------------------------
+     Derived data
+  --------------------------------------------- */
 
   const subUsageCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -445,7 +719,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   const budgetRows = useMemo(() => {
     const budgets = new Map(
-      budgetHistory.map((record) => [record.month, record.budget])
+      budgetHistory.map((record) => [
+        record.month,
+        record.budget,
+      ])
     );
 
     const expenses = new Map<string, number>();
@@ -461,7 +738,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       );
     }
 
-    const months = new Set([...budgets.keys(), ...expenses.keys()]);
+    const months = new Set([
+      ...budgets.keys(),
+      ...expenses.keys(),
+    ]);
 
     return [...months]
       .map((month) => ({
@@ -494,9 +774,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     (category) => category.type === 'income'
   ).length;
 
-  // --------------------------------------------------
-  // Budget handler
-  // --------------------------------------------------
+  /* ---------------------------------------------
+     Budget handler
+  --------------------------------------------- */
 
   const handleBudgetSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -504,20 +784,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     const trimmed = budgetInput.trim();
 
     if (!trimmed) {
-      onUpdateSettings({ monthlyBudget: null });
-      setBudgetStatus('Budget cleared');
+      onUpdateSettings({
+        monthlyBudget: null,
+      });
 
-      window.setTimeout(() => {
-        setBudgetStatus(null);
-      }, 2000);
-
+      showBudgetFeedback('Budget cleared');
       return;
     }
 
     const parsed = Number.parseFloat(trimmed);
 
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      setBudgetStatus('Enter a valid amount');
+      showBudgetFeedback('Enter a valid amount');
       return;
     }
 
@@ -527,22 +805,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         : Math.round(parsed * 100) / 100;
 
     if (roundedBudget <= 0) {
-      setBudgetStatus('Enter an amount above zero');
+      showBudgetFeedback('Enter an amount above zero');
       return;
     }
 
-    onUpdateSettings({ monthlyBudget: roundedBudget });
+    onUpdateSettings({
+      monthlyBudget: roundedBudget,
+    });
 
-    setBudgetStatus('Saved');
-
-    window.setTimeout(() => {
-      setBudgetStatus(null);
-    }, 2000);
+    showBudgetFeedback('Saved');
   };
 
-  // --------------------------------------------------
-  // Category handlers
-  // --------------------------------------------------
+  /* ---------------------------------------------
+     Category handlers
+  --------------------------------------------- */
 
   const handleAddCategory = (e: React.FormEvent) => {
     e.preventDefault();
@@ -663,9 +939,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     setReassignSubId('');
   };
 
-  // --------------------------------------------------
-  // CSV export/import
-  // --------------------------------------------------
+  /* ---------------------------------------------
+     CSV export
+  --------------------------------------------- */
 
   const handleExportCsv = () => {
     const csv = buildTransactionsCsv(
@@ -684,12 +960,21 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
     anchor.href = url;
     anchor.download = `mino-transactions-${getTodayLocalDate()}.csv`;
+
+    document.body.appendChild(anchor);
     anchor.click();
+    anchor.remove();
 
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-    setDataMessage({ text: 'CSV exported.' });
+    setDataMessage({
+      text: 'CSV exported.',
+    });
   };
+
+  /* ---------------------------------------------
+     CSV import
+  --------------------------------------------- */
 
   const handleImportCsvFile = async (
     e: React.ChangeEvent<HTMLInputElement>
@@ -731,9 +1016,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
 
-  // --------------------------------------------------
-  // JSON backup and restore
-  // --------------------------------------------------
+  /* ---------------------------------------------
+     JSON backup
+  --------------------------------------------- */
 
   const handleBackupJson = () => {
     const backup: MinoBackup = {
@@ -748,7 +1033,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
     const blob = new Blob(
       [JSON.stringify(backup, null, 2)],
-      { type: 'application/json' }
+      {
+        type: 'application/json',
+      }
     );
 
     const url = URL.createObjectURL(blob);
@@ -756,12 +1043,21 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
     anchor.href = url;
     anchor.download = `mino-backup-${getTodayLocalDate()}.json`;
+
+    document.body.appendChild(anchor);
     anchor.click();
+    anchor.remove();
 
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-    setDataMessage({ text: 'Backup downloaded.' });
+    setDataMessage({
+      text: 'Backup downloaded.',
+    });
   };
+
+  /* ---------------------------------------------
+     JSON restore
+  --------------------------------------------- */
 
   const handleRestoreFile = async (
     e: React.ChangeEvent<HTMLInputElement>
@@ -800,7 +1096,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         return;
       }
 
-      const parsed = JSON.parse(fileText);
+      const parsed: unknown = JSON.parse(fileText);
       const valid = validateBackup(parsed);
 
       if (!valid) {
@@ -822,9 +1118,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
 
-  // --------------------------------------------------
-  // Shared section surface
-  // --------------------------------------------------
+  /* ---------------------------------------------
+     Shared glass surfaces
+  --------------------------------------------- */
 
   const surfaceClass =
     'rounded-2xl border border-white/[0.85] bg-white/[0.72] backdrop-blur-[16px] shadow-[0_8px_24px_-6px_rgba(24,24,27,0.06)] dark:border-white/[0.10] dark:bg-[#24212D]/75 dark:shadow-[0_8px_24px_-6px_rgba(0,0,0,0.18)]';
@@ -832,18 +1128,22 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const tileClass =
     'flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-white/[0.85] bg-white/65 p-3.5 text-left shadow-[0_4px_14px_-5px_rgba(24,24,27,0.05)] transition-all hover:bg-white/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/[0.09] dark:bg-white/[0.04] dark:hover:bg-white/[0.08]';
 
+  /* ---------------------------------------------
+     Render
+  --------------------------------------------- */
+
   return (
     <div className="space-y-6 pb-[104px]">
+
       {/* Page heading */}
-      <header className="flex items-end justify-between">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
-            Settings
-          </h1>
-          <p className="mt-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
-            Personalize your Mino experience
-          </p>
-        </div>
+      <header>
+        <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
+          Settings
+        </h1>
+
+        <p className="mt-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
+          Personalize your Mino experience
+        </p>
       </header>
 
       {/* ==================================================
@@ -855,26 +1155,100 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         className={`${surfaceClass} overflow-hidden`}
       >
         <div className="space-y-4 p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-[#4B3B78] dark:from-[#EABFD0]/30 dark:via-[#C9B9E8]/30 dark:to-[#BBD3F0]/30 dark:text-[#F5F2F8]">
-              <UserRound className="h-5 w-5" strokeWidth={1.7} />
+
+          {/* Profile photo and account summary */}
+          <div className="flex items-center gap-4">
+            <div className="relative shrink-0">
+
+              <div className="flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-full border-2 border-white bg-gradient-to-br from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-[#4B3B78] shadow-sm dark:border-white/15 dark:text-[#F5F2F8]">
+                {avatarPreviewUrl && !avatarLoadFailed ? (
+                  <img
+                    src={avatarPreviewUrl}
+                    alt="Your profile"
+                    className="h-full w-full object-cover"
+                    onError={() => setAvatarLoadFailed(true)}
+                  />
+                ) : (
+                  <UserRound
+                    className="h-8 w-8"
+                    strokeWidth={1.5}
+                  />
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                disabled={profileBusy}
+                aria-label="Upload profile photo"
+                className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#EEE9FA] text-[#4B3B78] shadow-sm transition-transform hover:scale-105 disabled:opacity-50 dark:border-[#24212D] dark:bg-[#C9B9E8]/30 dark:text-[#F5F2F8]"
+              >
+                {avatarLoading ? (
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                ) : (
+                  <Camera
+                    className="h-4 w-4"
+                    strokeWidth={1.8}
+                  />
+                )}
+              </button>
+
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleAvatarUpload}
+                className="hidden"
+              />
             </div>
 
             <div className="min-w-0 flex-1">
-              <h2 className={sectionTitleClass}>Your profile</h2>
-              <p className="mt-0.5 truncate text-xs text-[#89838D] dark:text-[#A29CA8]">
-                {userEmail || 'Manage your account'}
+              <h2 className={sectionTitleClass}>
+                Your profile
+              </h2>
+
+              <p className="mt-0.5 truncate text-sm font-medium text-[#514B55] dark:text-[#D4CFD9]">
+                {usernameInput.trim() || 'Your display name'}
               </p>
+
+              <p className="mt-0.5 truncate text-xs text-[#89838D] dark:text-[#A29CA8]">
+                {userEmail || 'No email available'}
+              </p>
+
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={profileBusy}
+                  className="text-[11px] font-semibold text-[#5E4B8A] dark:text-[#CBBBF0] disabled:opacity-50"
+                >
+                  {avatarLoading ? 'Uploading...' : 'Change photo'}
+                </button>
+
+                {avatarPreviewUrl && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveAvatar}
+                    disabled={profileBusy}
+                    className="text-[11px] font-medium text-[#9B3B5E] dark:text-[#F1A3BE] disabled:opacity-50"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Username */}
-          <form onSubmit={handleSaveUsername} className="space-y-2">
+          {/* Display name */}
+          <form
+            onSubmit={handleSaveUsername}
+            className="space-y-2"
+          >
             <label
               htmlFor="profile-username"
               className="text-xs font-medium text-[#514B55] dark:text-[#D4CFD9]"
             >
-              Username
+              Display name
             </label>
 
             <div className="flex items-center gap-2">
@@ -884,7 +1258,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 value={usernameInput}
                 onChange={(e) => setUsernameInput(e.target.value)}
                 maxLength={30}
-                placeholder="Your username"
+                placeholder="Your display name"
                 autoComplete="nickname"
                 className={`${inputClass} min-w-0 flex-1`}
               />
@@ -892,7 +1266,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               {usernameIsDirty && (
                 <button
                   type="submit"
-                  disabled={profileLoading || !usernameInput.trim()}
+                  disabled={profileBusy || !usernameInput.trim()}
                   className="min-h-[44px] shrink-0 rounded-xl bg-[#EEE9FA] px-4 text-xs font-semibold text-[#4B3B78] transition-colors hover:bg-[#E4DCF7] disabled:opacity-50 dark:bg-[#C9B9E8]/25 dark:text-[#F5F2F8]"
                 >
                   {profileLoading ? 'Saving...' : 'Save'}
@@ -903,9 +1277,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
           {/* Email and password */}
           <div className="divide-y divide-[#29252B]/[0.06] dark:divide-white/[0.08]">
+
             {/* Email trigger */}
             <button
               type="button"
+              disabled={profileBusy}
               onClick={() => {
                 setEmailInput(userEmail);
                 setShowEmailForm((previous) => !previous);
@@ -913,7 +1289,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 setProfileMessage(null);
               }}
               aria-expanded={showEmailForm}
-              className="flex min-h-[54px] w-full items-center gap-3 text-left"
+              className="flex min-h-[54px] w-full items-center gap-3 text-left disabled:opacity-60"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-[#BBD3F0]/15 dark:text-[#A9CEF7]">
                 <Mail className="h-4 w-4" strokeWidth={1.75} />
@@ -923,6 +1299,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 <p className="text-xs font-medium text-[#29252B] dark:text-[#F5F2F8]">
                   Change email address
                 </p>
+
                 <p className="mt-0.5 truncate text-[11px] text-[#89838D] dark:text-[#A29CA8]">
                   {userEmail || 'No email available'}
                 </p>
@@ -968,7 +1345,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
                       <button
                         type="submit"
-                        disabled={profileLoading}
+                        disabled={profileBusy}
                         className="min-h-[38px] rounded-lg bg-[#EEE9FA] px-4 text-xs font-semibold text-[#4B3B78] disabled:opacity-50 dark:bg-[#C9B9E8]/25 dark:text-[#F5F2F8]"
                       >
                         {profileLoading ? 'Updating...' : 'Update email'}
@@ -982,13 +1359,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             {/* Password trigger */}
             <button
               type="button"
+              disabled={profileBusy}
               onClick={() => {
                 setShowPasswordForm((previous) => !previous);
                 setShowEmailForm(false);
                 setProfileMessage(null);
               }}
               aria-expanded={showPasswordForm}
-              className="flex min-h-[54px] w-full items-center gap-3 text-left"
+              className="flex min-h-[54px] w-full items-center gap-3 text-left disabled:opacity-60"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEE9FA] text-[#4B3B78] dark:bg-[#C9B9E8]/15 dark:text-[#CBBBF0]">
                 <LockKeyhole className="h-4 w-4" strokeWidth={1.75} />
@@ -998,6 +1376,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 <p className="text-xs font-medium text-[#29252B] dark:text-[#F5F2F8]">
                   Change password
                 </p>
+
                 <p className="mt-0.5 text-[11px] text-[#89838D] dark:text-[#A29CA8]">
                   Update your account password
                 </p>
@@ -1061,7 +1440,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
                       <button
                         type="submit"
-                        disabled={profileLoading}
+                        disabled={profileBusy}
                         className="min-h-[38px] rounded-lg bg-[#EEE9FA] px-4 text-xs font-semibold text-[#4B3B78] disabled:opacity-50 dark:bg-[#C9B9E8]/25 dark:text-[#F5F2F8]"
                       >
                         {profileLoading ? 'Updating...' : 'Update password'}
@@ -1073,7 +1452,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </AnimatePresence>
           </div>
 
-          {/* Account details drawer */}
+          {/* Account details */}
           <div className="border-t border-[#29252B]/[0.06] pt-2 dark:border-white/[0.08]">
             <button
               type="button"
@@ -1186,13 +1565,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         className={`${surfaceClass} overflow-hidden`}
       >
         <div className="px-4 pt-4">
-          <h2 className={sectionTitleClass}>Financial preferences</h2>
+          <h2 className={sectionTitleClass}>
+            Financial preferences
+          </h2>
+
           <p className={`mt-1 ${helperTextClass}`}>
             Set how Mino displays and tracks your money.
           </p>
         </div>
 
         <div className="mt-2 divide-y divide-[#29252B]/[0.06] px-4 dark:divide-white/[0.08]">
+
           {/* Currency */}
           <div className="flex items-center justify-between gap-4 py-4">
             <div className="min-w-0">
@@ -1231,7 +1614,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
 
           {/* Monthly budget */}
-          <form onSubmit={handleBudgetSave} className="space-y-3 py-4">
+          <form
+            onSubmit={handleBudgetSave}
+            className="space-y-3 py-4"
+          >
             <div className="flex items-center justify-between gap-3">
               <div>
                 <label
@@ -1343,11 +1729,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           className="flex min-h-[76px] w-full items-center gap-3 px-4 py-3 text-left"
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-[#BBD3F0]/15 dark:text-[#A9CEF7]">
-            <CalendarDays className="h-4.5 w-4.5" strokeWidth={1.7} />
+            <CalendarDays className="h-[18px] w-[18px]" strokeWidth={1.7} />
           </div>
 
           <div className="min-w-0 flex-1">
-            <h2 className={sectionTitleClass}>Budget history</h2>
+            <h2 className={sectionTitleClass}>
+              Budget history
+            </h2>
+
             <p className={`mt-0.5 ${helperTextClass}`}>
               {budgetRows.length > 0
                 ? `${budgetRows.length} months of spending activity`
@@ -1591,6 +1980,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               className="overflow-hidden"
             >
               <div className="space-y-4 border-t border-[#29252B]/[0.06] px-4 pb-4 pt-4 dark:border-white/[0.08]">
+
                 {/* Expense / Income segmented control */}
                 <LayoutGroup id="settings-cat-tabs">
                   <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/80 bg-white/65 p-1 dark:border-white/[0.08] dark:bg-white/[0.04]">
@@ -1704,6 +2094,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     </button>
                   </div>
 
+                  {/* Category icons */}
                   <div
                     className="flex flex-wrap gap-1.5"
                     role="group"
@@ -1804,17 +2195,27 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                             )}
                           </div>
 
-                          {/* Subcategory panel */}
+                          {/* Expanded subcategories */}
                           <AnimatePresence initial={false}>
                             {isExpanded && (
                               <motion.div
-                                initial={{ opacity: 0, height: 0 }}
-                                animate={{ opacity: 1, height: 'auto' }}
-                                exit={{ opacity: 0, height: 0 }}
+                                initial={{
+                                  opacity: 0,
+                                  height: 0,
+                                }}
+                                animate={{
+                                  opacity: 1,
+                                  height: 'auto',
+                                }}
+                                exit={{
+                                  opacity: 0,
+                                  height: 0,
+                                }}
                                 transition={{ duration: 0.18 }}
                                 className="overflow-hidden"
                               >
                                 <div className="ml-4 mt-2 space-y-2.5 rounded-2xl border border-white/80 bg-white/45 px-3.5 py-3 dark:border-white/[0.07] dark:bg-white/[0.03]">
+
                                   {categorySubs.length === 0 ? (
                                     <p className="px-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
                                       No subcategories yet. Add one below.
@@ -1823,23 +2224,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                     <div className="divide-y divide-[#29252B]/[0.05] dark:divide-white/[0.06]">
                                       {categorySubs.map((subcategory) => {
                                         const isRenaming =
-                                          renamingSubId ===
-                                          subcategory.id;
+                                          renamingSubId === subcategory.id;
 
                                         const isDeleting =
-                                          deletingSubId ===
-                                          subcategory.id;
+                                          deletingSubId === subcategory.id;
 
                                         const usageCount =
-                                          subUsageCounts.get(
-                                            subcategory.id
-                                          ) ?? 0;
+                                          subUsageCounts.get(subcategory.id) ?? 0;
 
                                         const alternatives =
                                           categorySubs.filter(
                                             (other) =>
-                                              other.id !==
-                                              subcategory.id
+                                              other.id !== subcategory.id
                                           );
 
                                         return (
@@ -1847,6 +2243,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                             key={subcategory.id}
                                             className="space-y-2 py-2 first:pt-0 last:pb-0"
                                           >
+                                            {/* Rename */}
                                             {isRenaming ? (
                                               <div className="flex items-center gap-1.5">
                                                 <input
@@ -1858,22 +2255,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                     )
                                                   }
                                                   onKeyDown={(e) => {
-                                                    if (
-                                                      e.key === 'Enter'
-                                                    ) {
+                                                    if (e.key === 'Enter') {
                                                       e.preventDefault();
-                                                      handleSaveRename(
-                                                        subcategory
-                                                      );
-                                                    } else if (
-                                                      e.key === 'Escape'
-                                                    ) {
-                                                      setRenamingSubId(
-                                                        null
-                                                      );
-                                                      setSubFeedback(
-                                                        null
-                                                      );
+                                                      handleSaveRename(subcategory);
+                                                    } else if (e.key === 'Escape') {
+                                                      setRenamingSubId(null);
+                                                      setSubFeedback(null);
                                                     }
                                                   }}
                                                   maxLength={28}
@@ -1885,9 +2272,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                 <button
                                                   type="button"
                                                   onClick={() =>
-                                                    handleSaveRename(
-                                                      subcategory
-                                                    )
+                                                    handleSaveRename(subcategory)
                                                   }
                                                   aria-label="Save subcategory name"
                                                   className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg bg-[#EEE9FA] text-[#4B3B78] dark:bg-[#C9B9E8]/25 dark:text-[#F5F2F8]"
@@ -1898,9 +2283,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                 <button
                                                   type="button"
                                                   onClick={() => {
-                                                    setRenamingSubId(
-                                                      null
-                                                    );
+                                                    setRenamingSubId(null);
                                                     setSubFeedback(null);
                                                   }}
                                                   aria-label="Cancel rename"
@@ -1924,9 +2307,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                     <button
                                                       type="button"
                                                       onClick={() =>
-                                                        handleStartRename(
-                                                          subcategory
-                                                        )
+                                                        handleStartRename(subcategory)
                                                       }
                                                       aria-label={`Rename ${subcategory.name} subcategory`}
                                                       className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-[#6D6771] hover:text-[#4B3B78] dark:text-[#A29CA8] dark:hover:text-[#D5C7F2]"
@@ -1937,9 +2318,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                     <button
                                                       type="button"
                                                       onClick={() =>
-                                                        handleRequestDeleteSub(
-                                                          subcategory
-                                                        )
+                                                        handleRequestDeleteSub(subcategory)
                                                       }
                                                       aria-label={`Delete ${subcategory.name} subcategory`}
                                                       className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-[#6D6771] hover:text-[#9B3B5E] dark:text-[#A29CA8] dark:hover:text-[#F1A3BE]"
@@ -1959,46 +2338,30 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                   {usageCount === 1
                                                     ? 'transaction'
                                                     : 'transactions'}
-                                                  . Choose how to handle
-                                                  existing entries:
+                                                  . Choose how to handle existing entries:
                                                 </p>
 
-                                                {alternatives.length >
-                                                  0 && (
+                                                {alternatives.length > 0 && (
                                                   <select
                                                     value={reassignSubId}
                                                     onChange={(e) =>
-                                                      setReassignSubId(
-                                                        e.target.value
-                                                      )
+                                                      setReassignSubId(e.target.value)
                                                     }
                                                     aria-label="Handle existing transactions"
                                                     className="min-h-[38px] w-full rounded-lg border border-[#29252B]/[0.1] bg-white px-2.5 text-xs text-[#29252B] outline-none dark:border-white/[0.12] dark:bg-[#1E1D26] dark:text-[#F5F2F8]"
                                                   >
                                                     <option value="">
-                                                      Clear subcategory
-                                                      (keep transactions)
+                                                      Clear subcategory (keep transactions)
                                                     </option>
 
-                                                    {alternatives.map(
-                                                      (alternative) => (
-                                                        <option
-                                                          key={
-                                                            alternative.id
-                                                          }
-                                                          value={
-                                                            alternative.id
-                                                          }
-                                                        >
-                                                          Move transactions
-                                                          to "
-                                                          {
-                                                            alternative.name
-                                                          }
-                                                          "
-                                                        </option>
-                                                      )
-                                                    )}
+                                                    {alternatives.map((alternative) => (
+                                                      <option
+                                                        key={alternative.id}
+                                                        value={alternative.id}
+                                                      >
+                                                        Move transactions to "{alternative.name}"
+                                                      </option>
+                                                    ))}
                                                   </select>
                                                 )}
 
@@ -2006,9 +2369,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                   <button
                                                     type="button"
                                                     onClick={() =>
-                                                      setDeletingSubId(
-                                                        null
-                                                      )
+                                                      setDeletingSubId(null)
                                                     }
                                                     className="min-h-[36px] rounded-lg border border-[#29252B]/[0.1] bg-white/85 px-3 text-xs font-medium text-[#29252B] dark:border-white/[0.12] dark:bg-white/[0.06] dark:text-[#F5F2F8]"
                                                   >
@@ -2018,9 +2379,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                   <button
                                                     type="button"
                                                     onClick={() =>
-                                                      handleConfirmDeleteSub(
-                                                        subcategory.id
-                                                      )
+                                                      handleConfirmDeleteSub(subcategory.id)
                                                     }
                                                     className="min-h-[36px] rounded-lg border border-[#EABFD0] bg-[#FCE8F0] px-3 text-xs font-medium text-[#7A2948] dark:border-[#EABFD0]/35 dark:bg-[#EABFD0]/20 dark:text-[#F8C4D7]"
                                                   >
@@ -2037,6 +2396,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                     </div>
                                   )}
 
+                                  {/* Feedback */}
                                   {subFeedback && (
                                     <p
                                       className="px-1 text-xs text-[#9B3B5E] dark:text-[#F1A3BE]"
@@ -2123,7 +2483,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
 
           <div className="min-w-0 flex-1">
-            <h2 className={sectionTitleClass}>Data & App</h2>
+            <h2 className={sectionTitleClass}>
+              Data & App
+            </h2>
+
             <p className={`mt-0.5 ${helperTextClass}`}>
               Export, import, and manage your data
             </p>
@@ -2146,7 +2509,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               className="overflow-hidden"
             >
               <div className="space-y-4 border-t border-[#29252B]/[0.06] px-4 pb-4 pt-4 dark:border-white/[0.08]">
+
+                {/* 2x2 data grid */}
                 <div className="grid grid-cols-2 gap-3">
+
                   {/* Export CSV */}
                   <button
                     type="button"
@@ -2326,6 +2692,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
 
         <div className="px-3 pb-3">
+
           {/* Sign out */}
           <div className="rounded-xl px-1">
             {!confirmSignOut ? (
@@ -2355,7 +2722,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    disabled={profileLoading}
+                    disabled={profileBusy}
                     className="min-h-[38px] rounded-lg bg-[#FCE8F0] px-4 text-xs font-semibold text-[#9B3B5E] disabled:opacity-50 dark:bg-[#EABFD0]/20 dark:text-[#F1A3BE]"
                   >
                     {profileLoading ? 'Signing out...' : 'Sign out'}

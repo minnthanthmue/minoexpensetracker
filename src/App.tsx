@@ -44,6 +44,7 @@ interface MinoAppProps {
   userId: string;
   userEmail: string;
   username: string;
+  avatarUrl: string;
   createdAt: string;
 }
 
@@ -51,9 +52,13 @@ function MinoApp({
   userId,
   userEmail,
   username,
+  avatarUrl,
   createdAt,
 }: MinoAppProps) {
-  // Main transaction and settings store.
+  /* ---------------------------------------------
+     Transaction and settings store
+  --------------------------------------------- */
+
   const {
     transactions,
     categories,
@@ -75,7 +80,10 @@ function MinoApp({
     clearAllData,
   } = useMinoStore(userId);
 
-  // Debt store.
+  /* ---------------------------------------------
+     Debt store
+  --------------------------------------------- */
+
   const {
     debts,
     payments,
@@ -86,7 +94,10 @@ function MinoApp({
     addPayment,
   } = useDebtStore(userId);
 
-  // Navigation and modal state.
+  /* ---------------------------------------------
+     Navigation and modal state
+  --------------------------------------------- */
+
   const [activeTab, setActiveTab] = useState<TabId>('home');
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -97,15 +108,14 @@ function MinoApp({
   const [prefillTransaction, setPrefillTransaction] =
     useState<Transaction | null>(null);
 
-  // Toast state.
+  /* ---------------------------------------------
+     Toast state
+  --------------------------------------------- */
+
   const [toastMessage, setToastMessage] =
     useState<string | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
-
-  /* ---------------------------------------------
-     Toast notifications
-  --------------------------------------------- */
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -285,7 +295,13 @@ function MinoApp({
         </AnimatePresence>
 
         {/* Main content */}
-        <main className="mx-auto min-h-0 w-full max-w-[430px] flex-1 px-4 pb-[calc(96px+env(safe-area-inset-bottom,0px))] pt-[calc(env(safe-area-inset-top,0px)+16px)]">
+        <main
+          className={`mx-auto min-h-0 w-full max-w-[430px] flex-1 px-4 pt-[calc(env(safe-area-inset-top,0px)+16px)] ${
+            activeTab === 'settings'
+              ? 'pb-0'
+              : 'pb-[calc(96px+env(safe-area-inset-bottom,0px))]'
+          }`}
+        >
           <OfflineIndicator />
 
           <AnimatePresence mode="wait" initial={false}>
@@ -308,6 +324,7 @@ function MinoApp({
                 ease: [0.22, 1, 0.36, 1],
               }}
             >
+
               {/* Home */}
               {activeTab === 'home' && (
                 <HomeScreen
@@ -340,8 +357,6 @@ function MinoApp({
                   subcategories={subcategories}
                   currency={settings.currency}
                   onEditTransaction={openEditModal}
-
-                  // Existing transaction modal.
                   onAddTransaction={openAddModal}
 
                   // Debt management.
@@ -364,10 +379,11 @@ function MinoApp({
                   subcategories={subcategories}
                   settings={settings}
 
-                  // Authenticated user profile.
+                  // Authenticated profile.
                   userId={userId}
                   userEmail={userEmail}
                   username={username}
+                  avatarUrl={avatarUrl}
                   createdAt={createdAt}
 
                   // Settings.
@@ -396,7 +412,7 @@ function MinoApp({
 
         <nav
           aria-label="Main navigation"
-          className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-30 mx-auto w-auto max-w-102.5 rounded-full liquid-glass-nav p-1.5"
+          className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-30 mx-auto w-auto max-w-[410px] rounded-full liquid-glass-nav p-1.5"
         >
           <LayoutGroup id="mino-nav">
             <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_64px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-0.5">
@@ -417,7 +433,7 @@ function MinoApp({
                     }}
                     onClick={() => setActiveTab(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className="relative flex min-h-11.5 min-w-0 select-none flex-col items-center justify-center gap-1 rounded-full px-0.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+                    className="relative flex min-h-[46px] min-w-0 select-none flex-col items-center justify-center gap-1 rounded-full px-0.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
                   >
                     {active && (
                       <motion.span
@@ -434,7 +450,7 @@ function MinoApp({
                     )}
 
                     <Icon
-                      className={`relative z-10 h-4.75 w-4.75 transition-all duration-200 ease-out ${
+                      className={`relative z-10 h-[19px] w-[19px] transition-all duration-200 ease-out ${
                         active
                           ? 'scale-[1.03] text-[#4B3B78] dark:text-[#D5C7F2]'
                           : 'scale-100 text-[#89838D] dark:text-[#9C99A3]'
@@ -471,7 +487,7 @@ function MinoApp({
                   damping: 26,
                   mass: 0.72,
                 }}
-                className="relative z-20 mx-auto flex h-15 w-15 -translate-y-2 items-center justify-center rounded-full border border-white/90 bg-linear-to-br from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-[#4B3B78] shadow-[0_8px_18px_-8px_rgba(68,52,92,0.3),inset_0_1px_1px_rgba(255,255,255,0.98)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] dark:border-white/25 dark:from-[#EABFD0]/40 dark:via-[#C9B9E8]/38 dark:to-[#BBD3F0]/38 dark:text-[#F5F2F8] dark:shadow-[0_8px_18px_-8px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)]"
+                className="relative z-20 mx-auto flex h-[60px] w-[60px] -translate-y-2 items-center justify-center rounded-full border border-white/90 bg-linear-to-br from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-[#4B3B78] shadow-[0_8px_18px_-8px_rgba(68,52,92,0.3),inset_0_1px_1px_rgba(255,255,255,0.98)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] dark:border-white/25 dark:from-[#EABFD0]/40 dark:via-[#C9B9E8]/38 dark:to-[#BBD3F0]/38 dark:text-[#F5F2F8] dark:shadow-[0_8px_18px_-8px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)]"
               >
                 <Plus
                   className="h-6 w-6"
@@ -496,7 +512,7 @@ function MinoApp({
                     }}
                     onClick={() => setActiveTab(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className="relative flex min-h-11.5 min-w-0 select-none flex-col items-center justify-center gap-1 rounded-full px-0.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+                    className="relative flex min-h-[46px] min-w-0 select-none flex-col items-center justify-center gap-1 rounded-full px-0.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
                   >
                     {active && (
                       <motion.span
@@ -513,7 +529,7 @@ function MinoApp({
                     )}
 
                     <Icon
-                      className={`relative z-10 h-4.75 w-4.75 transition-colors duration-200 ${
+                      className={`relative z-10 h-[19px] w-[19px] transition-colors duration-200 ${
                         active
                           ? 'text-[#4B3B78] dark:text-[#D5C7F2]'
                           : 'text-[#89838D] dark:text-[#9C99A3]'
@@ -569,6 +585,7 @@ interface AuthenticatedGateProps {
   userId: string;
   userEmail: string;
   username: string;
+  avatarUrl: string;
   createdAt: string;
 }
 
@@ -576,6 +593,7 @@ function AuthenticatedGate({
   userId,
   userEmail,
   username,
+  avatarUrl,
   createdAt,
 }: AuthenticatedGateProps) {
   const [ready, setReady] = useState(false);
@@ -602,6 +620,7 @@ function AuthenticatedGate({
       userId={userId}
       userEmail={userEmail}
       username={username}
+      avatarUrl={avatarUrl}
       createdAt={createdAt}
     />
   );
@@ -622,16 +641,31 @@ export default function App() {
     );
   }
 
+  // The authentication screen handles sign-in/sign-up.
+  // useAuth observes the Supabase authentication state.
   if (!user) {
-    return <AuthScreen onAuthenticated={() => {}} />;
+    return <AuthScreen />;
   }
 
-  // Supabase authenticated user information.
   const userEmail = user.email ?? '';
 
-  const username =
+  // Prefer display_name but support older username metadata.
+  const displayName =
+    typeof user.user_metadata?.display_name === 'string'
+      ? user.user_metadata.display_name
+      : '';
+
+  const existingUsername =
     typeof user.user_metadata?.username === 'string'
       ? user.user_metadata.username
+      : '';
+
+  const username = displayName || existingUsername;
+
+  // Public avatar URL saved in Supabase user metadata.
+  const avatarUrl =
+    typeof user.user_metadata?.avatar_url === 'string'
+      ? user.user_metadata.avatar_url
       : '';
 
   const createdAt = user.created_at ?? '';
@@ -642,6 +676,7 @@ export default function App() {
       userId={user.id}
       userEmail={userEmail}
       username={username}
+      avatarUrl={avatarUrl}
       createdAt={createdAt}
     />
   );
