@@ -67,7 +67,6 @@ function MinoApp({
     budgetHistory,
     summary,
     addTransaction,
-    restoreTransaction,
     updateTransaction,
     deleteTransaction,
     addCategory,
@@ -189,7 +188,8 @@ function MinoApp({
         if (!added) return false;
 
         showToast('Saved', () => {
-          restoreTransaction(added);
+          deleteTransaction(added.id);
+          showToast('Transaction undone');
         });
       }
 
@@ -199,7 +199,7 @@ function MinoApp({
       editingTx,
       updateTransaction,
       addTransaction,
-      restoreTransaction,
+      deleteTransaction,
       showToast,
     ]
   );
