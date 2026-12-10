@@ -63,7 +63,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 }) => {
   const [type, setType] = useState<TransactionType>('expense');
   const [amountInput, setAmountInput] = useState('');
-  const [categoryId, setCategoryId] = useState('exp-food');
+  const [categoryId, setCategoryId] = useState('');
   const [subcategoryId, setSubcategoryId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>('');
   const [description, setDescription] = useState('');
@@ -142,7 +142,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     } else {
       setType('expense');
       setAmountInput('');
-      setCategoryId('exp-food');
+      setCategoryId('');
       setSubcategoryId('');
       setPaymentMethod('');
       setDescription('');
@@ -156,9 +156,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const exists = filteredCategories.some((c) => c.id === categoryId);
-    if (!exists && filteredCategories.length > 0) {
-      const nextCatId = filteredCategories[0].id;
-      setCategoryId(nextCatId);
+    if (!exists) {
+      setCategoryId('');
       setSubcategoryId('');
       setShowNewSubcat(false);
       setNewSubcatName('');
@@ -238,7 +237,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const numeric = Number.parseFloat(amountInput);
+    const numeric = Number.parseFloat(amountInput.replace(/,/g, ''));
+    if (!categoryId) {
+      setError('Choose a category before saving.');
+      return;
+    }
     if (!Number.isFinite(numeric) || numeric <= 0) {
       setError('Enter an amount greater than zero.');
       amountRef.current?.focus();
@@ -395,6 +398,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       </motion.p>
                     )}
                   </AnimatePresence>
+                  {(!categoryId || !(Number.parseFloat(amountInput.replace(/,/g, '')) > 0)) && (
+                    <p className="mt-2 text-[11px] text-[#6D6771] dark:text-[#B8B2BF]">
+                      Enter an amount and choose a category to save.
+                    </p>
+                  )}
                 </div>
 
                 {/* 2. Expense / Income Segmented Control */}
@@ -735,6 +743,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 <button
                   form="transaction-form"
                   type="submit"
+                  disabled={!categoryId || !(Number.parseFloat(amountInput.replace(/,/g, '')) > 0)}
                   className="btn-tactile w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] dark:from-[#EABFD0]/30 dark:via-[#C9B9E8]/30 dark:to-[#BBD3F0]/30 border border-[#C9B9E8]/75 dark:border-[#C9B9E8]/40 hover:brightness-[0.98] text-[#29252B] dark:text-[#F5F2F8] text-[15px] font-semibold shadow-[0_6px_18px_-8px_rgba(94,75,138,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
                 >
                   Save transaction

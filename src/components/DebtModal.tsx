@@ -22,6 +22,20 @@ const DEBT_TYPES: { value: DebtType; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
+const formatNumberInput = (value: string) => {
+  if (!value) return '';
+  const [whole, decimal] = value.split('.');
+  const formattedWhole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return decimal !== undefined ? `${formattedWhole}.${decimal}` : formattedWhole;
+};
+
+const cleanNumberInput = (value: string, allowDecimal = false) => {
+  const cleaned = value.replace(allowDecimal ? /[^0-9.]/g : /[^0-9]/g, '');
+  if (!allowDecimal) return cleaned;
+  const [whole, ...rest] = cleaned.split('.');
+  return rest.length ? `${whole}.${rest.join('').slice(0, 2)}` : whole;
+};
+
 export function DebtModal({
   isOpen,
   editingDebt,
@@ -105,10 +119,10 @@ export function DebtModal({
     setError('');
 
     const cleanName = name.trim();
-    const original = Number(originalAmount);
-    const balance = Number(outstandingBalance);
-    const interest = Number(interestRate);
-    const minimum = Number(minimumPayment);
+    const original = Number(originalAmount.replace(/,/g, ''));
+    const balance = Number(outstandingBalance.replace(/,/g, ''));
+    const interest = Number(interestRate.replace(/,/g, ''));
+    const minimum = Number(minimumPayment.replace(/,/g, ''));
 
     if (!cleanName) {
       setError('Please enter a debt name.');
@@ -306,17 +320,15 @@ export function DebtModal({
 
                   <input
                     id="original-amount"
-                    type="number"
-                    min="0.01"
-                    step="any"
+                    type="text"
+                    inputMode="numeric"
                     required
-                    value={originalAmount}
+                    value={formatNumberInput(originalAmount)}
+                    onFocus={(event) => event.currentTarget.select()}
                     onChange={(event) => {
-                      setOriginalAmount(event.target.value);
-
-                      if (!editingDebt) {
-                        setOutstandingBalance(event.target.value);
-                      }
+                      const next = cleanNumberInput(event.target.value);
+                      setOriginalAmount(next);
+                      if (!editingDebt) setOutstandingBalance(next);
                     }}
                     placeholder="0"
                     className="w-full bg-transparent py-3.5 text-sm outline-none"
@@ -342,15 +354,12 @@ export function DebtModal({
 
                   <input
                     id="outstanding-balance"
-                    type="number"
-                    min="0"
-                    max={originalAmount || undefined}
-                    step="any"
+                    type="text"
+                    inputMode="numeric"
                     required
-                    value={outstandingBalance}
-                    onChange={(event) =>
-                      setOutstandingBalance(event.target.value)
-                    }
+                    value={formatNumberInput(outstandingBalance)}
+                    onFocus={(event) => event.currentTarget.select()}
+                    onChange={(event) => setOutstandingBalance(cleanNumberInput(event.target.value))}
                     placeholder="0"
                     className="w-full bg-transparent py-3.5 text-sm outline-none"
                   />
@@ -373,13 +382,11 @@ export function DebtModal({
                 <div className="flex items-center rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 focus-within:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]">
                   <input
                     id="interest-rate"
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={interestRate}
-                    onChange={(event) =>
-                      setInterestRate(event.target.value)
-                    }
+                    type="text"
+                    inputMode="decimal"
+                    value={formatNumberInput(interestRate)}
+                    onFocus={(event) => event.currentTarget.select()}
+                    onChange={(event) => setInterestRate(cleanNumberInput(event.target.value, true))}
                     placeholder="0"
                     className="w-full bg-transparent py-3.5 text-sm outline-none"
                   />
@@ -406,13 +413,11 @@ export function DebtModal({
 
                   <input
                     id="minimum-payment"
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={minimumPayment}
-                    onChange={(event) =>
-                      setMinimumPayment(event.target.value)
-                    }
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNumberInput(minimumPayment)}
+                    onFocus={(event) => event.currentTarget.select()}
+                    onChange={(event) => setMinimumPayment(cleanNumberInput(event.target.value))}
                     placeholder="0"
                     className="w-full bg-transparent py-3.5 text-sm outline-none"
                   />
