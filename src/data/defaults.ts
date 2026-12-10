@@ -98,5 +98,4 @@ export const DEFAULT_SUBCATEGORIES: Subcategory[] = [
 export const DEFAULT_SETTINGS: MinoSettings = {
   currency: 'JPY',
   monthlyBudget: null,
-  darkMode: false,
 };

@@ -87,8 +87,7 @@ const CHART_COLORS = [
 ];
 
 // Shared frosted-glass card surface.
-const INSIGHT_CARD_CLASS =
-  'border border-white/[0.85] bg-white/[0.72] backdrop-blur-[16px] shadow-[0_8px_24px_-6px_rgba(24,24,27,0.06)] dark:border-white/10 dark:bg-[#211F28]/75 dark:shadow-[0_8px_24px_-6px_rgba(0,0,0,0.2)]';
+const INSIGHT_CARD_CLASS = 'glass-panel';
 
 function localDate(
   year: number,
@@ -276,7 +275,7 @@ function comparisonTone(
   lowerIsBetter = false
 ): string {
   if (previous === 0 || current === previous) {
-    return 'text-[#89838D] dark:text-[#A29CA8]';
+    return 'text-slate-500 ';
   }
 
   const improved = lowerIsBetter
@@ -284,8 +283,8 @@ function comparisonTone(
     : current > previous;
 
   return improved
-    ? 'text-[#397760] dark:text-[#91C7AC]'
-    : 'text-[#9B5269] dark:text-[#F1B8CE]';
+    ? 'text-[#397760] '
+    : 'text-[#9B5269] ';
 }
 
 function formatChangePercent(value: number): string {
@@ -493,23 +492,23 @@ const InsightEmptyState: React.FC<InsightEmptyStateProps> = ({
   onClick,
 }) => {
   return (
-    <div className="flex min-h-[184px] flex-col items-center justify-center px-4 py-6 text-center">
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F1EBF5] text-[#887797] dark:bg-[#C9B9E8]/15 dark:text-[#D5C7F2]">
+    <div role="status" className="flex min-h-[184px] flex-col items-center justify-center px-4 py-6 text-center">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F1EBF5] text-[#887797]  ">
         {icon}
       </div>
 
-      <h3 className="text-sm font-semibold text-[#39323F] dark:text-[#F5F2F8]">
+      <h3 className="text-sm font-semibold text-[#39323F] ">
         {title}
       </h3>
 
-      <p className="mt-1 max-w-[250px] text-xs leading-relaxed text-[#89818F] dark:text-[#A29CA8]">
+      <p className="mt-1 max-w-[250px] text-xs leading-relaxed text-slate-600 ">
         {description}
       </p>
 
       <button
         type="button"
         onClick={onClick}
-        className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#E8DFEE] bg-[#F7F2FA] px-4 py-2 text-xs font-semibold text-[#51415F] transition-colors hover:bg-[#EFE6F5] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] dark:border-white/10 dark:bg-white/8 dark:text-[#D5C7F2] dark:hover:bg-white/12"
+        className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#E8DFEE] bg-[#F7F2FA] px-4 py-2 text-xs font-semibold text-[#51415F] transition-colors hover:bg-[#EFE6F5] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]    "
       >
         <Plus size={14} strokeWidth={2} aria-hidden="true" />
         {buttonLabel}
@@ -584,28 +583,28 @@ const TrendChart: React.FC<TrendChartProps> = ({
       {selectedPoint && (
         <div
           role="status"
-          className="pointer-events-none absolute left-1/2 top-2 z-20 w-max max-w-[calc(100vw-56px)] -translate-x-1/2 rounded-xl border border-white/80 bg-[#FFFAF8]/95 px-3 py-2 text-xs shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-[#211F28]/95"
+          className="pointer-events-none absolute left-1/2 top-2 z-20 w-max max-w-[calc(100vw-56px)] -translate-x-1/2 rounded-xl border border-white/80 bg-white/95 px-3 py-2 text-xs shadow-lg backdrop-blur-xl  "
         >
-          <div className="mb-1 text-center font-medium text-[#514B55] dark:text-[#D4CFD9]">
+          <div className="mb-1 text-center font-medium text-[#514B55] ">
             {selectedPoint.tooltipLabel}
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 tabular-nums">
             {selectedPoint.income > 0 && (
-              <span className="text-[#386396] dark:text-[#A9CEF7]">
+              <span className="text-emerald-600 tabular-nums">
                 Income {formatMoney(selectedPoint.income, currency)}
               </span>
             )}
 
             {selectedPoint.expense > 0 && (
-              <span className="text-[#8E4865] dark:text-[#F1B8CE]">
+              <span className="text-slate-900 tabular-nums">
                 Expenses {formatMoney(selectedPoint.expense, currency)}
               </span>
             )}
 
             {selectedPoint.income === 0 &&
               selectedPoint.expense === 0 && (
-                <span className="text-[#89838D]">
+                <span className="text-slate-500">
                   No transactions
                 </span>
               )}
@@ -642,7 +641,7 @@ const TrendChart: React.FC<TrendChartProps> = ({
                 textAnchor="end"
                 fill="currentColor"
                 fillOpacity="0.56"
-                fontSize="9"
+                fontSize="11"
               >
                 {formatAxisAmount(scaleMax * fraction, currency)}
               </text>
@@ -734,7 +733,7 @@ const TrendChart: React.FC<TrendChartProps> = ({
                   textAnchor="middle"
                   fill="currentColor"
                   fillOpacity="0.62"
-                  fontSize="9"
+                  fontSize="11"
                 >
                   {point.label}
                 </text>
@@ -745,7 +744,7 @@ const TrendChart: React.FC<TrendChartProps> = ({
       </svg>
 
       {showLegend && (
-        <div className="mt-1 flex justify-center gap-5 text-xs text-[#6D6771] dark:text-[#A29CA8]">
+        <div className="mt-1 flex justify-center gap-5 text-xs text-slate-600 ">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-[3px] bg-[#80A9D7]" />
             Income
@@ -786,16 +785,16 @@ const SummaryPanel: React.FC<SummaryPanelProps> = ({
 }) => {
   const colors = {
     income: {
-      icon: 'bg-[#E5F0FC] text-[#386396] dark:bg-[#BBD3F0]/15 dark:text-[#A9CEF7]',
-      value: 'text-[#386396] dark:text-[#A9CEF7]',
+      icon: 'bg-[#E5F0FC] text-[#386396]  ',
+      value: 'text-emerald-600 tabular-nums',
     },
     expense: {
-      icon: 'bg-[#FCE8F0] text-[#8E4865] dark:bg-[#EABFD0]/15 dark:text-[#F1B8CE]',
-      value: 'text-[#8E4865] dark:text-[#F1B8CE]',
+      icon: 'bg-[#FCE8F0] text-[#8E4865]  ',
+      value: 'text-slate-900 tabular-nums',
     },
     savings: {
-      icon: 'bg-[#EEE9FA] text-[#5E4B8A] dark:bg-[#C9B9E8]/15 dark:text-[#D5C7F2]',
-      value: 'text-[#5E4B8A] dark:text-[#D5C7F2]',
+      icon: 'bg-[#EEE9FA] text-[#5E4B8A]  ',
+      value: 'text-[#5E4B8A] ',
     },
   };
 
@@ -817,13 +816,13 @@ const SummaryPanel: React.FC<SummaryPanelProps> = ({
           <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
         </span>
 
-        <span className="min-w-0 text-[11px] font-medium text-[#6D6771] dark:text-[#A29CA8]">
+        <span className="min-w-0 text-[11px] font-medium text-slate-600 ">
           {label}
         </span>
       </div>
 
       <div
-        className={`wrap-break-word text-base font-semibold leading-tight tracking-tight tabular-nums text-[#29252B] dark:text-[#F5F2F8] ${
+        className={`wrap-break-word text-base font-semibold leading-tight tracking-tight tabular-nums text-slate-900  ${
           featured
             ? 'col-start-2 row-start-1 text-right'
             : 'mt-3'
@@ -833,7 +832,7 @@ const SummaryPanel: React.FC<SummaryPanelProps> = ({
       </div>
 
       <div
-        className={`min-h-5 whitespace-normal wrap-break-word text-[10px] leading-tight tabular-nums ${comparisonTone(
+        className={`min-h-5 whitespace-normal wrap-break-word text-[11px] leading-tight tabular-nums ${comparisonTone(
           amount,
           previousAmount,
           tone === 'expense'
@@ -1287,21 +1286,21 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header and timeframe */}
       <header className="space-y-3 px-1">
         <div className="space-y-1">
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#89838D] dark:text-[#A29CA8]">
+          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500 ">
             Your money, in perspective
           </p>
 
-          <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
+          <h1 className="text-[22px] font-semibold tracking-tight text-slate-900 ">
             Insights
           </h1>
         </div>
 
         <div
-          className="flex gap-1 overflow-x-auto overscroll-x-contain rounded-2xl border border-white/85 bg-white/55 p-1.5 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/5"
+          className="flex gap-1 overflow-x-auto overscroll-x-contain rounded-2xl border border-white/85 bg-white/55 p-1.5 shadow-sm backdrop-blur-xl  "
           role="group"
           aria-label="Insights period"
         >
@@ -1311,10 +1310,10 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               type="button"
               aria-pressed={period === option}
               onClick={() => setPeriod(option)}
-              className={`min-h-10 min-w-10 flex-1 shrink-0 rounded-xl px-2 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
+              className={`min-h-11 min-w-10 flex-1 shrink-0 rounded-xl px-2 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
                 period === option
-                  ? 'bg-[#443653] text-white shadow-sm dark:bg-[#C9B9E8] dark:text-[#292431]'
-                  : 'text-[#6D6771] hover:bg-white/70 dark:text-[#A29CA8] dark:hover:bg-white/8'
+                  ? 'bg-[#443653] text-white shadow-sm  '
+                  : 'text-slate-600 hover:bg-white/70  '
               }`}
             >
               {option}
@@ -1323,12 +1322,12 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         </div>
 
         <div
-          className="flex items-center justify-between gap-3 rounded-xl border border-white/75 bg-white/45 px-3 py-2.5 text-xs font-medium text-[#514B55] backdrop-blur-xl dark:border-white/8 dark:bg-white/4 dark:text-[#D4CFD9]"
+          className="flex items-center justify-between gap-3 rounded-xl border border-white/75 bg-white/45 px-3 py-2.5 text-xs font-medium text-[#514B55] backdrop-blur-xl   "
           aria-live="polite"
         >
           <span>{displayRange(range, period, transactions.length > 0)}</span>
 
-          <span className="shrink-0 text-[10px] text-[#89838D] dark:text-[#A29CA8]">
+          <span className="shrink-0 text-[11px] text-slate-500 ">
             {period === 'All' ? 'Lifetime' : 'Selected period'}
           </span>
         </div>
@@ -1337,11 +1336,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       {/* Financial summary */}
       <section className="space-y-3">
         <div className="px-1">
-          <h2 className="text-[15px] font-semibold text-[#29252B] dark:text-[#F5F2F8]">
+          <h2 className="text-[15px] font-semibold text-slate-900 ">
             Financial summary
           </h2>
 
-          <p className="mt-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
+          <p className="mt-1 text-xs text-slate-500 ">
             A quick look at your money during this period.
           </p>
         </div>
@@ -1410,19 +1409,19 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         onClick={() => onNavigate('debts')}
         className={`${INSIGHT_CARD_CLASS} flex min-h-[76px] w-full items-center gap-3 rounded-2xl p-4 text-left transition hover:brightness-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]`}
       >
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EEE9FA] text-[#5E4B8A] dark:bg-[#C9B9E8]/15 dark:text-[#D5C7F2]">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EEE9FA] text-[#5E4B8A]  ">
           <HandCoins className="h-5 w-5" aria-hidden="true" />
         </div>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-[#29252B] dark:text-[#F5F2F8]">Debt overview</span>
-          <span className="mt-1 block text-[11px] text-[#89838D] dark:text-[#A29CA8]">
+          <span className="block text-sm font-semibold text-slate-900 ">Debt overview</span>
+          <span className="mt-1 block text-[11px] text-slate-500 ">
             {debtsLoading ? 'Loading debts…' : `${activeDebts.length} active ${activeDebts.length === 1 ? 'debt' : 'debts'}`}
           </span>
-          <span className="mt-1 block text-base font-semibold tabular-nums text-[#8E4865] dark:text-[#F1B8CE]">
+          <span className="mt-1 block text-base font-semibold tabular-nums text-slate-900 ">
             {debtsLoading ? '—' : `${formatMoney(totalOutstandingDebt, currency)} remaining`}
           </span>
         </span>
-        <ChevronDown className="h-5 w-5 -rotate-90 shrink-0 text-[#89838D]" aria-hidden="true" />
+        <ChevronDown className="h-5 w-5 -rotate-90 shrink-0 text-slate-500" aria-hidden="true" />
       </button>
 
       {/* Savings and spending insights */}
@@ -1430,22 +1429,22 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         className={`${INSIGHT_CARD_CLASS} rounded-2xl p-4`}
         aria-label="Savings and spending insights"
       >
-        <div className="divide-y divide-[#29252B]/6 dark:divide-white/8">
+        <div className="divide-y divide-[#29252B]/6 ">
           {savingsRate !== null && (
           <div className="flex items-center justify-between gap-4 pb-3">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#514B55] dark:text-[#D4CFD9]">
+              <p className="text-xs font-semibold text-[#514B55] ">
                 Savings rate
               </p>
 
-              <p className="mt-0.5 text-[11px] leading-snug text-[#89838D] dark:text-[#A29CA8]">
+              <p className="mt-0.5 text-[11px] leading-snug text-slate-500 ">
                 {savingsRate === null
                   ? 'Income is needed to calculate this.'
                   : 'Net savings divided by income'}
               </p>
             </div>
 
-            <p className="shrink-0 text-lg font-semibold tabular-nums text-[#4B3B78] dark:text-[#D5C7F2]">
+            <p className="shrink-0 text-lg font-semibold tabular-nums text-[#4B3B78] ">
               {formatSavingsRate(savingsRate)}
             </p>
           </div>
@@ -1454,11 +1453,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
           {incomeConsistency.active >= 2 && (
           <div className="flex items-center justify-between gap-4 pt-3">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#514B55] dark:text-[#D4CFD9]">
+              <p className="text-xs font-semibold text-[#514B55] ">
                 Income consistency
               </p>
 
-              <p className="mt-0.5 text-[11px] leading-snug text-[#89838D] dark:text-[#A29CA8]">
+              <p className="mt-0.5 text-[11px] leading-snug text-slate-500 ">
                 {incomeConsistency.active === 0
                   ? 'No income recorded in this period.'
                   : period === '1D'
@@ -1469,7 +1468,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               </p>
             </div>
 
-            <p className="shrink-0 text-sm font-semibold tabular-nums text-[#29252B] dark:text-[#F5F2F8]">
+            <p className="shrink-0 text-sm font-semibold tabular-nums text-slate-900 ">
               {incomeConsistency.active} of {incomeConsistency.total}{' '}
               {incomeConsistency.unit}
             </p>
@@ -1477,19 +1476,19 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
           )}
         </div>
 
-        <div className="mt-4 border-t border-[#29252B]/6 pt-3 dark:border-white/8">
-          <h2 className="text-xs font-semibold text-[#514B55] dark:text-[#D4CFD9]">
+        <div className="mt-4 border-t border-[#29252B]/6 pt-3 ">
+          <h2 className="text-xs font-semibold text-[#514B55] ">
             Spending observation
           </h2>
 
-          <p className="mt-1 text-xs leading-relaxed text-[#6D6771] dark:text-[#A29CA8]">
+          <p className="mt-1 text-xs leading-relaxed text-slate-600 ">
             {spendingObservation ||
               'Not enough expense history to form an observation.'}
           </p>
         </div>
 
-        <div className="mt-4 border-t border-[#29252B]/6 pt-3 dark:border-white/8">
-          <h2 className="text-xs font-semibold text-[#514B55] dark:text-[#D4CFD9]">
+        <div className="mt-4 border-t border-[#29252B]/6 pt-3 ">
+          <h2 className="text-xs font-semibold text-[#514B55] ">
             Notable category changes
           </h2>
 
@@ -1507,25 +1506,25 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                       key={category.id}
                       className="flex items-center justify-between gap-3 text-xs"
                     >
-                      <span className="min-w-0 truncate text-[#514B55] dark:text-[#D4CFD9]">
+                      <span className="min-w-0 truncate text-[#514B55] ">
                         {category.name}{' '}
-                        <span className="text-[10px] text-[#89838D]">
+                        <span className="text-[11px] text-slate-500">
                           · {category.type}
                         </span>
                       </span>
 
                       <span className="shrink-0 text-right tabular-nums">
-                        <span className="block font-semibold text-[#29252B] dark:text-[#F5F2F8]">
+                        <span className="block font-semibold text-slate-900 ">
                           {formatMoney(current, currency)}
                         </span>
 
-                        <span className="block text-[10px] text-[#89838D] dark:text-[#A29CA8]">
+                        <span className="block text-[11px] text-slate-500 ">
                           from {formatMoney(previous, currency)} ·{' '}
                           <span
                             className={
                               favorable
-                                ? 'text-[#397760] dark:text-[#91C7AC]'
-                                : 'text-[#9B5269] dark:text-[#F1B8CE]'
+                                ? 'text-[#397760] '
+                                : 'text-[#9B5269] '
                             }
                           >
                             {formatChangePercent(change)}
@@ -1538,7 +1537,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               )}
             </div>
           ) : (
-            <p className="mt-1 text-[11px] leading-relaxed text-[#89838D] dark:text-[#A29CA8]">
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-500 ">
               {hasCategoryComparisonBase
                 ? 'No category changes of 25% or more with comparable activity.'
                 : range.allTime
@@ -1552,11 +1551,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       {/* Income and expenses chart */}
       <section className="space-y-3">
         <div className="px-1">
-          <h2 className="text-[15px] font-semibold text-[#29252B] dark:text-[#F5F2F8]">
+          <h2 className="text-[15px] font-semibold text-slate-900 ">
             Income &amp; expenses
           </h2>
 
-          <p className="mt-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
+          <p className="mt-1 text-xs text-slate-500 ">
             {range.bucketUnit === 'day'
               ? period === '1D'
                 ? 'Daily total'
@@ -1576,7 +1575,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               bucketUnit={range.bucketUnit}
             />
           ) : hasTrendData ? (
-            <p className="px-3 py-7 text-center text-xs leading-relaxed text-[#6D6771] dark:text-[#B8B2BF]">
+            <p className="px-3 py-7 text-center text-xs leading-relaxed text-slate-600 ">
               Add another day of activity to see your cash-flow trend.
             </p>
           ) : (
@@ -1594,11 +1593,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       {/* Category breakdown */}
       <section className="space-y-3">
         <div className="px-1">
-          <h2 className="text-[15px] font-semibold text-[#29252B] dark:text-[#F5F2F8]">
+          <h2 className="text-[15px] font-semibold text-slate-900 ">
             Category breakdown
           </h2>
 
-          <p className="mt-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
+          <p className="mt-1 text-xs text-slate-500 ">
             See where your expenses are going.
           </p>
         </div>
@@ -1673,7 +1672,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                     y="85"
                     textAnchor="middle"
                     fill="currentColor"
-                    fontSize="10"
+                    fontSize="11"
                     opacity="0.6"
                   >
                     Total spent
@@ -1686,6 +1685,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                     fill="currentColor"
                     fontSize="14"
                     fontWeight="600"
+                    style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {formatMoney(totalExpenses, currency)}
                   </text>
@@ -1717,8 +1717,8 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                           aria-pressed={active}
                           className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
                             active
-                              ? 'bg-[#FCE8F0]/70 dark:bg-[#EABFD0]/10'
-                              : 'hover:bg-white/55 dark:hover:bg-white/4'
+                              ? 'bg-[#FCE8F0]/70 '
+                              : 'hover:bg-white/55 '
                           }`}
                         >
                           <span
@@ -1730,11 +1730,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                           />
 
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] font-medium text-[#29252B] dark:text-[#F5F2F8]">
+                            <span className="block truncate text-[13px] font-medium text-slate-900 ">
                               {entry.category.name}
                             </span>
 
-                            <span className="mt-1 block h-1 overflow-hidden rounded-full bg-[#29252B]/6 dark:bg-white/8">
+                            <span className="mt-1 block h-1 overflow-hidden rounded-full bg-[#29252B]/6 ">
                               <span
                                 className="block h-full rounded-full"
                                 style={{
@@ -1747,11 +1747,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                           </span>
 
                           <span className="shrink-0 text-right">
-                            <span className="block text-xs font-semibold tabular-nums text-[#29252B] dark:text-[#F5F2F8]">
+                            <span className="block text-xs font-semibold tabular-nums text-slate-900 ">
                               {formatMoney(entry.amount, currency)}
                             </span>
 
-                            <span className="block text-[10px] tabular-nums text-[#89838D] dark:text-[#A29CA8]">
+                            <span className="block text-[11px] tabular-nums text-slate-500 ">
                               {percentage.toFixed(1)}%
                             </span>
                           </span>
@@ -1760,7 +1760,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                     })}
                   </div>
                 ) : (
-                  <p className="px-2 py-4 text-center text-xs text-[#89838D] dark:text-[#A29CA8]">
+                  <p className="px-2 py-4 text-center text-xs text-slate-500 ">
                     Expense transactions are not assigned to an existing category.
                   </p>
                 )}
@@ -1781,11 +1781,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       {/* Category trends */}
       <section className="space-y-3">
         <div className="px-1">
-          <h2 className="text-[15px] font-semibold text-[#29252B] dark:text-[#F5F2F8]">
+          <h2 className="text-[15px] font-semibold text-slate-900 ">
             Category trends
           </h2>
 
-          <p className="mt-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
+          <p className="mt-1 text-xs text-slate-500 ">
             Explore activity for each category.
           </p>
         </div>
@@ -1793,7 +1793,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         <div className={`${INSIGHT_CARD_CLASS} rounded-2xl p-4`}>
           {/* Full-width segmented control */}
           <div
-            className="mb-4 grid w-full grid-cols-2 gap-1 rounded-full border border-[#EAE4ED] bg-[#F1EDF3] p-1 dark:border-white/10 dark:bg-white/6"
+            className="mb-4 grid w-full grid-cols-2 gap-1 rounded-full border border-[#EAE4ED] bg-[#F1EDF3] p-1  "
             role="group"
             aria-label="Category type"
           >
@@ -1810,10 +1810,10 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                     setSelectedCategoryId(null);
                     setShowAllTransactions(false);
                   }}
-                  className={`min-h-10 rounded-full px-3 text-xs font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] ${
+                  className={`min-h-11 rounded-full px-3 text-xs font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] ${
                     active
-                      ? 'bg-white text-[#493753] shadow-[0_2px_8px_rgba(40,30,50,0.08)] dark:bg-[#C9B9E8]/25 dark:text-[#E4D9F5]'
-                      : 'text-[#89818F] hover:text-[#51415F] dark:text-[#A29CA8] dark:hover:text-[#D4CFD9]'
+                      ? 'bg-white text-[#493753] shadow-[0_2px_8px_rgba(40,30,50,0.08)]  '
+                      : 'text-[#89818F] hover:text-[#51415F]  '
                   }`}
                 >
                   {type === 'expense' ? 'Expenses' : 'Income'}
@@ -1864,9 +1864,9 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                     className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
                       selectedCategory?.category.id === entry.category.id
                         ? selectedType === 'expense'
-                          ? 'border-[#EABFD0] bg-[#FCE8F0]/75 text-[#7A3B56] dark:border-[#EABFD0]/30 dark:bg-[#EABFD0]/10 dark:text-[#F1B8CE]'
-                          : 'border-[#BBD3F0] bg-[#E5F0FC]/75 text-[#2F5787] dark:border-[#BBD3F0]/30 dark:bg-[#BBD3F0]/10 dark:text-[#A9CEF7]'
-                        : 'border-white/75 bg-white/45 text-[#6D6771] hover:bg-white/75 dark:border-white/8 dark:bg-white/3 dark:text-[#A29CA8]'
+                          ? 'border-[#EABFD0] bg-[#FCE8F0]/75 text-[#7A3B56]   '
+                          : 'border-[#BBD3F0] bg-[#E5F0FC]/75 text-[#2F5787]   '
+                        : 'border-white/75 bg-white/45 text-slate-600 hover:bg-white/75   '
                     }`}
                   >
                     <CategoryBadge
@@ -1888,19 +1888,19 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                   transition={{ duration: 0.18 }}
                 >
                   {/* Category summary */}
-                  <div className="grid grid-cols-2 gap-x-5 gap-y-3 border-b border-[#29252B]/6 pb-4 dark:border-white/8">
+                  <div className="grid grid-cols-2 gap-x-5 gap-y-3 border-b border-[#29252B]/6 pb-4 ">
                     <div className="min-w-0">
-                      <p className="text-[11px] text-[#89838D] dark:text-[#A29CA8]">
+                      <p className="text-[11px] text-slate-500 ">
                         Total this period
                       </p>
 
-                      <p className="mt-1 truncate text-base font-semibold tabular-nums text-[#29252B] dark:text-[#F5F2F8]">
+                      <p className="mt-1 truncate text-base font-semibold tabular-nums text-slate-900 ">
                         {formatMoney(selectedCategory.amount, currency)}
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-[11px] text-[#89838D] dark:text-[#A29CA8]">
+                      <p className="text-[11px] text-slate-500 ">
                         Change
                       </p>
 
@@ -1923,21 +1923,21 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                     </div>
 
                     <div>
-                      <p className="text-[11px] text-[#89838D] dark:text-[#A29CA8]">
+                      <p className="text-[11px] text-slate-500 ">
                         Transactions
                       </p>
 
-                      <p className="mt-1 text-sm font-medium tabular-nums text-[#29252B] dark:text-[#F5F2F8]">
+                      <p className="mt-1 text-sm font-medium tabular-nums text-slate-900 ">
                         {selectedCategory.count}
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-[11px] text-[#89838D] dark:text-[#A29CA8]">
+                      <p className="text-[11px] text-slate-500 ">
                         Previous period
                       </p>
 
-                      <p className="mt-1 truncate text-sm font-medium tabular-nums text-[#514B55] dark:text-[#D4CFD9]">
+                      <p className="mt-1 truncate text-sm font-medium tabular-nums text-[#514B55] ">
                         {range.allTime
                           ? 'Not compared'
                           : previousCategoryTransactions.length > 0
@@ -1950,7 +1950,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                   {/* Category trend chart */}
                   {selectedCategoryTransactions.length > 0 ? (
                     <div className="pt-4">
-                      <p className="mb-1 px-1 text-xs font-medium text-[#6D6771] dark:text-[#A29CA8]">
+                      <p className="mb-1 px-1 text-xs font-medium text-slate-600 ">
                         Trend over time
                       </p>
 
@@ -1964,15 +1964,15 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                       />
                     </div>
                   ) : (
-                    <p className="py-5 text-center text-xs text-[#89838D] dark:text-[#A29CA8]">
+                    <p className="py-5 text-center text-xs text-slate-500 ">
                       No activity for this category in the selected period.
                     </p>
                   )}
 
                   {/* Subcategories */}
                   {categorySubtotals.length > 0 && (
-                    <div className="mt-3 border-t border-[#29252B]/6 pt-3 dark:border-white/8">
-                      <h3 className="mb-2 text-xs font-semibold text-[#6D6771] dark:text-[#A29CA8]">
+                    <div className="mt-3 border-t border-[#29252B]/6 pt-3 ">
+                      <h3 className="mb-2 text-xs font-semibold text-slate-600 ">
                         Subcategories
                       </h3>
 
@@ -1982,11 +1982,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                             key={name}
                             className="flex min-w-0 items-center justify-between gap-3 text-xs"
                           >
-                            <span className="truncate text-[#514B55] dark:text-[#D4CFD9]">
+                            <span className="truncate text-[#514B55] ">
                               {name}
                             </span>
 
-                            <span className="shrink-0 tabular-nums text-[#6D6771] dark:text-[#A29CA8]">
+                            <span className="shrink-0 tabular-nums text-slate-600 ">
                               {formatMoney(amount, currency)}
                             </span>
                           </div>
@@ -1996,20 +1996,20 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                   )}
 
                   {/* Related transactions */}
-                  <div className="mt-3 border-t border-[#29252B]/6 pt-3 dark:border-white/8">
+                  <div className="mt-3 border-t border-[#29252B]/6 pt-3 ">
                     <div className="mb-1 flex items-center justify-between gap-3 px-1">
-                      <h3 className="text-xs font-semibold text-[#6D6771] dark:text-[#A29CA8]">
+                      <h3 className="text-xs font-semibold text-slate-600 ">
                         Related transactions
                       </h3>
 
-                      <span className="text-[10px] tabular-nums text-[#89838D] dark:text-[#A29CA8]">
+                      <span className="text-[11px] tabular-nums text-slate-500 ">
                         {selectedCategoryTransactions.length}
                       </span>
                     </div>
 
                     {visibleTransactions.length > 0 ? (
                       <>
-                        <div className="divide-y divide-[#29252B]/4 dark:divide-white/6">
+                        <div className="divide-y divide-[#29252B]/4 ">
                           {visibleTransactions.map((transaction) => (
                             <TransactionRow
                               key={transaction.id}
@@ -2031,7 +2031,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                             onClick={() =>
                               setShowAllTransactions((current) => !current)
                             }
-                            className="mt-2 min-h-10 w-full rounded-xl text-xs font-semibold text-[#5E4B8A] transition-colors hover:bg-white/55 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] dark:text-[#D5C7F2] dark:hover:bg-white/5"
+                            className="mt-2 min-h-11 w-full rounded-xl text-xs font-semibold text-[#5E4B8A] transition-colors hover:bg-white/55 focus-visible:outline-2 focus-visible:outline-[#C9B9E8]  "
                           >
                             {showAllTransactions
                               ? 'Show fewer'
@@ -2040,7 +2040,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                         )}
                       </>
                     ) : (
-                      <p className="py-5 text-center text-xs text-[#89838D] dark:text-[#A29CA8]">
+                      <p className="py-5 text-center text-xs text-slate-500 ">
                         No related transactions in this period.
                       </p>
                     )}

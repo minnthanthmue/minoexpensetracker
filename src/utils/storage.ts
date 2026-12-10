@@ -407,11 +407,6 @@ export function loadSettings(): MinoSettings {
       parsed.monthlyBudget > 0
         ? parsed.monthlyBudget
         : null,
-
-    darkMode:
-      typeof parsed.darkMode === 'boolean'
-        ? parsed.darkMode
-        : DEFAULT_SETTINGS.darkMode,
   };
 }
 
@@ -538,7 +533,6 @@ export function validateBackup(data: unknown): MinoBackup | null {
     !CURRENCIES.some(
       (currency) => currency.code === rawSettings.currency
     ) ||
-    typeof rawSettings.darkMode !== 'boolean' ||
     (rawSettings.monthlyBudget !== null &&
       (typeof rawSettings.monthlyBudget !== 'number' ||
         !Number.isFinite(rawSettings.monthlyBudget) ||
@@ -550,7 +544,6 @@ export function validateBackup(data: unknown): MinoBackup | null {
   const settings: MinoSettings = {
     currency: rawSettings.currency as MinoSettings['currency'],
     monthlyBudget: rawSettings.monthlyBudget as number | null,
-    darkMode: rawSettings.darkMode,
   };
 
   return {

@@ -126,6 +126,14 @@ export function useMinoStore(userId: string) {
   >(() => loadBudgetHistory());
 
   const [cloudReady, setCloudReady] = useState(false);
+  const [syncRevision, setSyncRevision] = useState(0);
+
+  // Keep a boot snapshot so edits made while the first cloud request is
+  // offline can be distinguished from unchanged local data during merge.
+  const initialLocalSnapshotRef = useRef(
+    new Map(transactions.map((transaction) => [transaction.id, JSON.stringify(transaction)]))
+  );
+  const cloudLoadedRef = useRef(false);
 
   const currentMonth = getCurrentLocalMonth();
 
@@ -139,70 +147,101 @@ export function useMinoStore(userId: string) {
   // Keep cloud operations in order.
   const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
 
-  // Load cloud transactions once for this authenticated account.
+  // Load cloud transactions and retry the initial fetch when connectivity returns.
   useEffect(() => {
     let cancelled = false;
+    let loadingCloud = false;
 
-    setCloudReady(false);
+    const loadCloudTransactions = async () => {
+      if (loadingCloud || cloudLoadedRef.current) return;
+      loadingCloud = true;
+      setCloudReady(false);
 
-    async function loadCloudTransactions() {
       try {
         const cloudTransactions = await fetchTransactions(userId);
-
         if (cancelled) return;
 
-        // Start with local transactions.
-        // Cloud records replace local records with matching IDs.
-        const merged = new Map<string, Transaction>();
-
-        for (const transaction of transactionsRef.current) {
-          merged.set(transaction.id, transaction);
-        }
-
-        for (const transaction of cloudTransactions) {
-          merged.set(transaction.id, transaction);
-        }
-
-        const mergedTransactions = Array.from(merged.values());
-
-        // Mark the merged data as the initial baseline.
-        // This prevents existing local-only transactions from
-        // being uploaded automatically.
-        syncSnapshotRef.current = new Map(
-          mergedTransactions.map((transaction) => [
+        const cloudMap = new Map(
+          cloudTransactions.map((transaction) => [
             transaction.id,
             JSON.stringify(transaction),
           ])
         );
+        const localMap = new Map(
+          transactionsRef.current.map((transaction) => [transaction.id, transaction])
+        );
+        const baseline = cloudLoadedRef.current
+          ? syncSnapshotRef.current
+          : initialLocalSnapshotRef.current;
 
-        setTransactions(mergedTransactions);
-        setCloudReady(true);
-      } catch (error) {
-        console.error(
-          'Failed to load transactions from Supabase:',
-          error
+        // Preserve local edits made while offline, but prefer the cloud copy
+        // for unchanged IDs. Keep local-only rows and local deletions as well.
+        const locallyChanged = new Set(
+          Array.from(localMap.values())
+            .filter((transaction) =>
+              baseline.get(transaction.id) !== JSON.stringify(transaction)
+            )
+            .map((transaction) => transaction.id)
+        );
+        const locallyDeleted = new Set(
+          Array.from(baseline.keys()).filter((id) => !localMap.has(id))
         );
 
-        // Do not overwrite local data when cloud loading fails.
-        // Cloud syncing remains disabled until the next reload.
-      }
-    }
+        const merged = new Map<string, Transaction>(
+          cloudTransactions.map((transaction) => [transaction.id, transaction])
+        );
 
-    loadCloudTransactions();
+        for (const [id, transaction] of localMap) {
+          if (!merged.has(id) || locallyChanged.has(id)) {
+            merged.set(id, transaction);
+          }
+        }
+
+        for (const id of locallyDeleted) {
+          merged.delete(id);
+        }
+
+        // This is the last confirmed server snapshot. The sync effect below
+        // will upload local-only/edited rows and apply local deletions.
+        syncSnapshotRef.current = cloudMap;
+        cloudLoadedRef.current = true;
+        setTransactions(Array.from(merged.values()));
+        setCloudReady(true);
+      } catch (error) {
+        if (!cancelled) {
+          console.error('Failed to load transactions from Supabase:', error);
+          // Keep edits local until cloud access is restored. The online event
+          // retries this initial load before any queued changes are synced.
+          setCloudReady(false);
+        }
+      } finally {
+        loadingCloud = false;
+      }
+    };
+
+    void loadCloudTransactions();
+    window.addEventListener('online', loadCloudTransactions);
 
     return () => {
       cancelled = true;
+      window.removeEventListener('online', loadCloudTransactions);
     };
   }, [userId]);
 
-  // Detect transaction additions, edits, and deletions.
-  // This also handles changes made by CSV import, backup restore,
-  // category deletion, subcategory deletion, and clear-all.
+  // Re-run the delta check when the browser comes back online.
+  useEffect(() => {
+    const retryPendingChanges = () => setSyncRevision((revision) => revision + 1);
+    window.addEventListener('online', retryPendingChanges);
+    return () => window.removeEventListener('online', retryPendingChanges);
+  }, []);
+
+  // Detect transaction additions, edits, and deletions. Only advance the
+  // snapshot after every queued cloud operation succeeds, so failures remain
+  // detectable and can be retried when connectivity returns.
   useEffect(() => {
     if (!cloudReady) return;
 
     const previous = syncSnapshotRef.current;
-
     const next = new Map(
       transactions.map((transaction) => [
         transaction.id,
@@ -211,24 +250,11 @@ export function useMinoStore(userId: string) {
     );
 
     const changedTransactions = transactions.filter(
-      (transaction) =>
-        previous.get(transaction.id) !==
-        JSON.stringify(transaction)
+      (transaction) => previous.get(transaction.id) !== JSON.stringify(transaction)
     );
+    const deletedIds = Array.from(previous.keys()).filter((id) => !next.has(id));
 
-    const deletedIds = Array.from(previous.keys()).filter(
-      (id) => !next.has(id)
-    );
-
-    // Update the snapshot before starting asynchronous operations.
-    syncSnapshotRef.current = next;
-
-    if (
-      changedTransactions.length === 0 &&
-      deletedIds.length === 0
-    ) {
-      return;
-    }
+    if (changedTransactions.length === 0 && deletedIds.length === 0) return;
 
     syncQueueRef.current = syncQueueRef.current
       .then(async () => {
@@ -236,40 +262,14 @@ export function useMinoStore(userId: string) {
           ...changedTransactions.map((transaction) =>
             addTransactionToCloud(transaction, userId)
           ),
-          ...deletedIds.map((id) =>
-            deleteTransactionFromCloud(id, userId)
-          ),
+          ...deletedIds.map((id) => deleteTransactionFromCloud(id, userId)),
         ]);
+        syncSnapshotRef.current = next;
       })
       .catch((error) => {
-        console.error(
-          'Failed to synchronize transactions with Supabase:',
-          error
-        );
+        console.error('Failed to synchronize transactions with Supabase:', error);
       });
-  }, [transactions, cloudReady, userId]);
-
-  // Sync dark mode class and theme-color meta tag.
-  useEffect(() => {
-    const root = document.documentElement;
-
-    if (settings.darkMode) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-
-    const themeMeta = document.querySelector(
-      'meta[name="theme-color"]'
-    );
-
-    if (themeMeta) {
-      themeMeta.setAttribute(
-        'content',
-        settings.darkMode ? '#15141A' : '#FFFAF8'
-      );
-    }
-  }, [settings.darkMode]);
+  }, [transactions, cloudReady, userId, syncRevision]);
 
   // Save local transactions.
   useEffect(() => {
@@ -719,10 +719,7 @@ export function useMinoStore(userId: string) {
     setSubcategories(DEFAULT_SUBCATEGORIES);
     setBudgetHistory([]);
 
-    setSettings((previous) => ({
-      ...DEFAULT_SETTINGS,
-      darkMode: previous.darkMode,
-    }));
+    setSettings(DEFAULT_SETTINGS);
   }, []);
 
   // Sort transactions.

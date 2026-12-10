@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   Check,
@@ -6,16 +6,11 @@ import {
   Home,
   Landmark,
   PieChart,
-  Plus,
   Settings as SettingsIcon,
 } from 'lucide-react';
 
-import {
-  AnimatePresence,
-  LayoutGroup,
-  motion,
-  MotionConfig,
-} from 'motion/react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import { LiquidGlassTabBar, type LiquidGlassTabItem } from '@/components/ui/liquid-glass-tab-bar';
 
 import { AuthScreen } from './components/auth/AuthScreen';
 import { HistoryScreen } from './components/HistoryScreen';
@@ -38,6 +33,24 @@ import type { TabId, Transaction } from './types/mino';
 
 import { setStorageUser } from './utils/storage';
 import { getCurrencyMeta } from './utils/format';
+
+
+function MinoLoadingScreen() {
+  return (
+    <div className="mino-canvas flex min-h-dvh items-center justify-center px-6 py-10">
+      <div className="glass-surface flex w-full max-w-[320px] flex-col items-center rounded-3xl px-7 py-9 text-center">
+        <img src="/mino-logo.png" alt="" className="mb-4 h-14 w-14 object-contain" />
+        <span
+          aria-hidden="true"
+          className="mb-4 h-5 w-5 animate-spin rounded-full border-2 border-[#D8C9ED] border-t-[#8068AD] motion-reduce:animate-none"
+        />
+        <p className="text-sm font-semibold text-slate-900">Getting Mino ready</p>
+        <p className="mt-1 text-xs text-slate-600">Loading your personal workspace…</p>
+        <p className="sr-only" role="status" aria-live="polite">Loading Mino.</p>
+      </div>
+    </div>
+  );
+}
 
 /* ---------------------------------------------
    Main authenticated application
@@ -92,6 +105,8 @@ function MinoApp({
     debts,
     payments,
     loading: debtsLoading,
+    loadError: debtsLoadError,
+    refreshDebts,
     addDebt,
     updateDebt,
     deleteDebt,
@@ -229,37 +244,13 @@ function MinoApp({
      Navigation items
   --------------------------------------------- */
 
-  const navItems: {
-    id: TabId;
-    label: string;
-    icon: typeof Home;
-  }[] = [
-    {
-      id: 'home',
-      label: 'Home',
-      icon: Home,
-    },
-    {
-      id: 'history',
-      label: 'History',
-      icon: History,
-    },
-    {
-      id: 'insights',
-      label: 'Insights',
-      icon: PieChart,
-    },
-    {
-      id: 'debts',
-      label: 'Debts',
-      icon: Landmark,
-    },
-    {
-      id: 'settings',
-      label: 'Settings',
-      icon: SettingsIcon,
-    },
-  ];
+  const navItems = useMemo<LiquidGlassTabItem[]>(() => [
+    { id: 'home', label: 'Home', icon: <Home strokeWidth={1.85} /> },
+    { id: 'history', label: 'History', icon: <History strokeWidth={1.85} /> },
+    { id: 'insights', label: 'Insights', icon: <PieChart strokeWidth={1.85} /> },
+    { id: 'debts', label: 'Debts', icon: <Landmark strokeWidth={1.85} /> },
+    { id: 'settings', label: 'Settings', icon: <SettingsIcon strokeWidth={1.85} /> },
+  ], []);
 
   /* ---------------------------------------------
      Render application
@@ -267,7 +258,7 @@ function MinoApp({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative flex min-h-dvh flex-col overflow-x-hidden text-[#29252B] dark:text-[#F5F2F8]">
+      <div className="relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-transparent text-slate-900">
 
         {/* Background */}
         <div
@@ -301,9 +292,9 @@ function MinoApp({
               }}
               role="status"
               aria-live="polite"
-              className="pointer-events-auto fixed left-1/2 top-[calc(env(safe-area-inset-top,0px)+12px)] z-50 flex -translate-x-1/2 items-center gap-3 rounded-full glass-surface px-4 py-2 text-xs font-medium text-[#29252B] dark:text-[#F5F2F8]"
+              className="pointer-events-auto fixed left-1/2 top-[calc(env(safe-area-inset-top,0px)+12px)] z-50 flex -translate-x-1/2 items-center gap-3 rounded-full glass-surface px-4 py-2 text-xs font-medium text-slate-900 "
             >
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#EEE9FA] text-[#5E4B8A] dark:bg-[#C9B9E8]/25 dark:text-[#D5C7F2]">
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#EEE9FA] text-[#5E4B8A]  ">
                 <Check
                   className="h-2.5 w-2.5"
                   strokeWidth={2.5}
@@ -326,7 +317,7 @@ function MinoApp({
                     }
                     action();
                   }}
-                  className="min-h-[32px] min-w-[44px] rounded-full px-2 font-semibold text-[#5E4B8A] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#C9B9E8] dark:text-[#D5C7F2]"
+                  className="min-h-11 min-w-[44px] rounded-full px-2 font-semibold text-indigo-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#C9B9E8] "
                 >
                   Undo
                 </button>
@@ -335,129 +326,122 @@ function MinoApp({
           )}
         </AnimatePresence>
 
+        {/* Keyboard users can bypass persistent navigation and go straight to the active screen. */}
+        <a
+          href="#mino-main"
+          className="sr-only fixed left-4 top-4 z-[70] rounded-full bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-lg focus:not-sr-only focus:outline-2 focus:outline-offset-2 focus:outline-white"
+        >
+          Skip to content
+        </a>
+
         {/* Main content */}
         <main
-          className={`mx-auto min-h-0 w-full max-w-[430px] flex-1 px-4 pt-[calc(env(safe-area-inset-top,0px)+12px)] ${
-            activeTab === 'settings'
-              ? 'pb-0'
-              : 'pb-[calc(7rem+env(safe-area-inset-bottom,0px))]'
-          }`}
+          id="mino-main"
+          className="mx-auto min-h-0 w-full max-w-[430px] flex-1 px-5 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))]"
         >
           <OfflineIndicator />
 
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={activeTab}
-              initial={{
-                opacity: 0,
-                y: 6,
-              }}
-              animate={{
-                opacity: 1,
-                y: 0,
-              }}
-              exit={{
-                opacity: 0,
-                y: -4,
-              }}
-              transition={{
-                duration: 0.2,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-            >
+          <div
+            id="mino-active-panel"
+            role="tabpanel"
+            aria-labelledby={`mino-tab-${activeTab}`}
+            tabIndex={-1}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {/* Home */}
+                {activeTab === 'home' && (
+                  <HomeScreen
+                    transactions={transactions}
+                    categories={categories}
+                    subcategories={subcategories}
+                    settings={settings}
+                    summary={summary}
+                    debts={debts}
+                    username={username}
+                    onEditTransaction={openEditModal}
+                    onAddTransaction={openAddModal}
+                    onNavigate={setActiveTab}
+                  />
+                )}
 
-              {/* Home */}
-              {activeTab === 'home' && (
-                <HomeScreen
-                  transactions={transactions}
-                  categories={categories}
-                  subcategories={subcategories}
-                  settings={settings}
-                  summary={summary}
-                  debts={debts}
-                  username={username}
-                  onEditTransaction={openEditModal}
-                  onNavigate={setActiveTab}
-                />
-              )}
+                {/* History */}
+                {activeTab === 'history' && (
+                  <HistoryScreen
+                    transactions={transactions}
+                    categories={categories}
+                    subcategories={subcategories}
+                    currency={settings.currency}
+                    onEditTransaction={openEditModal}
+                    onAddTransaction={openAddModal}
+                  />
+                )}
 
-              {/* History */}
-              {activeTab === 'history' && (
-                <HistoryScreen
-                  transactions={transactions}
-                  categories={categories}
-                  subcategories={subcategories}
-                  currency={settings.currency}
-                  onEditTransaction={openEditModal}
-                  onDeleteTransaction={handleDeleteTransaction}
-                />
-              )}
+                {/* Insights */}
+                {activeTab === 'insights' && (
+                  <InsightsScreen
+                    transactions={transactions}
+                    categories={categories}
+                    subcategories={subcategories}
+                    currency={settings.currency}
+                    onEditTransaction={openEditModal}
+                    onAddTransaction={openAddModal}
+                    debts={debts}
+                    debtsLoading={debtsLoading}
+                    onNavigate={() => setActiveTab('debts')}
+                  />
+                )}
 
-              {/* Insights */}
-              {activeTab === 'insights' && (
-                <InsightsScreen
-                  transactions={transactions}
-                  categories={categories}
-                  subcategories={subcategories}
-                  currency={settings.currency}
-                  onEditTransaction={openEditModal}
-                  onAddTransaction={openAddModal}
+                {/* Debts */}
+                {activeTab === 'debts' && (
+                  <DebtsScreen
+                    debts={debts}
+                    payments={payments}
+                    currencySymbol={getCurrencyMeta(settings.currency).symbol}
+                    loading={debtsLoading}
+                    loadError={debtsLoadError}
+                    onRetry={refreshDebts}
+                    onBack={() => setActiveTab('home')}
+                    onAddDebt={addDebt}
+                    onUpdateDebt={updateDebt}
+                    onDeleteDebt={deleteDebt}
+                    onAddPayment={addPayment}
+                  />
+                )}
 
-                  debts={debts}
-                  debtsLoading={debtsLoading}
-                  onNavigate={() => setActiveTab('debts')}
-                />
-              )}
-
-              {/* Debts */}
-              {activeTab === 'debts' && (
-                <DebtsScreen
-                  debts={debts}
-                  payments={payments}
-                  currencySymbol={getCurrencyMeta(settings.currency).symbol}
-                  loading={debtsLoading}
-                  onBack={() => setActiveTab('home')}
-                  onAddDebt={addDebt}
-                  onUpdateDebt={updateDebt}
-                  onDeleteDebt={deleteDebt}
-                  onAddPayment={addPayment}
-                />
-              )}
-
-              {/* Settings */}
-              {activeTab === 'settings' && (
-                <SettingsScreen
-                  transactions={transactions}
-                  budgetHistory={budgetHistory}
-                  categories={categories}
-                  subcategories={subcategories}
-                  settings={settings}
-
-                  // Authenticated profile.
-                  userId={userId}
-                  userEmail={userEmail}
-                  username={username}
-                  avatarUrl={avatarUrl}
-                  createdAt={createdAt}
-
-                  // Settings.
-                  onUpdateSettings={updateSettings}
-
-                  // Categories.
-                  onAddCategory={addCategory}
-                  onDeleteCategory={deleteCategory}
-                  onAddSubcategory={addSubcategory}
-                  onRenameSubcategory={renameSubcategory}
-                  onDeleteSubcategory={deleteSubcategory}
-
-                  // Data management.
-                  onImportCsv={importCsvTransactions}
-                  onRestoreBackup={restoreBackup}
-                  onClearAllData={clearAllData}
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
+                {/* Settings */}
+                {activeTab === 'settings' && (
+                  <SettingsScreen
+                    transactions={transactions}
+                    budgetHistory={budgetHistory}
+                    categories={categories}
+                    subcategories={subcategories}
+                    settings={settings}
+                    userId={userId}
+                    userEmail={userEmail}
+                    username={username}
+                    avatarUrl={avatarUrl}
+                    createdAt={createdAt}
+                    onUpdateSettings={updateSettings}
+                    onAddCategory={addCategory}
+                    onDeleteCategory={deleteCategory}
+                    onAddSubcategory={addSubcategory}
+                    onRenameSubcategory={renameSubcategory}
+                    onDeleteSubcategory={deleteSubcategory}
+                    onImportCsv={importCsvTransactions}
+                    onRestoreBackup={restoreBackup}
+                    onClearAllData={clearAllData}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </main>
 
         {/* ---------------------------------------------
@@ -466,83 +450,14 @@ function MinoApp({
 
         <nav
           aria-label="Main navigation"
-          className="fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] z-40 mx-auto w-auto max-w-[430px] rounded-[28px] liquid-glass-nav px-1.5 py-1.5"
+          className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-40 mx-auto w-[calc(100%-1.5rem)] max-w-[430px] px-1"
         >
-          <LayoutGroup id="mino-nav">
-            <div className="grid w-full grid-cols-6 items-center gap-0.5">
-              {navItems.map((item, index) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-
-                return (
-                  <Fragment key={item.id}>
-                    {index === 3 && (
-                      <motion.button
-                        key="add-transaction"
-                        type="button"
-                        aria-label="Add transaction"
-                        onClick={openAddModal}
-                        whileTap={{ scale: 0.92, y: -1 }}
-                        transition={{
-                          type: 'spring',
-                          stiffness: 460,
-                          damping: 26,
-                          mass: 0.72,
-                        }}
-                        className="relative z-20 mx-auto flex h-[52px] w-[52px] -translate-y-2 items-center justify-center rounded-[19px] border border-white/90 bg-linear-to-br from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-[#4B3B78] shadow-[0_8px_18px_-8px_rgba(68,52,92,0.3),inset_0_1px_1px_rgba(255,255,255,0.98)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] dark:border-white/25 dark:from-[#EABFD0]/40 dark:via-[#C9B9E8]/38 dark:to-[#BBD3F0]/38 dark:text-[#F5F2F8] dark:shadow-[0_8px_18px_-8px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)]"
-                      >
-                        <Plus className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
-                      </motion.button>
-                    )}
-
-                    <motion.button
-                      key={item.id}
-                      type="button"
-                      whileTap={{ scale: 0.94 }}
-                      transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                      onClick={() => setActiveTab(item.id)}
-                      aria-current={active ? 'page' : undefined}
-                      aria-label={item.label}
-                      className="relative flex min-h-[52px] min-w-0 select-none flex-col items-center justify-center gap-1 rounded-[20px] px-0.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="mino-liquid-glass-pill"
-                          transition={{
-                            type: 'spring',
-                            stiffness: 420,
-                            damping: 36,
-                            mass: 0.85,
-                          }}
-                          className="absolute inset-0 rounded-[20px] border border-white/70 bg-linear-to-br from-[#EEE9FA]/95 via-[#FCE8F0]/82 to-[#E5F0FC]/88 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.9),0_1px_3px_rgba(68,52,92,0.06)] dark:border-white/10 dark:from-[#C9B9E8]/25 dark:via-[#EABFD0]/16 dark:to-[#BBD3F0]/22 dark:shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.16)]"
-                          aria-hidden="true"
-                        />
-                      )}
-
-                      <Icon
-                        className={`relative z-10 h-[18px] w-[18px] transition-colors duration-200 ${
-                          active
-                            ? 'text-[#4B3B78] dark:text-[#D5C7F2]'
-                            : 'text-[#89838D] dark:text-[#A6A1AD]'
-                        }`}
-                        strokeWidth={active ? 2 : 1.75}
-                        aria-hidden="true"
-                      />
-                      <span
-                        className={`relative z-10 max-w-full truncate text-[9px] leading-none tracking-tight transition-colors duration-200 ${
-                          active
-                            ? 'font-semibold text-[#4B3B78] dark:text-[#D5C7F2]'
-                            : 'font-medium text-[#6D6771] dark:text-[#A6A1AD]'
-                        }`}
-                      >
-                        {item.label}
-                      </span>
-                    </motion.button>
-                  </Fragment>
-                );
-              })}
-            </div>
-          </LayoutGroup>
+          <LiquidGlassTabBar
+            items={navItems}
+            value={activeTab}
+            onChange={(id) => setActiveTab(id as TabId)}
+            className="drop-shadow-[0_10px_28px_rgba(105,82,145,0.14)]"
+          />
         </nav>
 
         {/* ---------------------------------------------
@@ -599,11 +514,7 @@ function AuthenticatedGate({
   }, [userId]);
 
   if (!ready) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        Loading Mino...
-      </div>
-    );
+    return <MinoLoadingScreen />;
   }
 
   return (
@@ -625,11 +536,7 @@ export default function App() {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        Loading Mino...
-      </div>
-    );
+    return <MinoLoadingScreen />;
   }
 
   // The authentication screen handles sign-in/sign-up.

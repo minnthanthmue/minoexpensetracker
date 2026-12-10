@@ -69,7 +69,6 @@ export interface CurrencyOption {
 export interface MinoSettings {
   currency: CurrencyCode;
   monthlyBudget: number | null;
-  darkMode: boolean;
 }
 
 export interface MinoBackup {

@@ -7,6 +7,7 @@ interface UseDebtStoreReturn {
   payments: DebtPayment[];
   loading: boolean;
   error: string | null;
+  loadError: string | null;
   addDebt: (debt: Omit<Debt, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => Promise<boolean>;
   updateDebt: (id: string, updates: Partial<Debt>) => Promise<boolean>;
   deleteDebt: (id: string) => Promise<boolean>;
@@ -19,6 +20,7 @@ export function useDebtStore(userId: string | null): UseDebtStoreReturn {
   const [payments, setPayments] = useState<DebtPayment[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const refreshDebts = useCallback(async () => {
     if (!userId) {
@@ -29,6 +31,7 @@ export function useDebtStore(userId: string | null): UseDebtStoreReturn {
 
     setLoading(true);
     setError(null);
+    setLoadError(null);
 
     try {
       const [debtResult, paymentResult] = await Promise.all([
@@ -51,7 +54,9 @@ export function useDebtStore(userId: string | null): UseDebtStoreReturn {
       setDebts(debtResult.data ?? []);
       setPayments(paymentResult.data ?? []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load debts.');
+      const message = err instanceof Error ? err.message : 'Unable to load debts.';
+      setError(message);
+      setLoadError(message);
     } finally {
       setLoading(false);
     }
@@ -153,6 +158,7 @@ export function useDebtStore(userId: string | null): UseDebtStoreReturn {
     payments,
     loading,
     error,
+    loadError,
     addDebt,
     updateDebt,
     deleteDebt,

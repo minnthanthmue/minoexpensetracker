@@ -139,12 +139,12 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
   size = 'md',
 }) => {
   const toneClass = selected
-    ? 'bg-white/85 dark:bg-white/15 border-white/90 dark:border-white/25 text-[#4B3B78] dark:text-[#E2D7FA]'
+    ? 'bg-white/85  border-white/90  text-[#4B3B78] '
     : type === 'income'
-      ? 'bg-[#E5F0FC]/90 dark:bg-[#BBD3F0]/18 border-[#BBD3F0]/75 dark:border-[#BBD3F0]/28 text-[#386396] dark:text-[#A9CEF7]'
+      ? 'bg-[#E5F0FC]/90  border-[#BBD3F0]/75  text-[#386396] '
       : isCustom
-        ? 'bg-[#EEE9FA]/95 dark:bg-[#C9B9E8]/18 border-[#C9B9E8]/70 dark:border-[#C9B9E8]/28 text-[#5E4B8A] dark:text-[#D5C7F2]'
-        : 'bg-[#FCE8F0]/90 dark:bg-[#EABFD0]/18 border-[#EABFD0]/75 dark:border-[#EABFD0]/28 text-[#8E4865] dark:text-[#F1B8CE]';
+        ? 'bg-[#EEE9FA]/95  border-[#C9B9E8]/70  text-[#5E4B8A] '
+        : 'bg-[#FCE8F0]/90  border-[#EABFD0]/75  text-[#8E4865] ';
 
   const boxClass =
     size === 'sm'
@@ -155,7 +155,7 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
 
   return (
     <span
-      className={`${boxClass} border flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:shadow-none transition-colors duration-150 ${toneClass}`}
+      className={`${boxClass} border flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]  transition-colors duration-150 ${toneClass}`}
     >
       <CategoryIcon name={icon} className={iconClass} />
     </span>

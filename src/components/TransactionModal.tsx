@@ -81,6 +81,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [newSubcatName, setNewSubcatName] = useState('');
 
   const amountRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const currencyMeta = getCurrencyMeta(currency);
 
   const filteredCategories = useMemo(
@@ -148,7 +150,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setDescription('');
       setNotes('');
       setDate(getTodayLocalDate());
-      setTimeout(() => amountRef.current?.focus(), 80);
     }
   }, [isOpen, editingTransaction, prefillTransaction]);
 
@@ -177,11 +178,54 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const focusTimer = window.setTimeout(() => {
+      (amountRef.current ?? dialogRef.current)?.focus();
+    }, 60);
+
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((element) => element.offsetParent !== null);
+
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+
+    window.addEventListener('keydown', handleDialogKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleDialogKeyDown);
+      window.setTimeout(() => previousFocusRef.current?.focus(), 0);
+    };
   }, [isOpen, onClose]);
 
   useEffect(() => {
@@ -322,16 +366,18 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           }}
         >
           <motion.div
+            ref={dialogRef}
+            tabIndex={-1}
             key="tx-modal-sheet"
             initial={{ opacity: 0, y: 14, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.985 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="transaction-modal-card w-full max-w-[430px] min-w-0 min-h-0 flex flex-col rounded-t-4xl glass-transaction-modal text-[#29252B] dark:text-[#F5F2F8] overflow-x-hidden overflow-y-hidden"
+            className="transaction-modal-card w-full max-w-[430px] min-w-0 min-h-0 flex flex-col rounded-t-4xl glass-transaction-modal text-slate-900  overflow-x-hidden overflow-y-hidden"
           >
             {/* Mobile grab handle */}
             <div className="pt-3 pb-1 flex justify-center shrink-0">
-              <div className="w-9 h-1 rounded-full bg-[#29252B]/15 dark:bg-white/20" />
+              <div className="w-9 h-1 rounded-full bg-[#29252B]/15 " />
             </div>
 
             {/* Header */}
@@ -343,7 +389,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="btn-tactile min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-full text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8] hover:bg-[#EEE9FA]/60 dark:hover:bg-white/[0.07] focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+                className="btn-tactile min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-full text-slate-600  hover:text-slate-900  hover:bg-[#EEE9FA]/60  focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
               >
                 <X className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -359,18 +405,18 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 <div className="glass-subtle rounded-2xl px-4 py-3.5">
                   <label
                     htmlFor="tx-amount"
-                    className="block text-[12px] font-medium text-[#6D6771] dark:text-[#A29CA8]"
+                    className="block text-[12px] font-medium text-slate-600 "
                   >
                     Amount
                   </label>
                   <div
                     className={`mt-1 flex items-baseline gap-2 border-b pb-1.5 transition-colors duration-200 ${
                       type === 'expense'
-                        ? 'border-[#29252B]/[0.1] dark:border-white/[0.12] focus-within:border-[#EABFD0] dark:focus-within:border-[#EABFD0]'
-                        : 'border-[#29252B]/[0.1] dark:border-white/[0.12] focus-within:border-[#BBD3F0] dark:focus-within:border-[#BBD3F0]'
+                        ? 'border-[#29252B]/[0.1]  focus-within:border-[#EABFD0] '
+                        : 'border-[#29252B]/[0.1]  focus-within:border-[#BBD3F0] '
                     }`}
                   >
-                    <span className="text-[28px] font-medium text-[#89838D] dark:text-[#A29CA8] select-none">
+                    <span className="text-[28px] font-medium text-slate-500  select-none">
                       {currencyMeta.symbol}
                     </span>
                     <input
@@ -382,7 +428,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       value={amountInput ? amountInput.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''}
                       onFocus={(e) => e.currentTarget.select()}
                       onChange={(e) => handleAmountChange(e.target.value)}
-                      className="w-full min-w-0 bg-transparent text-[38px] font-semibold tracking-[-0.03em] leading-[1.1] tabular-nums text-[#29252B] dark:text-[#F5F2F8] placeholder:text-[#29252B]/20 dark:placeholder:text-white/20 focus:outline-none"
+                      aria-invalid={Boolean(error && error.toLowerCase().includes('amount'))}
+                      aria-describedby={error && error.toLowerCase().includes('amount') ? 'transaction-form-error' : undefined}
+                      className="w-full min-w-0 bg-transparent text-[38px] font-semibold tracking-[-0.03em] leading-[1.1] tabular-nums text-slate-900  placeholder:text-slate-900/20  focus:outline-none"
                     />
                   </div>
                   <AnimatePresence>
@@ -392,15 +440,16 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -4 }}
                         transition={{ duration: 0.16 }}
+                        id="transaction-form-error"
                         role="alert"
-                        className="mt-2 text-xs text-[#9B3B5E] dark:text-[#F1A3BE]"
+                        className="mt-2 text-xs text-[#9B3B5E] "
                       >
                         {error}
                       </motion.p>
                     )}
                   </AnimatePresence>
                   {(!categoryId || !(Number.parseFloat(amountInput.replace(/,/g, '')) > 0)) && (
-                    <p className="mt-2 text-[11px] text-[#6D6771] dark:text-[#B8B2BF]">
+                    <p className="mt-2 text-[11px] text-slate-600 ">
                       Enter an amount and choose a category to save.
                     </p>
                   )}
@@ -411,28 +460,28 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   <div
                     role="group"
                     aria-label="Transaction type"
-                    className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white/75 dark:bg-white/[0.05] border border-white/85 dark:border-white/[0.08]"
+                    className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white/75  border border-white/85 "
                   >
                     {(['expense', 'income'] as const).map((option) => {
                       const active = type === option;
                       const pillStyle =
                         option === 'expense'
-                          ? 'bg-[#FCE8F0] dark:bg-[#EABFD0]/25 border-[#EABFD0]/75 dark:border-[#EABFD0]/35'
-                          : 'bg-[#E5F0FC] dark:bg-[#BBD3F0]/25 border-[#BBD3F0]/75 dark:border-[#BBD3F0]/35';
+                          ? 'bg-[#FCE8F0]  border-[#EABFD0]/75 '
+                          : 'bg-[#E5F0FC]  border-[#BBD3F0]/75 ';
                       const textStyle =
                         option === 'expense'
-                          ? 'text-[#7A3B56] dark:text-[#F5C2D5]'
-                          : 'text-[#2F5787] dark:text-[#BCD9FA]';
+                          ? 'text-[#7A3B56] '
+                          : 'text-[#2F5787] ';
 
                       return (
                         <button
                           key={option}
                           type="button"
                           onClick={() => setType(option)}
-                          className={`relative btn-tactile min-h-[42px] rounded-lg text-sm font-medium capitalize focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
+                          className={`relative btn-tactile min-h-11 rounded-lg text-sm font-medium capitalize focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
                             active
                               ? textStyle
-                              : 'text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8]'
+                              : 'text-slate-600  hover:text-slate-900 '
                           }`}
                         >
                           {active && (
@@ -453,7 +502,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 {/* 3. Category Selector */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[12px] font-medium text-[#6D6771] dark:text-[#A29CA8]">
+                    <span className="text-[12px] font-medium text-slate-600 ">
                       Category
                     </span>
                     <button
@@ -463,7 +512,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         setIconManuallyPicked(false);
                         setNewCatIcon(suggestCategoryIcon('', type));
                       }}
-                      className="btn-tactile inline-flex items-center gap-1 text-xs font-medium text-[#5E4B8A] dark:text-[#CBBBF0] hover:opacity-80 min-h-[32px] px-1 rounded focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+                      className="btn-tactile inline-flex items-center gap-1 text-xs font-medium text-[#5E4B8A]  hover:opacity-80 min-h-11 px-1 rounded focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
                     >
                       <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                       {showNewCat ? 'Cancel' : 'New category'}
@@ -477,7 +526,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
                         transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                        className="mb-3 p-3 rounded-xl bg-[#EEE9FA]/60 dark:bg-white/[0.05] border border-[#C9B9E8]/45 dark:border-white/[0.08] space-y-2.5"
+                        className="mb-3 p-3 rounded-xl bg-[#EEE9FA]/60  border border-[#C9B9E8]/45  space-y-2.5"
                       >
                         <div className="flex gap-2">
                           <input
@@ -492,13 +541,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                             }}
                             placeholder="Category name"
                             maxLength={24}
-                            className="flex-1 min-w-0 min-h-[40px] px-3 rounded-lg bg-white dark:bg-[#1E1D26] border border-[#29252B]/[0.1] dark:border-white/[0.12] text-sm focus:outline-none focus:border-[#C9B9E8]"
+                            className="flex-1 min-w-0 min-h-11 px-3 rounded-lg bg-white  border border-[#29252B]/[0.1]  text-sm focus:outline-none focus:border-[#C9B9E8]"
                           />
                           <button
                             type="button"
                             onClick={handleCreateCategory}
                             disabled={!newCatName.trim()}
-                            className="btn-tactile min-h-[40px] px-3.5 rounded-lg bg-[#EEE9FA] dark:bg-[#C9B9E8]/25 border border-[#C9B9E8]/70 disabled:opacity-40 text-[#3F3163] dark:text-[#F5F2F8] text-xs font-medium inline-flex items-center gap-1"
+                            className="btn-tactile min-h-11 px-3.5 rounded-lg bg-[#EEE9FA]  border border-[#C9B9E8]/70 disabled:opacity-40 text-[#3F3163]  text-xs font-medium inline-flex items-center gap-1"
                           >
                             <Check className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                             Add
@@ -516,8 +565,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                               aria-label={`Select ${opt.label} icon`}
                               className={`btn-tactile w-8 h-8 rounded-lg flex items-center justify-center ${
                                 newCatIcon === opt.name
-                                  ? 'bg-[#C9B9E8]/45 dark:bg-[#C9B9E8]/30 text-[#29252B] dark:text-[#F5F2F8] border border-[#C9B9E8]'
-                                  : 'bg-white dark:bg-[#24232E] text-[#6D6771] dark:text-[#A29CA8]'
+                                  ? 'bg-[#C9B9E8]/45  text-slate-900  border border-[#C9B9E8]'
+                                  : 'bg-white  text-slate-600 '
                               }`}
                             >
                               <CategoryIcon name={opt.name} className="w-4 h-4" />
@@ -545,8 +594,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                           aria-pressed={selected}
                           className={`btn-tactile min-h-[44px] px-2.5 py-2 rounded-xl flex items-center gap-2 text-left text-[13.5px] border focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
                             selected
-                              ? 'bg-[#EEE9FA]/95 dark:bg-[#C9B9E8]/24 border-[#C9B9E8] dark:border-[#C9B9E8]/55 text-[#3F3163] dark:text-[#F5F2F8] font-medium shadow-[0_2px_10px_-4px_rgba(94,75,138,0.18)]'
-                              : 'bg-white/75 dark:bg-white/[0.04] border-white/85 dark:border-white/[0.1] text-[#29252B] dark:text-[#F5F2F8] hover:bg-[#EEE9FA]/45 dark:hover:bg-white/[0.07]'
+                              ? 'bg-[#EEE9FA]/95  border-[#C9B9E8]  text-[#3F3163]  font-medium shadow-[0_2px_10px_-4px_rgba(94,75,138,0.18)]'
+                              : 'bg-white/75  border-white/85  text-slate-900  hover:bg-[#EEE9FA]/45 '
                           }`}
                         >
                           <CategoryBadge
@@ -567,13 +616,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 {categoryId && (
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-[12px] font-medium text-[#6D6771] dark:text-[#A29CA8]">
+                      <span className="text-[12px] font-medium text-slate-600 ">
                         Subcategory (optional)
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowNewSubcat((prev) => !prev)}
-                        className="btn-tactile inline-flex items-center gap-1 text-xs font-medium text-[#5E4B8A] dark:text-[#CBBBF0] hover:opacity-80 min-h-[32px] px-1 rounded focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+                        className="btn-tactile inline-flex items-center gap-1 text-xs font-medium text-[#5E4B8A]  hover:opacity-80 min-h-11 px-1 rounded focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
                       >
                         <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                         {showNewSubcat ? 'Cancel' : 'New subcategory'}
@@ -602,13 +651,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                             placeholder="Subcategory name"
                             maxLength={28}
                             aria-label="New subcategory name"
-                            className="flex-1 min-w-0 min-h-[40px] px-3 rounded-xl bg-white dark:bg-[#1E1D26] border border-[#29252B]/[0.1] dark:border-white/[0.12] text-sm focus:outline-none focus:border-[#C9B9E8]"
+                            className="flex-1 min-w-0 min-h-11 px-3 rounded-xl bg-white  border border-[#29252B]/[0.1]  text-sm focus:outline-none focus:border-[#C9B9E8]"
                           />
                           <button
                             type="button"
                             onClick={handleCreateSubcategory}
                             disabled={!newSubcatName.trim()}
-                            className="btn-tactile min-h-[40px] px-3.5 rounded-xl bg-[#EEE9FA] dark:bg-[#C9B9E8]/25 border border-[#C9B9E8]/70 disabled:opacity-40 text-[#3F3163] dark:text-[#F5F2F8] text-xs font-medium inline-flex items-center gap-1"
+                            className="btn-tactile min-h-11 px-3.5 rounded-xl bg-[#EEE9FA]  border border-[#C9B9E8]/70 disabled:opacity-40 text-[#3F3163]  text-xs font-medium inline-flex items-center gap-1"
                           >
                             <Check className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                             Add
@@ -635,10 +684,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                               type="button"
                               aria-pressed={active}
                               onClick={() => setSubcategoryId(active ? '' : sub.id)}
-                              className={`btn-tactile min-h-[38px] px-3 py-1.5 rounded-xl text-[13px] border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
+                              className={`btn-tactile min-h-11 px-3 py-1.5 rounded-xl text-[13px] border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
                                 active
-                                  ? 'bg-[#EEE9FA] dark:bg-[#C9B9E8]/25 border-[#C9B9E8] dark:border-[#C9B9E8]/55 text-[#3F3163] dark:text-[#F5F2F8] font-medium'
-                                  : 'bg-white/75 dark:bg-white/[0.04] border-white/85 dark:border-white/[0.1] text-[#6D6771] dark:text-[#B5AFBC] hover:bg-[#EEE9FA]/45 dark:hover:bg-white/[0.07]'
+                                  ? 'bg-[#EEE9FA]  border-[#C9B9E8]  text-[#3F3163]  font-medium'
+                                  : 'bg-white/75  border-white/85  text-slate-600  hover:bg-[#EEE9FA]/45 '
                               }`}
                             >
                               {sub.name}
@@ -655,7 +704,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   <div>
                     <label
                       htmlFor="tx-payment-method"
-                      className="block text-[12px] font-medium text-[#6D6771] dark:text-[#A29CA8] mb-1.5"
+                      className="block text-[12px] font-medium text-slate-600  mb-1.5"
                     >
                       Payment method (optional)
                     </label>
@@ -663,16 +712,16 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       id="tx-payment-method"
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod | '')}
-                      className="box-border w-full min-w-0 max-w-full min-h-[44px] appearance-none px-3.5 rounded-xl bg-white/85 dark:bg-white/[0.05] border border-white/90 dark:border-white/[0.12] text-sm text-[#29252B] dark:text-[#F5F2F8] focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
+                      className="box-border w-full min-w-0 max-w-full min-h-[44px] appearance-none px-3.5 rounded-xl bg-white/85  border border-white/90  text-sm text-slate-900  focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
                     >
-                      <option value="" className="bg-[#FFFAF8] dark:bg-[#191820]">
+                      <option value="" className="bg-white ">
                         Not specified
                       </option>
                       {PAYMENT_METHODS.map((pm) => (
                         <option
                           key={pm.id}
                           value={pm.id}
-                          className="bg-[#FFFAF8] dark:bg-[#191820]"
+                          className="bg-white "
                         >
                           {pm.label}
                         </option>
@@ -683,7 +732,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   <div>
                     <label
                       htmlFor="tx-date"
-                      className="block text-[12px] font-medium text-[#6D6771] dark:text-[#A29CA8] mb-1.5"
+                      className="block text-[12px] font-medium text-slate-600  mb-1.5"
                     >
                       Date
                     </label>
@@ -693,7 +742,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
                       required
-                      className="box-border w-full min-w-0 max-w-full min-h-[44px] appearance-none px-3.5 rounded-xl bg-white/85 dark:bg-white/[0.05] border border-white/90 dark:border-white/[0.12] text-sm text-[#29252B] dark:text-[#F5F2F8] focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
+                      className="box-border w-full min-w-0 max-w-full min-h-[44px] appearance-none px-3.5 rounded-xl bg-white/85  border border-white/90  text-sm text-slate-900  focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
                     />
                   </div>
                 </div>
@@ -702,7 +751,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 <div>
                   <label
                     htmlFor="tx-description"
-                    className="block text-[12px] font-medium text-[#6D6771] dark:text-[#A29CA8] mb-1.5"
+                    className="block text-[12px] font-medium text-slate-600  mb-1.5"
                   >
                     Description (optional)
                   </label>
@@ -713,7 +762,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Coffee, groceries..."
                     maxLength={80}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/85 dark:bg-white/[0.05] border border-white/90 dark:border-white/[0.12] text-sm text-[#29252B] dark:text-[#F5F2F8] placeholder:text-[#89838D] focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/85  border border-white/90  text-sm text-slate-900  placeholder:text-slate-500 focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
                   />
                 </div>
 
@@ -721,7 +770,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 <div>
                   <label
                     htmlFor="tx-notes"
-                    className="block text-[12px] font-medium text-[#6D6771] dark:text-[#A29CA8] mb-1.5"
+                    className="block text-[12px] font-medium text-slate-600  mb-1.5"
                   >
                     Notes (optional)
                   </label>
@@ -732,7 +781,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Add a note..."
                     maxLength={300}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/85 dark:bg-white/[0.05] border border-white/90 dark:border-white/[0.12] text-sm text-[#29252B] dark:text-[#F5F2F8] placeholder:text-[#89838D] focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150 resize-y min-h-[68px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/85  border border-white/90  text-sm text-slate-900  placeholder:text-slate-500 focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150 resize-y min-h-[68px]"
                   />
                 </div>
               </div>
@@ -740,12 +789,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             </form>
 
             {/* Fixed Bottom Save / Delete Bar */}
-            <div className="shrink-0 px-5 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+16px)] border-t border-[#29252B]/[0.06] dark:border-white/[0.08] transaction-modal-footer space-y-2.5">
+            <div className="shrink-0 px-5 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+16px)] border-t border-[#29252B]/[0.06]  transaction-modal-footer space-y-2.5">
                 <button
                   form="transaction-form"
                   type="submit"
                   disabled={!categoryId || !(Number.parseFloat(amountInput.replace(/,/g, '')) > 0)}
-                  className="btn-tactile w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] dark:from-[#EABFD0]/30 dark:via-[#C9B9E8]/30 dark:to-[#BBD3F0]/30 border border-[#C9B9E8]/75 dark:border-[#C9B9E8]/40 hover:brightness-[0.98] text-[#29252B] dark:text-[#F5F2F8] text-[15px] font-semibold shadow-[0_6px_18px_-8px_rgba(94,75,138,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+                  className="btn-tactile w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC]    border border-[#C9B9E8]/75  hover:brightness-[0.98] text-slate-900  text-[15px] font-semibold shadow-[0_6px_18px_-8px_rgba(94,75,138,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
                 >
                   Save transaction
                 </button>
@@ -754,7 +803,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onDuplicate(editingTransaction)}
-                      className="btn-tactile min-h-[42px] rounded-xl border border-[#BBD3F0]/70 bg-[#E5F0FC]/55 text-xs font-medium text-[#2F5787] hover:bg-[#E5F0FC]/85 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] dark:border-[#BBD3F0]/30 dark:bg-[#BBD3F0]/10 dark:text-[#A9CEF7]"
+                      className="btn-tactile min-h-11 rounded-xl border border-[#BBD3F0]/70 bg-[#E5F0FC]/55 text-xs font-medium text-[#2F5787] hover:bg-[#E5F0FC]/85 focus-visible:outline-2 focus-visible:outline-[#C9B9E8]   "
                     >
                       <Plus className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />
                       Duplicate
@@ -767,21 +816,21 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(true)}
-                        className="btn-tactile w-full min-h-[44px] rounded-xl text-sm font-medium text-[#9B3B5E] dark:text-[#F1A3BE] hover:bg-[#FCE8F0]/70 dark:hover:bg-[#EABFD0]/10 inline-flex items-center justify-center gap-1.5"
+                        className="btn-tactile w-full min-h-[44px] rounded-xl text-sm font-medium text-[#9B3B5E]  hover:bg-[#FCE8F0]/70  inline-flex items-center justify-center gap-1.5"
                       >
                         <Trash2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                         Delete transaction
                       </button>
                     ) : (
-                      <div role="alertdialog" aria-labelledby="delete-transaction-title" className="rounded-xl bg-[#FCE8F0]/55 p-3 dark:bg-[#EABFD0]/[0.08]">
-                        <p id="delete-transaction-title" className="mb-2 text-center text-xs text-[#7A2948] dark:text-[#F8C4D7]">
+                      <div role="alertdialog" aria-labelledby="delete-transaction-title" className="rounded-xl bg-[#FCE8F0]/55 p-3 ">
+                        <p id="delete-transaction-title" className="mb-2 text-center text-xs text-[#7A2948] ">
                           Delete this transaction? This cannot be undone.
                         </p>
                         <div className="grid grid-cols-2 gap-2">
                           <button
                             type="button"
                             onClick={() => setConfirmDelete(false)}
-                            className="btn-tactile min-h-[44px] rounded-xl bg-white dark:bg-white/[0.05] border border-[#29252B]/[0.1] dark:border-white/[0.12] text-sm font-medium text-[#29252B] dark:text-[#F5F2F8]"
+                            className="btn-tactile min-h-[44px] rounded-xl bg-white  border border-[#29252B]/[0.1]  text-sm font-medium text-slate-900 "
                           >
                             Keep transaction
                           </button>
@@ -791,7 +840,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                               onDelete(editingTransaction.id);
                               onClose();
                             }}
-                            className="btn-tactile min-h-[44px] rounded-xl bg-[#FCE8F0] dark:bg-[#EABFD0]/30 border border-[#EABFD0] text-[#7A2948] dark:text-[#F8C4D7] text-sm font-medium"
+                            className="btn-tactile min-h-[44px] rounded-xl bg-[#FCE8F0]  border border-[#EABFD0] text-[#7A2948]  text-sm font-medium"
                           >
                             Delete permanently
                           </button>

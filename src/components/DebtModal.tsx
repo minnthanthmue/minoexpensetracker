@@ -206,7 +206,7 @@ export function DebtModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 15, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="debt-modal-card flex max-h-[calc(100dvh-env(safe-area-inset-top,0px))] min-h-0 w-full max-w-[430px] flex-col overflow-hidden rounded-t-4xl border border-white/80 bg-[#FFFAF8] text-[#302A36] shadow-2xl dark:border-white/10 dark:bg-[#24212A] dark:text-[#F5F2F8] sm:rounded-4xl"
+            className="debt-modal-card glass-modal flex max-h-[calc(100dvh-env(safe-area-inset-top,0px))] min-h-0 w-full max-w-[430px] flex-col overflow-hidden rounded-t-4xl text-slate-900 sm:rounded-4xl"
             onMouseDown={(event) => event.stopPropagation()}
             onTouchStart={(event) => {
               (event.currentTarget as HTMLDivElement).dataset.touchY = String(event.touches[0]?.clientY ?? 0);
@@ -218,7 +218,7 @@ export function DebtModal({
             }}
           >
             <div className="flex shrink-0 justify-center pb-2 pt-3" aria-hidden="true">
-              <div className="h-1 w-9 rounded-full bg-[#29252B]/20 dark:bg-white/20" />
+              <div className="h-1 w-9 rounded-full bg-[#29252B]/20 " />
             </div>
 
             {/* Header */}
@@ -231,7 +231,7 @@ export function DebtModal({
                   {editingDebt ? 'Edit debt' : 'Add debt'}
                 </h2>
 
-                <p className="mt-1 text-xs text-[#968D9A] dark:text-[#A9A2AE]">
+                <p className="mt-1 text-xs text-slate-500 ">
                   Keep track of what you owe.
                 </p>
               </div>
@@ -241,7 +241,7 @@ export function DebtModal({
                 onClick={onClose}
                 disabled={saving}
                 aria-label="Close modal"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/[0.05] transition hover:bg-black/10 disabled:opacity-50 dark:bg-white/[0.08]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/[0.05] transition hover:bg-black/10 disabled:opacity-50 "
               >
                 <X size={19} />
               </button>
@@ -253,7 +253,7 @@ export function DebtModal({
               <div>
                 <label
                   htmlFor="debt-name"
-                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                  className="mb-2 block text-xs font-medium text-slate-600 "
                 >
                   Debt name
                 </label>
@@ -266,7 +266,7 @@ export function DebtModal({
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   placeholder="e.g. Credit card, Student loan"
-                  className="w-full rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 py-3.5 text-sm outline-none transition focus:border-[#A58BD6] focus:ring-2 focus:ring-[#A58BD6]/15 dark:border-white/[0.09] dark:bg-white/[0.05]"
+                  className="w-full rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 py-3.5 text-sm outline-none transition focus:border-[#A58BD6] focus:ring-2 focus:ring-[#A58BD6]/15  "
                 />
               </div>
 
@@ -274,7 +274,7 @@ export function DebtModal({
               <div>
                 <label
                   htmlFor="debt-type"
-                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                  className="mb-2 block text-xs font-medium text-slate-600 "
                 >
                   Debt type
                 </label>
@@ -286,7 +286,7 @@ export function DebtModal({
                     onChange={(event) =>
                       setType(event.target.value as DebtType)
                     }
-                    className="w-full appearance-none rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 py-3.5 pr-10 text-sm outline-none transition focus:border-[#A58BD6] dark:border-white/[0.09] dark:bg-[#302B38]"
+                    className="w-full appearance-none rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 py-3.5 pr-10 text-sm outline-none transition focus:border-[#A58BD6]  "
                   >
                     {DEBT_TYPES.map((item) => (
                       <option key={item.value} value={item.value}>
@@ -297,7 +297,7 @@ export function DebtModal({
 
                   <ChevronDown
                     size={17}
-                    className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#968D9A]"
+                    className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-500"
                   />
                 </div>
               </div>
@@ -306,14 +306,14 @@ export function DebtModal({
               <div>
                 <label
                   htmlFor="original-amount"
-                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                  className="mb-2 block text-xs font-medium text-slate-600 "
                 >
                   Original amount
                 </label>
 
-                <div className="flex items-center rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 focus-within:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]">
+                <div className="flex items-center rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 focus-within:border-[#A58BD6]  ">
                   {currencySymbol && (
-                    <span className="mr-2 text-sm text-[#968D9A]">
+                    <span className="mr-2 text-sm text-slate-500">
                       {currencySymbol}
                     </span>
                   )}
@@ -340,14 +340,14 @@ export function DebtModal({
               <div>
                 <label
                   htmlFor="outstanding-balance"
-                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                  className="mb-2 block text-xs font-medium text-slate-600 "
                 >
                   Remaining balance
                 </label>
 
-                <div className="flex items-center rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 focus-within:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]">
+                <div className="flex items-center rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 focus-within:border-[#A58BD6]  ">
                   {currencySymbol && (
-                    <span className="mr-2 text-sm text-[#968D9A]">
+                    <span className="mr-2 text-sm text-slate-500">
                       {currencySymbol}
                     </span>
                   )}
@@ -365,7 +365,7 @@ export function DebtModal({
                   />
                 </div>
 
-                <p className="mt-1.5 text-[10px] text-[#968D9A]">
+                <p className="mt-1.5 text-[11px] text-slate-500">
                   The amount you still need to repay.
                 </p>
               </div>
@@ -374,12 +374,12 @@ export function DebtModal({
               <div>
                 <label
                   htmlFor="interest-rate"
-                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                  className="mb-2 block text-xs font-medium text-slate-600 "
                 >
                   Annual interest rate
                 </label>
 
-                <div className="flex items-center rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 focus-within:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]">
+                <div className="flex items-center rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 focus-within:border-[#A58BD6]  ">
                   <input
                     id="interest-rate"
                     type="text"
@@ -391,7 +391,7 @@ export function DebtModal({
                     className="w-full bg-transparent py-3.5 text-sm outline-none"
                   />
 
-                  <span className="text-sm text-[#968D9A]">%</span>
+                  <span className="text-sm text-slate-500">%</span>
                 </div>
               </div>
 
@@ -399,14 +399,14 @@ export function DebtModal({
               <div>
                 <label
                   htmlFor="minimum-payment"
-                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                  className="mb-2 block text-xs font-medium text-slate-600 "
                 >
                   Minimum monthly payment
                 </label>
 
-                <div className="flex items-center rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 focus-within:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]">
+                <div className="flex items-center rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 focus-within:border-[#A58BD6]  ">
                   {currencySymbol && (
-                    <span className="mr-2 text-sm text-[#968D9A]">
+                    <span className="mr-2 text-sm text-slate-500">
                       {currencySymbol}
                     </span>
                   )}
@@ -428,7 +428,7 @@ export function DebtModal({
               <div>
                 <label
                   htmlFor="debt-due-date"
-                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                  className="mb-2 block text-xs font-medium text-slate-600 "
                 >
                   Payment due date
                 </label>
@@ -438,7 +438,7 @@ export function DebtModal({
                   type="date"
                   value={dueDate}
                   onChange={(event) => setDueDate(event.target.value)}
-                  className="box-border w-full min-w-0 max-w-full appearance-none rounded-xl border border-black/[0.07] bg-[#FAF8FC] px-3.5 py-3.5 text-sm outline-none transition focus:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]"
+                  className="box-border w-full min-w-0 max-w-full appearance-none rounded-xl border border-black/[0.07] bg-[#FAF8FC] px-3.5 py-3.5 text-sm outline-none transition focus:border-[#A58BD6]  "
                 />
               </div>
 
@@ -446,7 +446,7 @@ export function DebtModal({
               <div>
                 <label
                   htmlFor="debt-notes"
-                  className="mb-2 block text-xs font-medium text-[#716978] dark:text-[#C3BBCB]"
+                  className="mb-2 block text-xs font-medium text-slate-600 "
                 >
                   Notes
                 </label>
@@ -458,7 +458,7 @@ export function DebtModal({
                   value={notes}
                   onChange={(event) => setNotes(event.target.value)}
                   placeholder="Add any additional details..."
-                  className="w-full resize-none rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 py-3.5 text-sm outline-none transition focus:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]"
+                  className="w-full resize-none rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 py-3.5 text-sm outline-none transition focus:border-[#A58BD6]  "
                 />
               </div>
 
@@ -474,12 +474,12 @@ export function DebtModal({
               )}
 
               {/* Actions */}
-              <div className="sticky bottom-0 -mx-5 flex flex-col gap-2 border-t border-[#29252B]/[0.07] bg-[#FFFAF8]/95 px-5 pb-[calc(env(safe-area-inset-bottom,0px)+16px)] pt-3 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#24212A]/95">
+              <div className="sticky bottom-0 -mx-5 flex flex-col gap-2 border-t border-[#29252B]/[0.07] bg-white/95 px-5 pb-[calc(env(safe-area-inset-bottom,0px)+16px)] pt-3 backdrop-blur-xl  ">
                 <button
                   type="button"
                   onClick={onClose}
                   disabled={saving}
-                  className="min-h-11 w-full rounded-xl bg-black/[0.05] text-sm font-medium transition hover:bg-black/10 disabled:opacity-50 dark:bg-white/[0.08]"
+                  className="min-h-11 w-full rounded-xl bg-black/[0.05] text-sm font-medium transition hover:bg-black/10 disabled:opacity-50 "
                 >
                   Cancel
                 </button>
@@ -487,7 +487,7 @@ export function DebtModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-sm font-semibold text-[#4B3B78] shadow-sm transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:from-[#EABFD0]/35 dark:via-[#C9B9E8]/35 dark:to-[#BBD3F0]/35 dark:text-[#F5F2F8]"
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-sm font-semibold text-[#4B3B78] shadow-sm transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60    "
                 >
                   {saving ? (
                     'Saving...'

@@ -9,16 +9,24 @@ export function useAuth() {
   useEffect(() => {
     let mounted = true;
 
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (error) {
-        console.error('Failed to get session:', error);
-      }
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (error) {
+          console.error('Failed to get session:', error);
+        }
 
-      if (mounted) {
-        setSession(data.session);
-        setLoading(false);
-      }
-    });
+        if (mounted) {
+          setSession(data.session);
+          setLoading(false);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error('Unable to initialize the Mino session:', error);
+        if (mounted) {
+          setLoading(false);
+        }
+      });
 
     const {
       data: { subscription },

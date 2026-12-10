@@ -24,6 +24,8 @@ interface DebtsScreenProps {
   payments: DebtPayment[];
   currencySymbol?: string;
   loading?: boolean;
+  loadError?: string | null;
+  onRetry?: () => void | Promise<void>;
   onBack: () => void;
   onAddDebt: (
     debt: Omit<Debt, 'id' | 'user_id' | 'created_at' | 'updated_at'>
@@ -40,6 +42,8 @@ export function DebtsScreen({
   payments,
   currencySymbol = '',
   loading = false,
+  loadError = null,
+  onRetry,
   onBack,
   onAddDebt,
   onUpdateDebt,
@@ -190,31 +194,58 @@ export function DebtsScreen({
     : [];
 
   return (
-    <div className="min-h-full space-y-6 text-[#302A36] dark:text-[#F5F2F8]">
+    <div className="min-h-full space-y-5 text-slate-900 ">
       <header className="flex items-center gap-3 px-1">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to home"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full glass-surface text-[#514B55] focus-visible:outline-2 focus-visible:outline-[#C9B9E8] dark:text-[#E5DFEA]"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full glass-surface text-[#514B55] focus-visible:outline-2 focus-visible:outline-[#C9B9E8] "
         >
           <ArrowLeft size={19} aria-hidden="true" />
         </button>
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Debts</h1>
-          <p className="mt-0.5 text-xs text-[#89838D] dark:text-[#A9A2AE]">Track balances and repayments</p>
+          <p className="mt-0.5 text-xs text-slate-500 ">Track balances and repayments</p>
         </div>
       </header>
 
+      {loadError && (
+        <section
+          role="alert"
+          className="glass-surface flex flex-col gap-3 rounded-2xl border border-rose-200/70 bg-rose-50/60 p-4"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertCircle size={18} className="mt-0.5 shrink-0 text-rose-600" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900">Could not load debt records</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">Check your connection and try again. Your debt records have not been changed.</p>
+            </div>
+          </div>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={() => void onRetry()}
+              disabled={loading}
+              className="btn-tactile inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-rose-200 bg-white/80 px-4 text-sm font-semibold text-rose-700 transition hover:bg-white disabled:opacity-60"
+            >
+              {loading ? 'Retrying…' : 'Try again'}
+            </button>
+          )}
+        </section>
+      )}
+
       {/* Debt-free planner */}
-      <section className="overflow-hidden rounded-3xl border border-white/70 bg-white/65 p-5 shadow-[0_8px_30px_rgba(65,48,85,0.05)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-white/[0.055]">
+      <section className="glass-panel overflow-hidden rounded-3xl p-5">
         <button
           type="button"
-          onClick={() => setShowPlanner(!showPlanner)}
-          className="flex w-full items-center justify-between text-left"
+          onClick={() => setShowPlanner((current) => !current)}
+          aria-expanded={showPlanner}
+          aria-controls="debt-planner-content"
+          className="flex min-h-11 w-full items-center justify-between rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8D78BA]"
         >
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E9DDFB] text-[#8065AE] dark:bg-[#A58BD6]/20 dark:text-[#C8B5F0]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E9DDFB] text-[#8065AE]  ">
               <Calculator size={19} />
             </div>
 
@@ -222,7 +253,7 @@ export function DebtsScreen({
               <h2 className="text-sm font-semibold">
                 Debt-free planner
               </h2>
-              <p className="mt-1 text-xs text-[#968D9A] dark:text-[#A9A2AE]">
+              <p className="mt-1 text-xs text-slate-500 ">
                 Estimate your repayment timeline
               </p>
             </div>
@@ -230,7 +261,7 @@ export function DebtsScreen({
 
           <ChevronRight
             size={19}
-            className={`shrink-0 text-[#968D9A] transition-transform ${showPlanner ? 'rotate-90' : ''}`}
+            className={`shrink-0 text-slate-500 transition-transform ${showPlanner ? 'rotate-90' : ''}`}
             aria-hidden="true"
           />
         </button>
@@ -238,19 +269,22 @@ export function DebtsScreen({
         <AnimatePresence>
           {showPlanner && (
             <motion.div
+              id="debt-planner-content"
+              role="region"
+              aria-label="Debt-free planner inputs"
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               className="overflow-hidden"
             >
-              <div className="mt-5 border-t border-black/[0.06] pt-5 dark:border-white/[0.08]">
-                <label className="mb-2 block text-xs font-medium text-[#968D9A] dark:text-[#A9A2AE]">
+              <div className="mt-5 border-t border-black/[0.06] pt-5 ">
+                <label className="mb-2 block text-xs font-medium text-slate-500 ">
                   How much can you pay every month?
                 </label>
 
-                <div className="flex items-center rounded-2xl border border-black/[0.06] bg-white/70 px-4 dark:border-white/[0.08] dark:bg-white/[0.06]">
+                <div className="flex items-center rounded-2xl border border-black/[0.06] bg-white/70 px-4  ">
                   {currencySymbol && (
-                    <span className="mr-2 text-sm text-[#968D9A]">
+                    <span className="mr-2 text-sm text-slate-500">
                       {currencySymbol}
                     </span>
                   )}
@@ -270,8 +304,8 @@ export function DebtsScreen({
                   repaymentPlan ? (
                     <div className="mt-4 space-y-3">
                       <div className="grid grid-cols-2 gap-2">
-                        <div className="rounded-2xl bg-[#F4EFFA] p-3 dark:bg-white/[0.05]">
-                          <p className="text-[10px] text-[#968D9A]">
+                        <div className="rounded-2xl bg-[#F4EFFA] p-3 ">
+                          <p className="text-[11px] text-slate-500">
                             Estimated time
                           </p>
                           <p className="mt-1 text-lg font-semibold">
@@ -279,22 +313,22 @@ export function DebtsScreen({
                           </p>
                         </div>
 
-                        <div className="rounded-2xl bg-[#F4EFFA] p-3 dark:bg-white/[0.05]">
-                          <p className="text-[10px] text-[#968D9A]">
+                        <div className="rounded-2xl bg-[#F4EFFA] p-3 ">
+                          <p className="text-[11px] text-slate-500">
                             Total interest
                           </p>
-                          <p className="mt-1 truncate text-lg font-semibold">
+                          <p className="mt-1 truncate text-lg font-semibold tabular-nums">
                             {formatMoney(repaymentPlan.total_interest)}
                           </p>
                         </div>
                       </div>
 
-                      <div className="rounded-2xl bg-[#E9F1FF] p-3 dark:bg-[#8E9FD8]/10">
-                        <p className="text-xs text-[#6E7EA9] dark:text-[#B7C6F2]">
+                      <div className="rounded-2xl bg-[#E9F1FF] p-3 ">
+                        <p className="text-xs text-[#6E7EA9] ">
                           Estimated debt-free date
                         </p>
 
-                        <p className="mt-1 text-base font-semibold text-[#566A9C] dark:text-[#D0D9F8]">
+                        <p className="mt-1 text-base font-semibold text-[#566A9C] ">
                           {new Date(
                             `${repaymentPlan.estimated_payoff_date}T00:00:00`
                           ).toLocaleDateString(undefined, {
@@ -304,14 +338,14 @@ export function DebtsScreen({
                         </p>
                       </div>
 
-                      <p className="text-[10px] leading-relaxed text-[#968D9A] dark:text-[#A9A2AE]">
+                      <p className="text-[11px] leading-relaxed text-slate-500 ">
                         This is an estimate using a weighted average
                         interest rate across your debts. Actual results
                         may differ.
                       </p>
                     </div>
                   ) : (
-                    <div className="mt-3 flex items-start gap-2 rounded-2xl bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+                    <div className="mt-3 flex items-start gap-2 rounded-2xl bg-amber-500/10 p-3 text-xs text-amber-700 ">
                       <AlertCircle size={15} className="mt-0.5 shrink-0" />
                       Your monthly payment may be too low to cover the
                       estimated interest. Try a higher amount.
@@ -329,7 +363,7 @@ export function DebtsScreen({
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-base font-semibold">Your debts</h2>
-            <p className="mt-1 text-xs text-[#968D9A] dark:text-[#A9A2AE]">
+            <p className="mt-1 text-xs text-slate-500 ">
               {debts.length} {debts.length === 1 ? 'record' : 'records'}
             </p>
           </div>
@@ -338,13 +372,13 @@ export function DebtsScreen({
             type="button"
             onClick={openAddDebt}
             aria-label="Add debt"
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#A58BD6] to-[#8E9FD8] text-white shadow-md transition active:scale-95"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#A58BD6] to-[#8E9FD8] text-white shadow-md transition active:scale-95"
           >
             <Plus size={20} />
           </button>
         </div>
 
-        <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl bg-[#F0ECF5] p-1 dark:bg-white/[0.06]" role="group" aria-label="Sort debts">
+        <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl bg-[#F0ECF5] p-1 " role="group" aria-label="Sort debts">
           {([
             ['interest', 'Interest'],
             ['balance', 'Balance'],
@@ -355,10 +389,10 @@ export function DebtsScreen({
               type="button"
               onClick={() => setSortBy(value)}
               aria-pressed={sortBy === value}
-              className={`min-h-10 rounded-lg px-2 text-[11px] font-medium transition focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
+              className={`min-h-11 rounded-lg px-2 text-[11px] font-medium transition focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
                 sortBy === value
-                  ? 'border-2 border-[#C9B9E8] bg-white text-[#4B3B78] shadow-sm dark:bg-[#302B38] dark:text-[#D5C7F2]'
-                  : 'text-[#716978] dark:text-[#B8B2BF]'
+                  ? 'border-2 border-[#C9B9E8] bg-white text-[#4B3B78] shadow-sm  '
+                  : 'text-slate-600 '
               }`}
             >
               {label}
@@ -367,17 +401,17 @@ export function DebtsScreen({
         </div>
 
         {loading ? (
-          <div className="space-y-3">
+          <div className="space-y-3" role="status" aria-live="polite" aria-label="Loading debts">
             {[1, 2, 3].map((item) => (
               <div
                 key={item}
-                className="h-52 animate-pulse rounded-3xl bg-black/[0.04] dark:bg-white/[0.05]"
+                className="h-52 animate-pulse rounded-3xl bg-black/[0.04] "
               />
             ))}
           </div>
         ) : debts.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-[#D8D0E0] bg-white/40 px-5 py-10 text-center dark:border-white/15 dark:bg-white/[0.025]">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E9DDFB] text-[#8065AE] dark:bg-[#A58BD6]/20 dark:text-[#C8B5F0]">
+          <div className="rounded-3xl border border-dashed border-[#D8D0E0] bg-white/40 px-5 py-10 text-center  ">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E9DDFB] text-[#8065AE]  ">
               <Plus size={24} />
             </div>
 
@@ -385,7 +419,7 @@ export function DebtsScreen({
               No debts added yet
             </h3>
 
-            <p className="mx-auto mt-2 max-w-55 text-xs leading-relaxed text-[#968D9A] dark:text-[#A9A2AE]">
+            <p className="mx-auto mt-2 max-w-55 text-xs leading-relaxed text-slate-500 ">
               Add your credit cards, loans, or borrowed money to start
               tracking your repayment progress.
             </p>
@@ -442,16 +476,16 @@ export function DebtsScreen({
               initial={{ opacity: 0, y: 25 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 20 }}
-              className="max-h-[88dvh] w-full max-w-107.5 overflow-y-auto rounded-t-4xl bg-[#FFFAF8] p-5 text-[#302A36] shadow-2xl dark:bg-[#24212A] dark:text-[#F5F2F8] sm:rounded-4xl"
+              className="glass-modal max-h-[88dvh] w-full max-w-107.5 overflow-y-auto rounded-t-4xl p-5 text-slate-900 sm:rounded-4xl"
             >
-              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#D8D2DA] dark:bg-white/20 sm:hidden" />
+              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#D8D2DA]  sm:hidden" />
 
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-lg font-semibold">
                     {selectedDebt.name}
                   </h2>
-                  <p className="mt-1 text-xs text-[#968D9A]">
+                  <p className="mt-1 text-xs text-slate-500">
                     Debt details
                   </p>
                 </div>
@@ -463,7 +497,7 @@ export function DebtsScreen({
                     setShowPaymentForm(false);
                     setActionError('');
                   }}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-black/[0.05] dark:bg-white/[0.08]"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-black/[0.05] "
                   aria-label="Close details"
                 >
                   <X size={18} />
@@ -475,11 +509,11 @@ export function DebtsScreen({
                   Remaining balance
                 </p>
 
-                <p className="mt-2 text-3xl font-semibold">
+                <p className="mt-2 text-3xl font-semibold tabular-nums">
                   {formatMoney(Number(selectedDebt.outstanding_balance))}
                 </p>
 
-                <p className="mt-3 text-xs text-white/75">
+                <p className="mt-3 text-xs text-white/75 tabular-nums">
                   Original: {formatMoney(Number(selectedDebt.original_amount))}
                 </p>
               </div>
@@ -492,7 +526,7 @@ export function DebtsScreen({
                   </h3>
 
                   <div>
-                    <label className="mb-2 block text-xs text-[#968D9A]">
+                    <label className="mb-2 block text-xs text-slate-500">
                       Payment amount
                     </label>
 
@@ -505,12 +539,12 @@ export function DebtsScreen({
                       value={paymentAmount}
                       onChange={(e) => setPaymentAmount(e.target.value)}
                       placeholder="Enter amount"
-                      className="w-full rounded-2xl border border-black/[0.06] bg-white/70 px-4 py-3 text-sm outline-none dark:border-white/[0.08] dark:bg-white/[0.06]"
+                      className="w-full rounded-2xl border border-black/[0.06] bg-white/70 px-4 py-3 text-sm outline-none  "
                     />
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-xs text-[#968D9A]">
+                    <label className="mb-2 block text-xs text-slate-500">
                       Payment date
                     </label>
 
@@ -519,12 +553,12 @@ export function DebtsScreen({
                       required
                       value={paymentDate}
                       onChange={(e) => setPaymentDate(e.target.value)}
-                      className="w-full rounded-2xl border border-black/[0.06] bg-white/70 px-4 py-3 text-sm outline-none dark:border-white/[0.08] dark:bg-white/[0.06]"
+                      className="w-full rounded-2xl border border-black/[0.06] bg-white/70 px-4 py-3 text-sm outline-none  "
                     />
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-xs text-[#968D9A]">
+                    <label className="mb-2 block text-xs text-slate-500">
                       Notes
                     </label>
 
@@ -532,7 +566,7 @@ export function DebtsScreen({
                       value={paymentNotes}
                       onChange={(e) => setPaymentNotes(e.target.value)}
                       placeholder="Optional note"
-                      className="w-full rounded-2xl border border-black/[0.06] bg-white/70 px-4 py-3 text-sm outline-none dark:border-white/[0.08] dark:bg-white/[0.06]"
+                      className="w-full rounded-2xl border border-black/[0.06] bg-white/70 px-4 py-3 text-sm outline-none  "
                     />
                   </div>
 
@@ -546,7 +580,7 @@ export function DebtsScreen({
                     <button
                       type="button"
                       onClick={() => setShowPaymentForm(false)}
-                      className="flex-1 rounded-2xl bg-black/[0.05] py-3 text-sm font-medium dark:bg-white/[0.08]"
+                      className="flex-1 rounded-2xl bg-black/[0.05] py-3 text-sm font-medium "
                     >
                       Cancel
                     </button>
@@ -564,8 +598,8 @@ export function DebtsScreen({
               ) : (
                 <>
                   <div className="mt-5 grid grid-cols-2 gap-3">
-                    <div className="rounded-2xl bg-black/[0.035] p-3 dark:bg-white/[0.05]">
-                      <p className="text-[10px] text-[#968D9A]">
+                    <div className="rounded-2xl bg-black/[0.035] p-3 ">
+                      <p className="text-[11px] text-slate-500">
                         Interest rate
                       </p>
                       <p className="mt-1 text-sm font-semibold">
@@ -573,26 +607,26 @@ export function DebtsScreen({
                       </p>
                     </div>
 
-                    <div className="rounded-2xl bg-black/[0.035] p-3 dark:bg-white/[0.05]">
-                      <p className="text-[10px] text-[#968D9A]">
+                    <div className="rounded-2xl bg-black/[0.035] p-3 ">
+                      <p className="text-[11px] text-slate-500">
                         Minimum payment
                       </p>
-                      <p className="mt-1 text-sm font-semibold">
+                      <p className="mt-1 text-sm font-semibold tabular-nums">
                         {formatMoney(Number(selectedDebt.minimum_payment))}
                       </p>
                     </div>
                   </div>
 
                   {selectedDebt.due_date && (
-                    <div className="mt-3 flex items-center gap-2 text-xs text-[#968D9A]">
+                    <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
                       <CalendarDays size={15} />
                       Due {selectedDebt.due_date}
                     </div>
                   )}
 
                   {selectedDebt.notes && (
-                    <div className="mt-4 rounded-2xl bg-black/[0.035] p-3 text-sm dark:bg-white/[0.05]">
-                      <p className="mb-1 text-[10px] text-[#968D9A]">
+                    <div className="mt-4 rounded-2xl bg-black/[0.035] p-3 text-sm ">
+                      <p className="mb-1 text-[11px] text-slate-500">
                         Notes
                       </p>
                       {selectedDebt.notes}
@@ -605,7 +639,7 @@ export function DebtsScreen({
                     </h3>
 
                     {debtPayments.length === 0 ? (
-                      <p className="mt-3 text-xs text-[#968D9A]">
+                      <p className="mt-3 text-xs text-slate-500">
                         No repayments recorded yet.
                       </p>
                     ) : (
@@ -613,18 +647,18 @@ export function DebtsScreen({
                         {debtPayments.map((payment) => (
                           <div
                             key={payment.id}
-                            className="flex items-center justify-between rounded-2xl bg-black/[0.035] p-3 dark:bg-white/[0.05]"
+                            className="flex items-center justify-between rounded-2xl bg-black/[0.035] p-3 "
                           >
                             <div>
                               <p className="text-xs font-medium">
                                 Repayment
                               </p>
-                              <p className="mt-1 text-[10px] text-[#968D9A]">
+                              <p className="mt-1 text-[11px] text-slate-500">
                                 {payment.payment_date}
                               </p>
                             </div>
 
-                            <p className="text-sm font-semibold text-[#789B83]">
+                            <p className="text-sm font-semibold text-emerald-600 tabular-nums">
                               −{formatMoney(Number(payment.amount))}
                             </p>
                           </div>
@@ -656,7 +690,7 @@ export function DebtsScreen({
                     <button
                       type="button"
                       onClick={openEditDebt}
-                      className="flex items-center justify-center gap-2 rounded-2xl bg-black/[0.05] py-3 text-xs font-semibold dark:bg-white/[0.08]"
+                      className="flex items-center justify-center gap-2 rounded-2xl bg-black/[0.05] py-3 text-xs font-semibold "
                     >
                       <Pencil size={14} />
                       Edit

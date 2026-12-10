@@ -61,7 +61,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       transition={{ duration: 0.19, ease: [0.22, 1, 0.36, 1] }}
       whileTap={{ scale: 0.985 }}
       onClick={() => onSelect(transaction)}
-      className="w-full min-h-[60px] py-3 px-2 -mx-2 flex items-center justify-between gap-3.5 text-left transition-colors duration-150 hover:bg-white/60 dark:hover:bg-white/[0.04] active:bg-white/80 dark:active:bg-white/[0.06] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+      className="w-full min-h-[60px] py-3 px-2 -mx-2 flex items-center justify-between gap-3.5 text-left transition-colors duration-150 hover:bg-white/60  active:bg-white/80  rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
     >
       <div className="flex items-center gap-3.5 min-w-0">
         <CategoryBadge
@@ -71,14 +71,14 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
           size="md"
         />
         <div className="min-w-0">
-          <div className="text-[15px] font-medium leading-snug text-[#29252B] dark:text-[#F5F2F8] truncate">
+          <div className="text-[15px] font-medium leading-snug text-slate-900  truncate">
             {title}
           </div>
-          <div className="mt-0.5 text-[12.5px] leading-snug text-[#6D6771] dark:text-[#A29CA8] truncate">
+          <div className="mt-0.5 text-[12.5px] leading-snug text-slate-500  truncate">
             {subtitleParts.join(' · ')}
           </div>
           {trimmedNotes && (
-            <p className="mt-0.5 text-[12px] leading-snug text-[#89838D] dark:text-[#98929E] truncate">
+            <p className="mt-0.5 text-[12px] leading-snug text-slate-500  truncate">
               {trimmedNotes}
             </p>
           )}
@@ -88,8 +88,8 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       <div
         className={`text-[15px] font-semibold tabular-nums shrink-0 transition-colors duration-200 ${
           isIncome
-            ? 'text-[#386396] dark:text-[#A9CEF7]'
-            : 'text-[#8E4865] dark:text-[#F1B8CE]'
+            ? 'text-emerald-600'
+            : 'text-slate-900'
         }`}
       >
         {isIncome ? '+' : '−'}

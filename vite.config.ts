@@ -2,8 +2,11 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(() => {
   return {
@@ -25,9 +28,9 @@ export default defineConfig(() => {
           id: '/',
           name: 'Mino',
           short_name: 'Mino',
-          description: 'Minimal, local-first personal expense tracker.',
-          theme_color: '#FFFAF8',
-          background_color: '#FFFAF8',
+          description: 'A calm, personal space to track income, expenses, budgets, and debts.',
+          theme_color: '#FAF8FD',
+          background_color: '#FAF8FD',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -101,8 +104,8 @@ export default defineConfig(() => {
             return;
           }
 
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(projectRoot, 'dist');
+          const srcAssets = path.resolve(projectRoot, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
 
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
@@ -117,7 +120,7 @@ export default defineConfig(() => {
 
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(projectRoot, 'src'),
       },
     },
 

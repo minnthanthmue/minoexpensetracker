@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   Eye,
@@ -12,7 +12,7 @@ import {
 import { supabase } from '../../lib/supabase';
 
 interface AuthScreenProps {
-  onAuthenticated: () => void;
+  onAuthenticated?: () => void;
 }
 
 function isValidPassword(password: string): boolean {
@@ -24,7 +24,7 @@ function isValidPassword(password: string): boolean {
   );
 }
 
-export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
+export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,7 +54,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
 
   const strength = requirements.filter((item) => item.valid).length;
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
     setSuccess('');
@@ -88,7 +88,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
 
         if (authError) throw authError;
 
-        onAuthenticated();
+        onAuthenticated?.();
       } else {
         const { data, error: authError } =
           await supabase.auth.signUp({
@@ -102,7 +102,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         if (authError) throw authError;
 
         if (data.session) {
-          onAuthenticated();
+          onAuthenticated?.();
         } else {
           setSuccess(
             'Your account has been created! Please check your email to confirm your account.'
@@ -127,7 +127,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f8f5ff] px-4 py-10">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-transparent px-4 py-10">
       {/* Background decoration */}
       <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-pink-200/60 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-32 -right-24 h-96 w-96 rounded-full bg-blue-200/60 blur-3xl" />
@@ -154,7 +154,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         </div>
 
         {/* Auth card */}
-        <div className="rounded-[2rem] border border-white/80 bg-white/75 p-6 shadow-[0_20px_70px_rgba(91,75,130,0.12)] backdrop-blur-2xl sm:p-8">
+        <div className="glass-panel rounded-[2rem] p-6 shadow-[0_20px_70px_rgba(91,75,130,0.12)] sm:p-8">
           {/* Login / Signup tabs */}
           <div className="mb-7 grid grid-cols-2 rounded-2xl bg-[#f2eff8] p-1">
             <button

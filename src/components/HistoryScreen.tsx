@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import type {
@@ -24,7 +24,7 @@ interface HistoryScreenProps {
   subcategories: Subcategory[];
   currency: CurrencyCode;
   onEditTransaction: (tx: Transaction) => void;
-  onDeleteTransaction: (id: string) => void;
+  onAddTransaction: () => void;
 }
 
 type TypeFilter = 'all' | TransactionType;
@@ -35,9 +35,8 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   subcategories,
   currency,
   onEditTransaction,
-  onDeleteTransaction,
+  onAddTransaction,
 }) => {
-  const swipeStartX = useRef<number | null>(null);
   const [monthFilter, setMonthFilter] = useState<string>(getCurrentLocalMonth());
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -116,22 +115,22 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   const activeMonth = isAllMonths ? getCurrentLocalMonth() : monthFilter;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <header className="flex flex-wrap items-baseline justify-between gap-3 px-1">
-        <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
+        <h1 className="text-[22px] font-semibold tracking-tight text-slate-900 ">
           History
         </h1>
         {filtered.length > 0 && (
           <div className="flex items-center gap-2.5 text-[12.5px] tabular-nums">
-            <span className="font-semibold text-[#386396] dark:text-[#A9CEF7]">
-              <span className="mr-1 text-[10px] font-medium text-[#6D6771] dark:text-[#A29CA8]">Income</span>
+            <span className="font-semibold text-emerald-600 ">
+              <span className="mr-1 text-[11px] font-medium text-slate-500 ">Income</span>
               +{formatMoney(periodTotals.income, currency)}
             </span>
-            <span className="text-[#89838D]" aria-hidden="true">
+            <span className="text-slate-500" aria-hidden="true">
               ·
             </span>
-            <span className="font-semibold text-[#8E4865] dark:text-[#F1B8CE]">
-              <span className="mr-1 text-[10px] font-medium text-[#6D6771] dark:text-[#A29CA8]">Expenses</span>
+            <span className="font-semibold text-slate-900 ">
+              <span className="mr-1 text-[11px] font-medium text-slate-500 ">Expenses</span>
               −{formatMoney(periodTotals.expense, currency)}
             </span>
           </div>
@@ -139,6 +138,10 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
       </header>
 
       {/* Tier 3 Subtle Glass Filter Toolbar */}
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {filtered.length} {filtered.length === 1 ? 'transaction' : 'transactions'} shown.
+      </p>
+
       <div className="glass-subtle rounded-2xl p-3.5 space-y-3">
         {/* Month Selector */}
         <div className="flex items-center justify-between gap-2">
@@ -147,7 +150,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
               type="button"
               onClick={() => setMonthFilter(shiftMonth(activeMonth, -1))}
               aria-label="Previous month"
-              className="btn-tactile min-h-11 min-w-11 flex items-center justify-center rounded-xl text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8] hover:bg-white/65 dark:hover:bg-white/6 focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+              className="btn-tactile min-h-11 min-w-11 flex items-center justify-center rounded-xl text-slate-500  hover:text-slate-900  hover:bg-white/65  focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
             >
               <ChevronLeft className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -158,7 +161,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -3 }}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="min-w-33 text-center text-sm font-medium text-[#29252B] dark:text-[#F5F2F8] truncate"
+                className="min-w-33 text-center text-sm font-medium text-slate-900  truncate"
               >
                 {formatMonthLabel(monthFilter)}
               </motion.span>
@@ -167,7 +170,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
               type="button"
               onClick={() => setMonthFilter(shiftMonth(activeMonth, 1))}
               aria-label="Next month"
-              className="btn-tactile min-h-11 min-w-11 flex items-center justify-center rounded-xl text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8] hover:bg-white/65 dark:hover:bg-white/6 focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+              className="btn-tactile min-h-11 min-w-11 flex items-center justify-center rounded-xl text-slate-500  hover:text-slate-900  hover:bg-white/65  focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
             >
               <ChevronRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -176,10 +179,10 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
           <button
             type="button"
             onClick={() => setMonthFilter(isAllMonths ? getCurrentLocalMonth() : 'all')}
-            className={`btn-tactile min-h-[40px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 border focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
+            className={`btn-tactile min-h-11 px-3.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 border focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
               isAllMonths
-                ? 'bg-[#EEE9FA] dark:bg-[#C9B9E8]/25 border-[#C9B9E8] dark:border-[#C9B9E8]/45 text-[#4B3B78] dark:text-[#F5F2F8]'
-                : 'text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8] bg-white/75 dark:bg-white/[0.05] border-white/80 dark:border-white/[0.08]'
+                ? 'bg-[#EEE9FA]  border-[#C9B9E8]  text-[#4B3B78] '
+                : 'text-slate-500  hover:text-slate-900  bg-white/75  border-white/80 '
             }`}
           >
             All months
@@ -190,7 +193,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
         <div className="flex flex-col gap-2.5">
           <div className="relative flex-1 min-w-0">
             <Search
-              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#89838D] dark:text-[#A29CA8] pointer-events-none"
+              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500  pointer-events-none"
               strokeWidth={1.75}
               aria-hidden="true"
             />
@@ -200,7 +203,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search transactions"
               aria-label="Search transactions"
-              className="w-full min-h-[44px] pl-10 pr-9 rounded-xl bg-white/80 dark:bg-white/[0.05] border border-white/85 dark:border-white/[0.1] text-sm text-[#29252B] dark:text-[#F5F2F8] placeholder:text-[#89838D] focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
+              className="w-full min-h-[44px] pl-10 pr-9 rounded-xl bg-white/80  border border-white/85  text-sm text-slate-900  placeholder:text-slate-500 focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
             />
             <AnimatePresence>
               {searchQuery && (
@@ -212,7 +215,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search"
-                  className="btn-tactile absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-full text-[#6D6771] hover:text-[#29252B] dark:hover:text-[#F5F2F8]"
+                  className="btn-tactile absolute right-1 top-1/2 -translate-y-1/2 min-h-11 min-w-10 flex items-center justify-center rounded-full text-slate-500 hover:text-slate-900 "
                 >
                   <X className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </motion.button>
@@ -224,7 +227,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
             <div
               role="group"
               aria-label="Filter by type"
-              className="grid w-full grid-cols-3 gap-1 p-1 rounded-xl bg-white/70 dark:bg-white/[0.05] border border-white/80 dark:border-white/[0.08] shrink-0"
+              className="grid w-full grid-cols-3 gap-1 p-1 rounded-xl bg-white/70  border border-white/80  shrink-0"
             >
               {(
                 [
@@ -236,25 +239,25 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                 const active = typeFilter === tab.id;
                 const activeBg =
                   tab.id === 'expense'
-                    ? 'bg-[#FCE8F0] dark:bg-[#EABFD0]/25'
+                    ? 'bg-[#FCE8F0] '
                     : tab.id === 'income'
-                      ? 'bg-[#E5F0FC] dark:bg-[#BBD3F0]/25'
-                      : 'bg-[#EEE9FA] dark:bg-[#C9B9E8]/25';
+                      ? 'bg-[#E5F0FC] '
+                      : 'bg-[#EEE9FA] ';
                 const activeText =
                   tab.id === 'expense'
-                    ? 'text-[#7A3B56] dark:text-[#F5C2D5]'
+                    ? 'text-[#7A3B56] '
                     : tab.id === 'income'
-                      ? 'text-[#2F5787] dark:text-[#BCD9FA]'
-                      : 'text-[#4B3B78] dark:text-[#F5F2F8]';
+                      ? 'text-[#2F5787] '
+                      : 'text-[#4B3B78] ';
                 return (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setTypeFilter(tab.id)}
-                    className={`relative btn-tactile min-h-[36px] px-2 rounded-lg text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
+                    className={`relative btn-tactile min-h-11 px-2 rounded-lg text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
                       active
                         ? activeText
-                        : 'text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8]'
+                        : 'text-slate-500  hover:text-slate-900 '
                     }`}
                   >
                     {active && (
@@ -285,14 +288,35 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="glass-surface rounded-2xl py-12 px-5 text-center"
           >
-            <p className="text-[15px] font-medium text-[#29252B] dark:text-[#F5F2F8]">
+            <p className="text-[15px] font-medium text-slate-900">
               {transactions.length === 0 ? 'No transactions recorded' : 'No matching transactions'}
             </p>
-            <p className="mt-1 text-sm text-[#89838D] dark:text-[#A29CA8]">
+            <p className="mt-1 text-sm text-slate-600">
               {transactions.length === 0
-                ? 'Transactions you add will appear here grouped by date.'
-                : 'Try adjusting the month, type filter, or search term.'}
+                ? 'Your income and expenses will appear here, grouped by date.'
+                : 'Try a different month or clear your current filters.'}
             </p>
+            {transactions.length === 0 ? (
+              <button
+                type="button"
+                onClick={onAddTransaction}
+                className="btn-tactile mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-slate-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8D78BA]"
+              >
+                Add transaction
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMonthFilter('all');
+                  setTypeFilter('all');
+                  setSearchQuery('');
+                }}
+                className="btn-tactile mt-5 inline-flex min-h-11 items-center justify-center rounded-full border border-slate-200 bg-white/80 px-5 text-sm font-semibold text-slate-700 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8D78BA]"
+              >
+                Clear filters
+              </button>
+            )}
           </motion.div>
         ) : (
           <motion.div
@@ -315,17 +339,17 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                   aria-label={formatGroupDate(group.date)}
                   className="glass-surface rounded-2xl px-4 py-3"
                 >
-                  <div className="flex items-center justify-between pb-2.5 border-b border-[#29252B]/[0.06] dark:border-white/[0.08]">
-                    <h2 className="text-[12px] font-medium text-[#6D6771] dark:text-[#A29CA8]">
+                  <div className="flex items-center justify-between pb-2.5 border-b border-[#29252B]/[0.06] ">
+                    <h2 className="text-[12px] font-medium text-slate-500 ">
                       {formatGroupDate(group.date)}
                     </h2>
                     <span
                       className={`text-[12px] font-semibold tabular-nums ${
                         group.net > 0
-                          ? 'text-[#386396] dark:text-[#A9CEF7]'
+                          ? 'text-emerald-600'
                           : group.net < 0
-                            ? 'text-[#8E4865] dark:text-[#F1B8CE]'
-                            : 'text-[#6D6771] dark:text-[#A29CA8]'
+                            ? 'text-slate-900'
+                            : 'text-slate-500 '
                       }`}
                     >
                       {group.net > 0 ? '+' : ''}
@@ -333,24 +357,10 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                     </span>
                   </div>
 
-                  <div className="divide-y divide-[#29252B]/[0.06] dark:divide-white/[0.08]">
+                  <div className="divide-y divide-[#29252B]/[0.06] ">
                     <AnimatePresence initial={false}>
                       {group.items.map((tx) => (
-                        <div
-                          key={tx.id}
-                          onTouchStart={(event) => {
-                            swipeStartX.current = event.touches[0]?.clientX ?? null;
-                          }}
-                          onTouchEnd={(event) => {
-                            const start = swipeStartX.current;
-                            const end = event.changedTouches[0]?.clientX ?? start ?? 0;
-                            swipeStartX.current = null;
-                            if (start !== null && start - end > 72) {
-                              event.preventDefault();
-                              onDeleteTransaction(tx.id);
-                            }
-                          }}
-                        >
+                        <div key={tx.id}>
                           <TransactionRow
                             transaction={tx}
                             category={categoryMap.get(tx.categoryId)}
