@@ -33,8 +33,8 @@ export function DebtModal({
   const [type, setType] = useState<DebtType>('credit_card');
   const [originalAmount, setOriginalAmount] = useState('');
   const [outstandingBalance, setOutstandingBalance] = useState('');
-  const [interestRate, setInterestRate] = useState('0');
-  const [minimumPayment, setMinimumPayment] = useState('0');
+  const [interestRate, setInterestRate] = useState('');
+  const [minimumPayment, setMinimumPayment] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [notes, setNotes] = useState('');
 
@@ -51,8 +51,8 @@ export function DebtModal({
       setOutstandingBalance(
         String(editingDebt.outstanding_balance ?? '')
       );
-      setInterestRate(String(editingDebt.interest_rate ?? 0));
-      setMinimumPayment(String(editingDebt.minimum_payment ?? 0));
+      setInterestRate(editingDebt.interest_rate ? String(editingDebt.interest_rate) : '');
+      setMinimumPayment(editingDebt.minimum_payment ? String(editingDebt.minimum_payment) : '');
       setDueDate(editingDebt.due_date ?? '');
       setNotes(editingDebt.notes ?? '');
     } else {
@@ -60,8 +60,8 @@ export function DebtModal({
       setType('credit_card');
       setOriginalAmount('');
       setOutstandingBalance('');
-      setInterestRate('0');
-      setMinimumPayment('0');
+      setInterestRate('');
+      setMinimumPayment('');
       setDueDate('');
       setNotes('');
     }
@@ -171,7 +171,7 @@ export function DebtModal({
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center overflow-x-hidden bg-black/40 pt-[env(safe-area-inset-top,0px)] backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -192,17 +192,29 @@ export function DebtModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 15, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="w-full max-w-md max-h-[85dvh] overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 pb-10 text-[#302A36] shadow-2xl dark:bg-[#24212A] dark:text-[#F5F2F8]"
+            className="debt-modal-card flex max-h-[calc(100dvh-env(safe-area-inset-top,0px))] min-h-0 w-full max-w-[430px] flex-col overflow-hidden rounded-t-4xl border border-white/80 bg-[#FFFAF8] text-[#302A36] shadow-2xl dark:border-white/10 dark:bg-[#24212A] dark:text-[#F5F2F8] sm:rounded-4xl"
             onMouseDown={(event) => event.stopPropagation()}
+            onTouchStart={(event) => {
+              (event.currentTarget as HTMLDivElement).dataset.touchY = String(event.touches[0]?.clientY ?? 0);
+            }}
+            onTouchEnd={(event) => {
+              const start = Number((event.currentTarget as HTMLDivElement).dataset.touchY ?? 0);
+              const end = event.changedTouches[0]?.clientY ?? start;
+              if (end - start > 120 && !saving) onClose();
+            }}
           >
+            <div className="flex shrink-0 justify-center pb-2 pt-3" aria-hidden="true">
+              <div className="h-1 w-9 rounded-full bg-[#29252B]/20 dark:bg-white/20" />
+            </div>
+
             {/* Header */}
-            <div className="mb-6 flex items-center justify-between gap-3">
+            <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-1">
               <div>
                 <h2
                   id="debt-modal-title"
                   className="text-xl font-semibold"
                 >
-                  {editingDebt ? 'Edit debt' : 'Add a debt'}
+                  {editingDebt ? 'Edit debt' : 'Add debt'}
                 </h2>
 
                 <p className="mt-1 text-xs text-[#968D9A] dark:text-[#A9A2AE]">
@@ -222,7 +234,7 @@ export function DebtModal({
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="debt-modal-scroll min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-4 pt-2">
               {/* Debt name */}
               <div>
                 <label
@@ -421,7 +433,7 @@ export function DebtModal({
                   type="date"
                   value={dueDate}
                   onChange={(event) => setDueDate(event.target.value)}
-                  className="w-full rounded-2xl border border-black/[0.07] bg-[#FAF8FC] px-4 py-3.5 text-sm outline-none transition focus:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]"
+                  className="box-border w-full min-w-0 max-w-full appearance-none rounded-xl border border-black/[0.07] bg-[#FAF8FC] px-3.5 py-3.5 text-sm outline-none transition focus:border-[#A58BD6] dark:border-white/[0.09] dark:bg-white/[0.05]"
                 />
               </div>
 
@@ -457,12 +469,12 @@ export function DebtModal({
               )}
 
               {/* Actions */}
-              <div className="flex gap-3 pt-2">
+              <div className="sticky bottom-0 -mx-5 flex flex-col gap-2 border-t border-[#29252B]/[0.07] bg-[#FFFAF8]/95 px-5 pb-[calc(env(safe-area-inset-bottom,0px)+16px)] pt-3 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#24212A]/95">
                 <button
                   type="button"
                   onClick={onClose}
                   disabled={saving}
-                  className="min-h-12 flex-1 rounded-2xl bg-black/[0.05] text-sm font-semibold transition hover:bg-black/10 disabled:opacity-50 dark:bg-white/[0.08]"
+                  className="min-h-11 w-full rounded-xl bg-black/[0.05] text-sm font-medium transition hover:bg-black/10 disabled:opacity-50 dark:bg-white/[0.08]"
                 >
                   Cancel
                 </button>
@@ -470,14 +482,14 @@ export function DebtModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#A58BD6] to-[#8E9FD8] text-sm font-semibold text-white shadow-md transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-sm font-semibold text-[#4B3B78] shadow-sm transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:from-[#EABFD0]/35 dark:via-[#C9B9E8]/35 dark:to-[#BBD3F0]/35 dark:text-[#F5F2F8]"
                 >
                   {saving ? (
                     'Saving...'
                   ) : (
                     <>
                       <Check size={17} />
-                      {editingDebt ? 'Save changes' : 'Add debt'}
+                      {saving ? 'Saving…' : editingDebt ? 'Save debt' : 'Save debt'}
                     </>
                   )}
                 </button>
