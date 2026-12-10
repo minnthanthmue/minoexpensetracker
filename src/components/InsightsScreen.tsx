@@ -794,7 +794,7 @@ const SummaryPanel: React.FC<SummaryPanelProps> = ({
     },
     expense: {
       icon: 'bg-[#FCE8F0] text-[#8E4865]  ',
-      value: 'text-slate-900 tabular-nums',
+      value: 'text-[#D64560] tabular-nums',
     },
     savings: {
       icon: 'bg-[#EEE9FA] text-[#5E4B8A]  ',
@@ -826,13 +826,13 @@ const SummaryPanel: React.FC<SummaryPanelProps> = ({
       </div>
 
       <div
-        className={`wrap-break-word text-base font-semibold leading-tight tracking-tight tabular-nums text-slate-900  ${
+        className={`wrap-break-word text-base font-semibold leading-tight tracking-tight tabular-nums ${colors[tone].value} ${
           featured
             ? 'col-start-2 row-start-1 text-right'
             : 'mt-3'
         }`}
       >
-        {tone === 'income' && amount > 0 ? '+' : tone === 'expense' && amount > 0 ? '−' : ''}{formatMoney(amount, currency)}
+        {tone === 'income' ? '+' : tone === 'expense' ? '−' : ''}{formatMoney(tone === 'savings' ? amount : Math.abs(amount), currency)}
       </div>
 
       <div

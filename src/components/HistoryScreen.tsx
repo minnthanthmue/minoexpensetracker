@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import type {
   Category,
@@ -87,7 +87,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   }, [transactions, monthFilter, typeFilter, searchQuery, categoryMap, subcategoryMap, categoryFilterId, dateRangeFilter]);
 
   const grouped = useMemo(() => {
-    const groups: { date: string; items: Transaction[]; net: number }[] = [];
+    const groups: { date: string; items: Transaction[]; income: number; expense: number; net: number }[] = [];
     const byDate = new Map<string, Transaction[]>();
 
     for (const tx of filtered) {
@@ -97,11 +97,10 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
     }
 
     for (const [date, items] of byDate.entries()) {
-      const net = items.reduce(
-        (acc, item) => acc + (item.type === 'income' ? item.amount : -item.amount),
-        0
-      );
-      groups.push({ date, items, net });
+      const income = items.reduce((total, item) => total + (item.type === 'income' ? item.amount : 0), 0);
+      const expense = items.reduce((total, item) => total + (item.type === 'expense' ? item.amount : 0), 0);
+      const net = income - expense;
+      groups.push({ date, items, income, expense, net });
     }
 
     return groups;
@@ -122,26 +121,39 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-baseline justify-between gap-3 px-1">
-        <h1 className="text-[22px] font-semibold tracking-tight text-slate-900 ">
+      <header className="px-1">
+        <h1 className="text-[22px] font-semibold tracking-tight text-slate-900">
           History
         </h1>
-        {filtered.length > 0 && (
-          <div className="flex items-center gap-2.5 text-[12.5px] tabular-nums">
-            <span className="font-semibold text-emerald-600 ">
-              <span className="mr-1 text-[11px] font-medium text-slate-500 ">Income</span>
-              +{formatMoney(periodTotals.income, currency)}
-            </span>
-            <span className="text-slate-500" aria-hidden="true">
-              ·
-            </span>
-            <span className="font-semibold text-slate-900 ">
-              <span className="mr-1 text-[11px] font-medium text-slate-500 ">Expenses</span>
-              −{formatMoney(periodTotals.expense, currency)}
-            </span>
-          </div>
-        )}
       </header>
+
+      <section aria-label="Selected period income and expenses" className="glass-surface rounded-2xl p-4">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#BBD3F0]/75 bg-[#E5F0FC] text-[#386396]" aria-hidden="true">
+              <ArrowDownLeft className="h-4 w-4" strokeWidth={1.9} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-slate-500">Income</p>
+              <p className="truncate text-[15px] font-semibold tabular-nums text-emerald-600">+{formatMoney(periodTotals.income, currency)}</p>
+            </div>
+          </div>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#EABFD0]/75 bg-[#FCE8F0] text-[#8E4865]" aria-hidden="true">
+              <ArrowUpRight className="h-4 w-4" strokeWidth={1.9} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-slate-500">Expenses</p>
+              <p className="truncate text-[15px] font-semibold tabular-nums text-[#D64560]">−{formatMoney(periodTotals.expense, currency)}</p>
+            </div>
+          </div>
+        </div>
+        <div className="mt-3 border-t border-slate-900/[0.07] pt-2.5 text-center">
+          <p className="text-[12px] font-semibold tabular-nums text-slate-700">
+            Net {periodTotals.income - periodTotals.expense > 0 ? '+' : ''}{formatMoney(periodTotals.income - periodTotals.expense, currency)}
+          </p>
+        </div>
+      </section>
 
       {/* Tier 3 Subtle Glass Filter Toolbar */}
       <p className="sr-only" aria-live="polite" aria-atomic="true">
@@ -237,9 +249,9 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
             >
               {(
                 [
-                  { id: 'all', label: 'All' },
-                  { id: 'expense', label: 'Expenses' },
-                  { id: 'income', label: 'Income' },
+                  { id: 'all', label: 'All', dot: null },
+                  { id: 'expense', label: 'Expenses', dot: 'bg-[#D64560]' },
+                  { id: 'income', label: 'Income', dot: 'bg-emerald-600' },
                 ] as const
               ).map((tab) => {
                 const active = typeFilter === tab.id;
@@ -274,7 +286,10 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                         aria-hidden="true"
                       />
                     )}
-                    <span className="relative z-10">{tab.label}</span>
+                    <span className="relative z-10 inline-flex items-center justify-center gap-1.5">
+                      {tab.dot && <span className={`h-1.5 w-1.5 rounded-full ${tab.dot}`} aria-hidden="true" />}
+                      {tab.label}
+                    </span>
                   </button>
                 );
               })}
@@ -355,21 +370,27 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                   aria-label={formatGroupDate(group.date)}
                   className="glass-surface rounded-2xl px-4 py-3"
                 >
-                  <div className="flex items-center justify-between pb-2.5 border-b border-[#29252B]/[0.06] ">
-                    <h2 className="text-[12px] font-medium text-slate-500 ">
-                      {formatGroupDate(group.date)}
-                    </h2>
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#29252B]/[0.06]">
+                    <div className="min-w-0">
+                      <h2 className="text-[12px] font-medium text-slate-500">
+                        {formatGroupDate(group.date)}
+                      </h2>
+                      <p className="mt-0.5 whitespace-nowrap text-[10px] font-medium tabular-nums text-slate-600">
+                        {group.income > 0 && <span className="text-emerald-600">In +{formatMoney(group.income, currency)}</span>}
+                        {group.income > 0 && group.expense > 0 && <span className="text-slate-500"> · </span>}
+                        {group.expense > 0 && <span className="text-[#D64560]">Out −{formatMoney(group.expense, currency)}</span>}
+                      </p>
+                    </div>
                     <span
-                      className={`text-[12px] font-semibold tabular-nums ${
+                      className={`shrink-0 text-[12px] font-semibold tabular-nums ${
                         group.net > 0
                           ? 'text-emerald-600'
                           : group.net < 0
-                            ? 'text-slate-900'
-                            : 'text-slate-500 '
+                            ? 'text-[#D64560]'
+                            : 'text-slate-500'
                       }`}
                     >
-                      {group.net > 0 ? '+' : ''}
-                      {formatMoney(group.net, currency)}
+                      {group.net > 0 ? '+' : ''}{formatMoney(group.net, currency)}
                     </span>
                   </div>
 

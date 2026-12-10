@@ -1,4 +1,5 @@
 import React from 'react';
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import type { Category, CurrencyCode, Subcategory, Transaction } from '../types/mino';
 import { formatMoney, formatShortDate, getPaymentMethodLabel, getTodayLocalDate } from '../utils/format';
@@ -86,14 +87,16 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       </div>
 
       <div
-        className={`text-[15px] font-semibold tabular-nums shrink-0 transition-colors duration-200 ${
-          isIncome
-            ? 'text-emerald-600'
-            : 'text-slate-900'
+        className={`inline-flex items-center gap-1 text-[15px] font-semibold tabular-nums shrink-0 transition-colors duration-200 ${
+          isIncome ? 'text-emerald-600' : 'text-[#D64560]'
         }`}
       >
-        {isIncome ? '+' : '−'}
-        {formatMoney(transaction.amount, currency)}
+        {isIncome ? (
+          <ArrowDownLeft className="h-[9px] w-[9px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
+        ) : (
+          <ArrowUpRight className="h-[9px] w-[9px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
+        )}
+        <span>{isIncome ? '+' : '−'}{formatMoney(transaction.amount, currency)}</span>
       </div>
     </motion.button>
   );

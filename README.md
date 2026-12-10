@@ -10,7 +10,7 @@
   A personal expense tracker built to make everyday money management simpler.
   <br />
   Designed and developed as an independent student project.
-</p>
+</pn>
 
 <p align="center">
   <a href="https://minoexpensetracker.vercel.app"><strong>✦ EXPLORE MINO LIVE ↗</strong></a>

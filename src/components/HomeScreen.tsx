@@ -115,8 +115,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <p className="text-[11.5px] text-slate-500 ">Income</p>
                   <p className="text-[11px] text-slate-500 ">This month</p>
                 </div>
-                <p className="text-[16px] font-semibold tabular-nums text-emerald-600  truncate">
-                  {summary.monthIncome > 0 ? '+' : ''}
+                <p className="text-[16px] font-semibold tabular-nums text-emerald-600 truncate">
+                  +
                   {formatMoney(summary.monthIncome, currency)}
                 </p>
               </div>
@@ -134,8 +134,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <p className="text-[11.5px] text-slate-500 ">Expenses</p>
                   <p className="text-[11px] text-slate-500 ">This month</p>
                 </div>
-                <p className="text-[16px] font-semibold tabular-nums text-slate-900  truncate">
-                  {summary.monthExpense > 0 ? '−' : ''}{formatMoney(summary.monthExpense, currency)}
+                <p className="text-[16px] font-semibold tabular-nums text-[#D64560] truncate">
+                  −{formatMoney(summary.monthExpense, currency)}
                 </p>
               </div>
             </div>
