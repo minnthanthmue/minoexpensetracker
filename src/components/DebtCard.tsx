@@ -4,7 +4,6 @@ import {
   Landmark,
   Users,
   Wallet,
-  ChevronRight,
   CalendarDays,
   Percent,
 } from 'lucide-react';
@@ -14,147 +13,103 @@ import type { Debt, DebtType } from '../types/debt';
 interface DebtCardProps {
   debt: Debt;
   currencySymbol?: string;
+  highestInterest?: boolean;
   onClick?: (debt: Debt) => void;
+  onLogPayment?: (debt: Debt) => void;
 }
 
-const DEBT_TYPE_INFO: Record<
-  DebtType,
-  { label: string; icon: React.ElementType }
-> = {
+const DEBT_TYPE_INFO: Record<DebtType, { label: string; icon: React.ElementType }> = {
   credit_card: { label: 'Credit card', icon: CreditCard },
   personal_loan: { label: 'Personal loan', icon: Landmark },
   borrowed: { label: 'Borrowed money', icon: Users },
-  other: { label: 'Other debt', icon: Wallet },
+  other: { label: 'Other', icon: Wallet },
+};
+
+const daysUntil = (value: string) => {
+  const due = new Date(`${value}T00:00:00`);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (Number.isNaN(due.getTime())) return null;
+  return Math.round((due.getTime() - today.getTime()) / 86400000);
 };
 
 export function DebtCard({
   debt,
   currencySymbol = '',
+  highestInterest = false,
   onClick,
+  onLogPayment,
 }: DebtCardProps) {
   const original = Math.max(0, Number(debt.original_amount) || 0);
   const balance = Math.max(0, Number(debt.outstanding_balance) || 0);
   const paid = Math.max(0, original - balance);
-
-  const progress =
-    original > 0
-      ? Math.min(100, Math.max(0, (paid / original) * 100))
-      : 0;
-
+  const progress = original > 0 ? Math.min(100, Math.max(0, (paid / original) * 100)) : 0;
   const typeInfo = DEBT_TYPE_INFO[debt.type];
   const Icon = typeInfo.icon;
+  const interest = Number(debt.interest_rate) || 0;
+  const minimum = Number(debt.minimum_payment) || 0;
+  const days = debt.due_date ? daysUntil(debt.due_date) : null;
+  const dueLabel = days === null
+    ? 'Not set'
+    : days < 0
+      ? `Overdue ${Math.abs(days)}d`
+      : days === 0
+        ? 'Due today'
+        : `Due in ${days} days`;
+  const dueWarning = days !== null && days < 7;
 
-  const formatMoney = (value: number) =>
-    `${currencySymbol}${new Intl.NumberFormat(undefined, {
-      maximumFractionDigits: 2,
-    }).format(value)}`;
-
-  const formatDueDate = (value: string) => {
-    const date = new Date(`${value}T00:00:00`);
-
-    if (Number.isNaN(date.getTime())) return value;
-
-    return new Intl.DateTimeFormat(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    }).format(date);
-  };
+  const money = (value: number) =>
+    `${currencySymbol}${new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)}`;
 
   return (
-    <button
-      type="button"
-      onClick={() => onClick?.(debt)}
-      className="group w-full rounded-3xl border border-white/70 bg-white/65 p-4 text-left shadow-[0_8px_30px_rgba(65,48,85,0.06)] backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_35px_rgba(65,48,85,0.10)] active:scale-[0.99] dark:border-white/[0.08] dark:bg-white/[0.055]"
-    >
-      {/* Header */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E9DDFB] to-[#DDE7FF] text-[#8065AE] dark:from-[#A58BD6]/20 dark:to-[#8E9FD8]/20 dark:text-[#C8B5F0]">
-            <Icon size={20} />
-          </div>
-
-          <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold text-[#302A36] dark:text-[#F5F2F8]">
-              {debt.name}
-            </h3>
-            <p className="mt-1 text-xs text-[#968D9A] dark:text-[#A9A2AE]">
-              {typeInfo.label}
-            </p>
-          </div>
-        </div>
-
-        <ChevronRight
-          size={18}
-          className="mt-1 shrink-0 text-[#A69CAA] transition-transform group-hover:translate-x-0.5"
-        />
-      </div>
-
-      {/* Balance */}
-      <div className="mt-5">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-[#968D9A] dark:text-[#A9A2AE]">
-          Remaining balance
-        </p>
-
-        <p className="mt-1 text-2xl font-semibold tracking-tight text-[#302A36] dark:text-[#F5F2F8]">
-          {formatMoney(balance)}
-        </p>
-      </div>
-
-      {/* Progress */}
-      <div className="mt-5">
-        <div className="mb-2 flex items-center justify-between text-xs">
-          <span className="text-[#968D9A] dark:text-[#A9A2AE]">
-            Repayment progress
+    <article className="rounded-2xl border border-white/75 bg-white/75 p-3 shadow-[0_6px_20px_-8px_rgba(65,48,85,0.07)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-white/[0.055]">
+      <button
+        type="button"
+        onClick={() => onClick?.(debt)}
+        className="block w-full min-w-0 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+        aria-label={`Edit ${debt.name}`}
+      >
+        <span className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#E9DDFB] to-[#DDE7FF] text-[#8065AE] dark:from-[#A58BD6]/20 dark:to-[#8E9FD8]/20 dark:text-[#C8B5F0]">
+            <Icon size={18} aria-hidden="true" />
           </span>
-          <span className="font-semibold text-[#8065AE] dark:text-[#C8B5F0]">
-            {progress.toFixed(0)}% paid
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold text-[#302A36] dark:text-[#F5F2F8]">{debt.name}</span>
+            <span className="block text-[10px] text-[#716978] dark:text-[#B8B2BF]">{typeInfo.label}</span>
           </span>
-        </div>
+          {highestInterest && (
+            <span className="shrink-0 rounded-full bg-[#FCE8F0] px-2 py-1 text-[9px] font-semibold text-[#8E4865] dark:bg-[#EABFD0]/15 dark:text-[#F1B8CE]">Highest interest</span>
+          )}
+        </span>
+        <span className="mt-3 flex items-end justify-between gap-2">
+          <span className="text-[10px] font-medium text-[#716978] dark:text-[#B8B2BF]">Remaining balance</span>
+          <span className="text-lg font-semibold tabular-nums text-[#302A36] dark:text-[#F5F2F8]">{money(balance)}</span>
+        </span>
+        <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#EDE8F1] dark:bg-white/[0.09]">
+          <span className="block h-full rounded-full bg-gradient-to-r from-[#B69AE3] to-[#91A7E6]" style={{ width: `${progress}%` }} />
+        </span>
+        <span className="mt-1.5 block text-[10px] text-[#716978] dark:text-[#B8B2BF]">{progress.toFixed(0)}% repaid</span>
+      </button>
 
-        <div className="h-2 overflow-hidden rounded-full bg-[#EDE8F1] dark:bg-white/[0.09]">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-[#B69AE3] to-[#91A7E6] transition-all duration-500"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-
-        <div className="mt-2 flex justify-between text-[10px] text-[#A49AA8] dark:text-[#938B9B]">
-          <span>Paid {formatMoney(paid)}</span>
-          <span>Original {formatMoney(original)}</span>
-        </div>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#F6F2FA] px-2 py-1 text-[10px] text-[#514B55] dark:bg-white/[0.06] dark:text-[#D4CFD9]">
+          <Percent size={10} aria-hidden="true" /> {interest > 0 ? `${interest}%` : 'Not set'}
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#F6F2FA] px-2 py-1 text-[10px] text-[#514B55] dark:bg-white/[0.06] dark:text-[#D4CFD9]">
+          <Wallet size={10} aria-hidden="true" /> {minimum > 0 ? money(minimum) : 'Not set'}
+        </span>
+        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] ${dueWarning ? 'bg-[#FCE8F0] text-[#8E4865] dark:bg-[#EABFD0]/15 dark:text-[#F1B8CE]' : 'bg-[#F6F2FA] text-[#514B55] dark:bg-white/[0.06] dark:text-[#D4CFD9]'}`}>
+          <CalendarDays size={10} aria-hidden="true" /> {dueLabel}
+        </span>
       </div>
 
-      {/* Details */}
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <div className="rounded-2xl bg-[#F6F2FA]/80 p-3 dark:bg-white/[0.045]">
-          <div className="flex items-center gap-1.5 text-[#968D9A] dark:text-[#A9A2AE]">
-            <Percent size={12} />
-            <span className="text-[10px]">Interest rate</span>
-          </div>
-          <p className="mt-1 text-sm font-semibold text-[#302A36] dark:text-[#F5F2F8]">
-            {Number(debt.interest_rate || 0)}%
-          </p>
-        </div>
-
-        <div className="rounded-2xl bg-[#F6F2FA]/80 p-3 dark:bg-white/[0.045]">
-          <div className="flex items-center gap-1.5 text-[#968D9A] dark:text-[#A9A2AE]">
-            <Wallet size={12} />
-            <span className="text-[10px]">Minimum payment</span>
-          </div>
-          <p className="mt-1 truncate text-sm font-semibold text-[#302A36] dark:text-[#F5F2F8]">
-            {formatMoney(Number(debt.minimum_payment) || 0)}
-          </p>
-        </div>
-      </div>
-
-      {/* Due date */}
-      {debt.due_date && (
-        <div className="mt-3 flex items-center gap-2 text-xs text-[#968D9A] dark:text-[#A9A2AE]">
-          <CalendarDays size={14} />
-          <span>Due {formatDueDate(debt.due_date)}</span>
-        </div>
-      )}
-    </button>
+      <button
+        type="button"
+        onClick={() => onLogPayment?.(debt)}
+        className="mt-3 min-h-10 w-full rounded-xl border border-[#C9B9E8]/65 bg-[#EEE9FA]/70 text-xs font-semibold text-[#4B3B78] transition hover:bg-[#EEE9FA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] dark:border-[#C9B9E8]/25 dark:bg-[#C9B9E8]/10 dark:text-[#D5C7F2]"
+      >
+        Log payment
+      </button>
+    </article>
   );
 }

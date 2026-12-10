@@ -63,10 +63,31 @@ export function DebtsScreen({
   const [showPlanner, setShowPlanner] = useState(false);
   const [actionError, setActionError] = useState('');
   const [savingAction, setSavingAction] = useState(false);
+  const [sortBy, setSortBy] = useState<'interest' | 'balance' | 'due'>('interest');
 
   const activeDebts = debts.filter(
     (debt) => Number(debt.outstanding_balance) > 0
   );
+
+  const sortedDebts = useMemo(() => {
+    const copy = [...debts];
+    if (sortBy === 'interest') {
+      return copy.sort((a, b) => (Number(b.interest_rate) || 0) - (Number(a.interest_rate) || 0));
+    }
+    if (sortBy === 'balance') {
+      return copy.sort((a, b) => (Number(b.outstanding_balance) || 0) - (Number(a.outstanding_balance) || 0));
+    }
+    return copy.sort((a, b) => {
+      if (!a.due_date) return 1;
+      if (!b.due_date) return -1;
+      return a.due_date.localeCompare(b.due_date);
+    });
+  }, [debts, sortBy]);
+
+  const highestInterestDebtId = useMemo(() => {
+    const candidates = activeDebts.filter((debt) => Number(debt.interest_rate) > 0);
+    return candidates.sort((a, b) => Number(b.interest_rate) - Number(a.interest_rate))[0]?.id ?? null;
+  }, [activeDebts]);
 
   const formatMoney = (value: number) =>
     `${currencySymbol}${new Intl.NumberFormat(undefined, {
@@ -323,6 +344,28 @@ export function DebtsScreen({
           </button>
         </div>
 
+        <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl bg-[#F0ECF5] p-1 dark:bg-white/[0.06]" role="group" aria-label="Sort debts">
+          {([
+            ['interest', 'Interest'],
+            ['balance', 'Balance'],
+            ['due', 'Due date'],
+          ] as const).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setSortBy(value)}
+              aria-pressed={sortBy === value}
+              className={`min-h-10 rounded-lg px-2 text-[11px] font-medium transition focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
+                sortBy === value
+                  ? 'border-2 border-[#C9B9E8] bg-white text-[#4B3B78] shadow-sm dark:bg-[#302B38] dark:text-[#D5C7F2]'
+                  : 'text-[#716978] dark:text-[#B8B2BF]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         {loading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((item) => (
@@ -357,12 +400,22 @@ export function DebtsScreen({
           </div>
         ) : (
           <div className="space-y-3">
-            {debts.map((debt) => (
+            {sortedDebts.map((debt) => (
               <DebtCard
                 key={debt.id}
                 debt={debt}
                 currencySymbol={currencySymbol}
-                onClick={setSelectedDebt}
+                highestInterest={sortBy === 'interest' && debt.id === highestInterestDebtId}
+                onClick={(item) => {
+                  setEditingDebt(item);
+                  setShowDebtModal(true);
+                }}
+                onLogPayment={(item) => {
+                  setSelectedDebt(item);
+                  setShowPaymentForm(true);
+                  setPaymentAmount('');
+                  setPaymentError('');
+                }}
               />
             ))}
           </div>
