@@ -299,7 +299,7 @@ function MinoApp({
           className={`mx-auto min-h-0 w-full max-w-[430px] flex-1 px-4 pt-[calc(env(safe-area-inset-top,0px)+16px)] ${
             activeTab === 'settings'
               ? 'pb-0'
-              : 'pb-[calc(96px+env(safe-area-inset-bottom,0px))]'
+              : 'pb-[calc(112px+env(safe-area-inset-bottom,0px))]'
           }`}
         >
           <OfflineIndicator />

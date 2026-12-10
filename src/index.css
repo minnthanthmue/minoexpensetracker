@@ -211,9 +211,9 @@
   .liquid-glass-nav {
     background: linear-gradient(
       135deg,
-      rgba(255, 255, 255, 0.76) 0%,
-      rgba(255, 252, 254, 0.68) 50%,
-      rgba(247, 250, 255, 0.72) 100%
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(255, 252, 254, 0.85) 50%,
+      rgba(247, 250, 255, 0.86) 100%
     );
     -webkit-backdrop-filter: blur(16px) saturate(150%);
     backdrop-filter: blur(16px) saturate(150%);
@@ -239,8 +239,8 @@
   .dark .liquid-glass-nav {
     background: linear-gradient(
       105deg,
-      rgba(38, 34, 46, 0.74) 0%,
-      rgba(26, 25, 34, 0.66) 100%
+      rgba(38, 34, 46, 0.88) 0%,
+      rgba(26, 25, 34, 0.86) 100%
     );
     -webkit-backdrop-filter: blur(16px) saturate(145%);
     backdrop-filter: blur(16px) saturate(145%);
@@ -366,5 +366,41 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+
+/* Responsive form controls: prevent native date fields from widening sheets. */
+input[type="date"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.transaction-modal-scroll,
+.debt-modal-scroll {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass-nav,
+  .glass-surface,
+  .glass-subtle,
+  .glass-transaction-modal,
+  .transaction-modal-footer {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .liquid-glass-nav {
+    background: rgba(255, 250, 248, 0.96);
+  }
+
+  .dark .liquid-glass-nav {
+    background: rgba(27, 25, 34, 0.96);
   }
 }
