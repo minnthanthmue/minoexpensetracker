@@ -190,7 +190,7 @@ export function DebtsScreen({
     : [];
 
   return (
-    <div className="min-h-full space-y-6 pb-28 text-[#302A36] dark:text-[#F5F2F8]">
+    <div className="min-h-full space-y-6 text-[#302A36] dark:text-[#F5F2F8]">
       <header className="flex items-center gap-3 px-1">
         <button
           type="button"

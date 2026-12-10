@@ -55,8 +55,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const totalDebt = debts.reduce((total, debt) => total + Math.max(0, Number(debt.outstanding_balance) || 0), 0);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-4">
+    <div className="space-y-5">
+      <div className="space-y-3">
 
         {/* Top Greeting Row with App Logo */}
         <header className="flex items-center justify-between gap-4 px-1">
@@ -64,10 +64,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <img
               src="/mino-logo.png"
               alt="mino"
-              className="h-10 w-10 object-contain shrink-0"
+              className="h-9 w-9 object-contain shrink-0"
             />
             <div>
-              <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
+              <h1 className="text-[19px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
                 {getGreeting()}{username ? `, ${username}` : ''}
               </h1>
               <p className="mt-0.5 text-[13px] text-[#89838D] dark:text-[#A29CA8]">
@@ -80,7 +80,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Tier 1 Hero Balance Glass Surface */}
         <section
           aria-label="Balance overview"
-          className="glass-hero rounded-3xl p-5 space-y-5"
+          className="glass-hero rounded-3xl p-[18px] space-y-4"
         >
           <div>
             <p className="text-[13px] font-medium text-[#6D6771] dark:text-[#A29CA8]">
@@ -143,7 +143,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <span className="min-w-0">
               <span className="block text-xs font-medium text-[#6D6771] dark:text-[#A29CA8]">Debt remaining</span>
               <span className="mt-0.5 block truncate text-base font-semibold tabular-nums text-[#8E4865] dark:text-[#F1B8CE]">
-                {formatMoney(totalDebt, currency)} remaining
+                {formatMoney(totalDebt, currency)}
               </span>
             </span>
           </span>

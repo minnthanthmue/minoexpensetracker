@@ -1287,7 +1287,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   );
 
   return (
-    <div className="space-y-6 pb-[104px]">
+    <div className="space-y-6">
       {/* Header and timeframe */}
       <header className="space-y-3 px-1">
         <div className="space-y-1">

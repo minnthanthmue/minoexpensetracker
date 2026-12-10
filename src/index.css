@@ -194,8 +194,8 @@
 .liquid-glass-nav {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.88) 0%,
-    rgba(255, 251, 250, 0.8) 100%
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 251, 250, 0.91) 100%
   );
   border: 1px solid rgba(255, 255, 255, 0.82);
   box-shadow:
@@ -211,9 +211,9 @@
   .liquid-glass-nav {
     background: linear-gradient(
       135deg,
-      rgba(255, 255, 255, 0.88) 0%,
-      rgba(255, 252, 254, 0.85) 50%,
-      rgba(247, 250, 255, 0.86) 100%
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(255, 252, 254, 0.92) 50%,
+      rgba(247, 250, 255, 0.93) 100%
     );
     -webkit-backdrop-filter: blur(16px) saturate(150%);
     backdrop-filter: blur(16px) saturate(150%);
@@ -223,8 +223,8 @@
 .dark .liquid-glass-nav {
   background: linear-gradient(
     180deg,
-    rgba(34, 32, 42, 0.9) 0%,
-    rgba(26, 25, 32, 0.86) 100%
+    rgba(34, 32, 42, 0.94) 0%,
+    rgba(26, 25, 32, 0.92) 100%
   );
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
@@ -239,11 +239,19 @@
   .dark .liquid-glass-nav {
     background: linear-gradient(
       105deg,
-      rgba(38, 34, 46, 0.88) 0%,
-      rgba(26, 25, 34, 0.86) 100%
+      rgba(38, 34, 46, 0.94) 0%,
+      rgba(26, 25, 34, 0.92) 100%
     );
     -webkit-backdrop-filter: blur(16px) saturate(145%);
     backdrop-filter: blur(16px) saturate(145%);
+  }
+}
+
+
+/* Mobile-native tactile feedback for tappable controls. */
+@media (hover: none) and (pointer: coarse) {
+  button:not(:disabled):not(.no-tactile):active {
+    transform: scale(0.98);
   }
 }
 
@@ -402,5 +410,20 @@ input[type="date"] {
 
   .dark .liquid-glass-nav {
     background: rgba(27, 25, 34, 0.96);
+  }
+}
+
+
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass-nav {
+    background: rgba(255, 251, 250, 0.98);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .dark .liquid-glass-nav {
+    background: rgba(27, 25, 34, 0.98);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

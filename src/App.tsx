@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   Check,
   History,
   Home,
+  Landmark,
   PieChart,
   Plus,
   Settings as SettingsIcon,
@@ -249,6 +250,11 @@ function MinoApp({
       icon: PieChart,
     },
     {
+      id: 'debts',
+      label: 'Debts',
+      icon: Landmark,
+    },
+    {
       id: 'settings',
       label: 'Settings',
       icon: SettingsIcon,
@@ -329,35 +335,12 @@ function MinoApp({
           )}
         </AnimatePresence>
 
-        {/* Desktop application navigation */}
-        <header className="relative z-20 hidden border-b border-black/[0.06] bg-white/55 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#191820]/55 md:block">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-8 px-8 py-3.5">
-            <button type="button" onClick={() => setActiveTab('home')} className="text-lg font-semibold tracking-[-0.04em] text-[#29252B] dark:text-[#F5F2F8]" aria-label="Mino home">mino<span className="text-[#A99ACD]">.</span></button>
-            <nav aria-label="Desktop navigation" className="flex items-center gap-1">
-              {[
-                { id: 'home' as const, label: 'Home' },
-                { id: 'history' as const, label: 'History' },
-                { id: 'insights' as const, label: 'Insights' },
-                { id: 'debts' as const, label: 'Debts' },
-                { id: 'settings' as const, label: 'Settings' },
-              ].map((item) => (
-                <button key={item.id} type="button" onClick={() => setActiveTab(item.id)} aria-current={activeTab === item.id ? 'page' : undefined} className={`min-h-10 rounded-lg px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A99ACD] ${activeTab === item.id ? 'bg-black/[0.045] text-[#29252B] dark:bg-white/[0.08] dark:text-white' : 'text-[#77717F] hover:bg-black/[0.03] dark:text-[#A29CA8] dark:hover:bg-white/[0.04]'}`}>
-                  {item.label}
-                </button>
-              ))}
-            </nav>
-            <button type="button" onClick={openAddModal} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#29252B] px-4 text-xs font-semibold text-white transition hover:bg-[#433D48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A99ACD] dark:bg-white dark:text-[#24212D] dark:hover:bg-[#E8E4EC]">
-              <Plus className="h-4 w-4" aria-hidden="true" /> Add transaction
-            </button>
-          </div>
-        </header>
-
         {/* Main content */}
         <main
-          className={`mx-auto min-h-0 w-full flex-1 pt-[calc(env(safe-area-inset-top,0px)+16px)] md:pt-8 ${
+          className={`mx-auto min-h-0 w-full max-w-[430px] flex-1 px-4 pt-[calc(env(safe-area-inset-top,0px)+12px)] ${
             activeTab === 'settings'
-              ? 'max-w-5xl px-4 md:px-8 pb-0'
-              : `max-w-[430px] px-4 ${activeTab === 'insights' || activeTab === 'debts' ? 'pb-0' : 'pb-[calc(112px+env(safe-area-inset-bottom,0px))]'}`
+              ? 'pb-0'
+              : 'pb-[calc(7rem+env(safe-area-inset-bottom,0px))]'
           }`}
         >
           <OfflineIndicator />
@@ -478,147 +461,84 @@ function MinoApp({
         </main>
 
         {/* ---------------------------------------------
-            Floating bottom navigation
+            Floating mobile navigation
         --------------------------------------------- */}
 
         <nav
           aria-label="Main navigation"
-          className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-30 mx-auto w-auto max-w-[410px] rounded-full liquid-glass-nav p-1.5 md:hidden"
+          className="fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] z-40 mx-auto w-auto max-w-[430px] rounded-[28px] liquid-glass-nav px-1.5 py-1.5"
         >
           <LayoutGroup id="mino-nav">
-            <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_64px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-0.5">
-
-              {/* Home and History */}
-              {navItems.slice(0, 2).map((item) => {
+            <div className="grid w-full grid-cols-6 items-center gap-0.5">
+              {navItems.map((item, index) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
 
                 return (
-                  <motion.button
-                    key={item.id}
-                    type="button"
-                    whileTap={{ scale: 0.96 }}
-                    transition={{
-                      duration: 0.14,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    onClick={() => setActiveTab(item.id)}
-                    aria-current={active ? 'page' : undefined}
-                    className="relative flex min-h-[46px] min-w-0 select-none flex-col items-center justify-center gap-1 rounded-full px-0.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="mino-liquid-glass-pill"
+                  <Fragment key={item.id}>
+                    {index === 3 && (
+                      <motion.button
+                        key="add-transaction"
+                        type="button"
+                        aria-label="Add transaction"
+                        onClick={openAddModal}
+                        whileTap={{ scale: 0.92, y: -1 }}
                         transition={{
                           type: 'spring',
-                          stiffness: 420,
-                          damping: 36,
-                          mass: 0.85,
+                          stiffness: 460,
+                          damping: 26,
+                          mass: 0.72,
                         }}
-                        className="absolute inset-0 rounded-full bg-linear-to-br from-[#EEE9FA]/92 via-[#FCE8F0]/78 to-[#E5F0FC]/84 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.9),0_1px_3px_rgba(68,52,92,0.06)] dark:from-[#C9B9E8]/24 dark:via-[#EABFD0]/15 dark:to-[#BBD3F0]/20 dark:shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.16)]"
-                        aria-hidden="true"
-                      />
+                        className="relative z-20 mx-auto flex h-[52px] w-[52px] -translate-y-2 items-center justify-center rounded-[19px] border border-white/90 bg-linear-to-br from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-[#4B3B78] shadow-[0_8px_18px_-8px_rgba(68,52,92,0.3),inset_0_1px_1px_rgba(255,255,255,0.98)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] dark:border-white/25 dark:from-[#EABFD0]/40 dark:via-[#C9B9E8]/38 dark:to-[#BBD3F0]/38 dark:text-[#F5F2F8] dark:shadow-[0_8px_18px_-8px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)]"
+                      >
+                        <Plus className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+                      </motion.button>
                     )}
 
-                    <Icon
-                      className={`relative z-10 h-[19px] w-[19px] transition-all duration-200 ease-out ${
-                        active
-                          ? 'scale-[1.03] text-[#4B3B78] dark:text-[#D5C7F2]'
-                          : 'scale-100 text-[#89838D] dark:text-[#9C99A3]'
-                      }`}
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-
-                    <span
-                      className={`relative z-10 text-[10.5px] leading-none tracking-tight transition-colors duration-200 ease-out ${
-                        active
-                          ? 'font-semibold text-[#4B3B78] dark:text-[#D5C7F2]'
-                          : 'font-normal text-[#6D6771] dark:text-[#9C99A3]'
-                      }`}
+                    <motion.button
+                      key={item.id}
+                      type="button"
+                      whileTap={{ scale: 0.94 }}
+                      transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                      onClick={() => setActiveTab(item.id)}
+                      aria-current={active ? 'page' : undefined}
+                      aria-label={item.label}
+                      className="relative flex min-h-[52px] min-w-0 select-none flex-col items-center justify-center gap-1 rounded-[20px] px-0.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
                     >
-                      {item.label}
-                    </span>
-                  </motion.button>
-                );
-              })}
+                      {active && (
+                        <motion.span
+                          layoutId="mino-liquid-glass-pill"
+                          transition={{
+                            type: 'spring',
+                            stiffness: 420,
+                            damping: 36,
+                            mass: 0.85,
+                          }}
+                          className="absolute inset-0 rounded-[20px] border border-white/70 bg-linear-to-br from-[#EEE9FA]/95 via-[#FCE8F0]/82 to-[#E5F0FC]/88 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.9),0_1px_3px_rgba(68,52,92,0.06)] dark:border-white/10 dark:from-[#C9B9E8]/25 dark:via-[#EABFD0]/16 dark:to-[#BBD3F0]/22 dark:shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.16)]"
+                          aria-hidden="true"
+                        />
+                      )}
 
-              {/* Center add transaction button */}
-              <motion.button
-                type="button"
-                aria-label="Add transaction"
-                onClick={openAddModal}
-                whileTap={{
-                  scale: 0.92,
-                  y: -2,
-                }}
-                transition={{
-                  type: 'spring',
-                  stiffness: 460,
-                  damping: 26,
-                  mass: 0.72,
-                }}
-                className="relative z-20 mx-auto flex h-[60px] w-[60px] -translate-y-2 items-center justify-center rounded-full border border-white/90 bg-linear-to-br from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-[#4B3B78] shadow-[0_8px_18px_-8px_rgba(68,52,92,0.3),inset_0_1px_1px_rgba(255,255,255,0.98)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] dark:border-white/25 dark:from-[#EABFD0]/40 dark:via-[#C9B9E8]/38 dark:to-[#BBD3F0]/38 dark:text-[#F5F2F8] dark:shadow-[0_8px_18px_-8px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)]"
-              >
-                <Plus
-                  className="h-6 w-6"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-              </motion.button>
-
-              {/* Insights and Settings */}
-              {navItems.slice(2).map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-
-                return (
-                  <motion.button
-                    key={item.id}
-                    type="button"
-                    whileTap={{ scale: 0.96 }}
-                    transition={{
-                      duration: 0.14,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    onClick={() => setActiveTab(item.id)}
-                    aria-current={active ? 'page' : undefined}
-                    className="relative flex min-h-[46px] min-w-0 select-none flex-col items-center justify-center gap-1 rounded-full px-0.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="mino-liquid-glass-pill"
-                        transition={{
-                          type: 'spring',
-                          stiffness: 420,
-                          damping: 36,
-                          mass: 0.85,
-                        }}
-                        className="absolute inset-0 rounded-full bg-linear-to-br from-[#EEE9FA]/92 via-[#FCE8F0]/78 to-[#E5F0FC]/84 dark:from-[#C9B9E8]/24 dark:via-[#EABFD0]/15 dark:to-[#BBD3F0]/20"
+                      <Icon
+                        className={`relative z-10 h-[18px] w-[18px] transition-colors duration-200 ${
+                          active
+                            ? 'text-[#4B3B78] dark:text-[#D5C7F2]'
+                            : 'text-[#89838D] dark:text-[#A6A1AD]'
+                        }`}
+                        strokeWidth={active ? 2 : 1.75}
                         aria-hidden="true"
                       />
-                    )}
-
-                    <Icon
-                      className={`relative z-10 h-[19px] w-[19px] transition-colors duration-200 ${
-                        active
-                          ? 'text-[#4B3B78] dark:text-[#D5C7F2]'
-                          : 'text-[#89838D] dark:text-[#9C99A3]'
-                      }`}
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-
-                    <span
-                      className={`relative z-10 text-[10px] leading-none ${
-                        active
-                          ? 'font-semibold text-[#4B3B78] dark:text-[#D5C7F2]'
-                          : 'text-[#6D6771] dark:text-[#9C99A3]'
-                      }`}
-                    >
-                      {item.label}
-                    </span>
-                  </motion.button>
+                      <span
+                        className={`relative z-10 max-w-full truncate text-[9px] leading-none tracking-tight transition-colors duration-200 ${
+                          active
+                            ? 'font-semibold text-[#4B3B78] dark:text-[#D5C7F2]'
+                            : 'font-medium text-[#6D6771] dark:text-[#A6A1AD]'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </motion.button>
+                  </Fragment>
                 );
               })}
             </div>

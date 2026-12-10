@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import {
   CalendarDays,
@@ -162,7 +163,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   --------------------------------------------- */
 
   const [showAccountDetails, setShowAccountDetails] = useState(false);
-  const [activeSettingsSection, setActiveSettingsSection] = useState('settings-account');
   const [showBudgetHistory, setShowBudgetHistory] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
   const [showDataTools, setShowDataTools] = useState(false);
@@ -182,12 +182,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const budgetTimerRef = useRef<number | null>(null);
 
   const currencyMeta = getCurrencyMeta(settings.currency);
-
-  const budgetIsDirty =
-    budgetInput.trim() !==
-    (settings.monthlyBudget === null
-      ? ''
-      : String(settings.monthlyBudget));
 
   /* ---------------------------------------------
      Category management
@@ -264,6 +258,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [showEmailForm, setShowEmailForm] = useState(false);
 
   const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [activeEditSheet, setActiveEditSheet] = useState<'name' | 'budget' | null>(null);
 
   const [confirmSignOut, setConfirmSignOut] = useState(false);
 
@@ -272,9 +267,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const copyTimerRef = useRef<number | null>(null);
-
-  const usernameIsDirty =
-    usernameInput.trim() !== savedUsername.trim();
 
   const profileBusy = profileLoading || avatarLoading;
 
@@ -303,6 +295,23 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     setAvatarPreviewUrl(avatarUrl);
     setAvatarLoadFailed(false);
   }, [avatarUrl]);
+
+  useEffect(() => {
+    if (!activeEditSheet) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setActiveEditSheet(null);
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [activeEditSheet]);
 
   useEffect(() => {
     return () => {
@@ -337,10 +346,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
      Save display name
   --------------------------------------------- */
 
-  const handleSaveUsername = async (e?: React.FormEvent) => {
+  const handleSaveUsername = async (e?: React.FormEvent): Promise<boolean> => {
     e?.preventDefault();
 
-    if (profileBusy) return;
+    if (profileBusy) return false;
 
     const trimmed = usernameInput.trim();
 
@@ -349,7 +358,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         text: 'Display name cannot be empty.',
         isError: true,
       });
-      return;
+      return false;
     }
 
     if (trimmed.length > 30) {
@@ -357,7 +366,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         text: 'Display name must be 30 characters or fewer.',
         isError: true,
       });
-      return;
+      return false;
     }
 
     setProfileLoading(true);
@@ -378,6 +387,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       setProfileMessage({
         text: 'Display name updated successfully.',
       });
+      return true;
     } catch (error) {
       setProfileMessage({
         text:
@@ -386,6 +396,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             : 'Could not update display name.',
         isError: true,
       });
+      return false;
     } finally {
       setProfileLoading(false);
     }
@@ -786,7 +797,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
      Budget handler
   --------------------------------------------- */
 
-  const handleBudgetSave = (e?: React.FormEvent) => {
+  const handleBudgetSave = (e?: React.FormEvent): boolean => {
     e?.preventDefault();
 
     const trimmed = budgetInput.trim();
@@ -797,14 +808,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       });
 
       showBudgetFeedback('Budget cleared');
-      return;
+      return true;
     }
 
     const parsed = Number.parseFloat(trimmed);
 
     if (!Number.isFinite(parsed) || parsed <= 0) {
       showBudgetFeedback('Enter a valid amount');
-      return;
+      return false;
     }
 
     const roundedBudget =
@@ -814,7 +825,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
     if (roundedBudget <= 0) {
       showBudgetFeedback('Enter an amount above zero');
-      return;
+      return false;
     }
 
     onUpdateSettings({
@@ -822,6 +833,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     });
 
     showBudgetFeedback('Saved');
+    return true;
   };
 
   /* ---------------------------------------------
@@ -1134,74 +1146,49 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     'rounded-2xl border border-white/[0.85] bg-white/[0.72] backdrop-blur-[16px] shadow-[0_8px_24px_-6px_rgba(24,24,27,0.06)] dark:border-white/[0.10] dark:bg-[#24212D]/75 dark:shadow-[0_8px_24px_-6px_rgba(0,0,0,0.18)]';
 
   const tileClass =
-    'flex min-h-[104px] flex-col items-start justify-between rounded-2xl border border-white/[0.85] bg-white/65 p-3.5 text-left shadow-[0_4px_14px_-5px_rgba(24,24,27,0.05)] transition-all hover:bg-white/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/[0.09] dark:bg-white/[0.04] dark:hover:bg-white/[0.08]';
+    'flex min-h-[52px] w-full flex-row items-center justify-start gap-3 rounded-xl border border-white/[0.85] bg-white/65 px-2.5 py-2 text-left shadow-[0_4px_14px_-5px_rgba(24,24,27,0.05)] transition-all hover:bg-white/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/[0.09] dark:bg-white/[0.04] dark:hover:bg-white/[0.08]';
 
   /* ---------------------------------------------
      Render
   --------------------------------------------- */
 
-  const settingsSections = [
-    { id: 'settings-account', label: 'Account', icon: UserRound },
-    { id: 'settings-financial', label: 'Financial', icon: Coins },
-    { id: 'settings-categories', label: 'Categories', icon: Tag },
-    { id: 'settings-data', label: 'Data & App', icon: Database },
-    { id: 'settings-danger', label: 'Danger Zone', icon: LockKeyhole },
-  ];
-
-  const jumpToSettingsSection = (id: string) => {
-    setActiveSettingsSection(id);
-    document.getElementById(id)?.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      block: 'start',
-    });
-  };
-
   const microHeaderClass = 'px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#77717F] dark:text-[#A29CA8]';
 
-  return (
-    <div className="mx-auto max-w-4xl pb-28 md:pb-12">
+  const openNameEditor = () => {
+    setUsernameInput(savedUsername);
+    setProfileMessage(null);
+    setActiveEditSheet('name');
+  };
 
-      {/* Page heading */}
-      <header className="mb-7 flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
-            Settings
-          </h1>
-          <p className="mt-1 text-sm text-[#77717F] dark:text-[#A29CA8]">
-            Manage your account and preferences
-          </p>
-        </div>
-        <span className="hidden rounded-full border border-black/[0.07] bg-white/55 px-3 py-1.5 text-xs font-medium text-[#77717F] backdrop-blur-md dark:border-white/[0.10] dark:bg-white/[0.04] dark:text-[#B5AFBB] md:inline-flex">
-          Personal settings
-        </span>
+  const openBudgetEditor = () => {
+    setBudgetInput(settings.monthlyBudget === null ? '' : String(settings.monthlyBudget));
+    setActiveEditSheet('budget');
+  };
+
+  const saveEditSheet = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (activeEditSheet === 'name') {
+      const saved = await handleSaveUsername();
+      if (saved) setActiveEditSheet(null);
+      return;
+    }
+
+    if (activeEditSheet === 'budget' && handleBudgetSave()) {
+      setActiveEditSheet(null);
+    }
+  };
+
+  return (
+    <>
+    <div className="mx-auto w-full max-w-[430px] pb-[calc(7rem+env(safe-area-inset-bottom,0px))]">
+      <header className="mb-5 px-1">
+        <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">Settings</h1>
+        <p className="mt-1 text-[13px] text-[#77717F] dark:text-[#A29CA8]">Manage your account and preferences</p>
       </header>
 
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-[184px_minmax(0,1fr)] md:gap-10">
-        <aside className="sticky top-6 hidden h-fit self-start md:block" aria-label="Settings sections">
-          <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#89838D] dark:text-[#A29CA8]">Settings menu</p>
-          <nav className="space-y-1">
-            {settingsSections.map((item) => {
-              const Icon = item.icon;
-              const active = activeSettingsSection === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => jumpToSettingsSection(item.id)}
-                  aria-current={active ? 'location' : undefined}
-                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A99ACD] ${active ? 'bg-white/75 text-[#3D3548] shadow-sm ring-1 ring-black/[0.05] dark:bg-white/[0.07] dark:text-[#F5F2F8] dark:ring-white/[0.08]' : 'text-[#77717F] hover:bg-white/50 dark:text-[#A29CA8] dark:hover:bg-white/[0.04]'}`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
-
-        <div className="min-w-0 max-w-xl space-y-6">
+      <div className="space-y-6">
           <div id="settings-account" className="scroll-mt-8 space-y-2">
-            <p className={microHeaderClass}>Account</p>
+            <p className={microHeaderClass}>Your profile</p>
             <section
               aria-label="User profile"
               className={`${surfaceClass} overflow-hidden`}
@@ -1274,30 +1261,25 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </div>
           </div>
 
-          {/* Display name */}
-          <form onSubmit={handleSaveUsername} className="flex min-h-[68px] items-center gap-3 border-y border-black/[0.06] py-3 dark:border-white/[0.08]">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEE9FA] text-[#5E4B8A] dark:bg-white/[0.07] dark:text-[#D5C7F2]">
+          {/* Display name editor row */}
+          <button
+            type="button"
+            onClick={openNameEditor}
+            disabled={profileBusy}
+            className="-mx-1 flex min-h-[52px] w-full items-center gap-3 rounded-xl px-1 text-left transition-colors active:scale-[0.99] active:bg-black/[0.025] disabled:opacity-60 dark:active:bg-white/[0.05]"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEE9FA] text-[#5E4B8A] dark:bg-white/[0.07] dark:text-[#D5C7F2]">
               <UserRound className="h-4 w-4" strokeWidth={1.8} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <label htmlFor="profile-username" className="block text-xs font-semibold text-[#29252B] dark:text-[#F5F2F8]">Display name</label>
-              <p className="mt-0.5 text-[11px] text-[#89838D] dark:text-[#A29CA8]">Shown on your home screen</p>
-            </div>
-            <div className="flex min-w-0 max-w-[48%] flex-col items-end gap-1">
-              <input
-                id="profile-username"
-                type="text"
-                value={usernameInput}
-                onChange={(e) => setUsernameInput(e.target.value)}
-                onBlur={() => { if (usernameIsDirty) void handleSaveUsername(); }}
-                maxLength={30}
-                placeholder="Your name"
-                autoComplete="nickname"
-                className="min-h-10 w-full min-w-0 rounded-lg border border-transparent bg-black/[0.025] px-2.5 text-right text-xs font-medium text-[#29252B] outline-none transition focus:border-[#B8A9D5] focus:bg-white/70 dark:bg-white/[0.04] dark:text-[#F5F2F8] dark:focus:bg-white/[0.07]"
-              />
-              {!usernameIsDirty && savedUsername && <span className="text-[10px] text-[#56816E] dark:text-[#9BC7AA]">Saved ✓</span>}
-            </div>
-          </form>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-medium text-[#29252B] dark:text-[#F5F2F8]">Display name</span>
+              <span className="mt-0.5 block truncate text-[11px] text-[#89838D] dark:text-[#A29CA8]">Shown on your home screen</span>
+            </span>
+            <span className="flex max-w-[42%] min-w-0 items-center gap-1.5">
+              <span className="truncate text-xs font-medium text-[#6D6771] dark:text-[#C9C3CE]">{savedUsername || 'Add name'}</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#89838D]" aria-hidden="true" />
+            </span>
+          </button>
 
           {/* Email and password */}
           <div className="divide-y divide-[#29252B]/[0.06] dark:divide-white/[0.08]">
@@ -1313,7 +1295,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 setProfileMessage(null);
               }}
               aria-expanded={showEmailForm}
-              className="flex min-h-[54px] w-full items-center gap-3 text-left disabled:opacity-60"
+              className="flex min-h-[52px] w-full items-center gap-3 rounded-xl text-left transition-colors active:scale-[0.99] active:bg-black/[0.025] disabled:opacity-60 dark:active:bg-white/[0.05]"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-[#BBD3F0]/15 dark:text-[#A9CEF7]">
                 <Mail className="h-4 w-4" strokeWidth={1.75} />
@@ -1390,7 +1372,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 setProfileMessage(null);
               }}
               aria-expanded={showPasswordForm}
-              className="flex min-h-[54px] w-full items-center gap-3 text-left disabled:opacity-60"
+              className="flex min-h-[52px] w-full items-center gap-3 rounded-xl text-left transition-colors active:scale-[0.99] active:bg-black/[0.025] disabled:opacity-60 dark:active:bg-white/[0.05]"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEE9FA] text-[#4B3B78] dark:bg-[#C9B9E8]/15 dark:text-[#CBBBF0]">
                 <LockKeyhole className="h-4 w-4" strokeWidth={1.75} />
@@ -1582,7 +1564,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
 
           <div id="settings-financial" className="scroll-mt-8 space-y-2">
-            <p className={microHeaderClass}>Financial</p>
+            <p className={microHeaderClass}>Financial preferences</p>
             <section
         aria-label="Financial preferences"
         className={`${surfaceClass} overflow-hidden`}
@@ -1590,7 +1572,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         <div className="divide-y divide-[#29252B]/[0.06] px-4 dark:divide-white/[0.08]">
 
           {/* Currency */}
-          <div className="flex items-center justify-between gap-4 py-4">
+          <div className="flex min-h-[52px] items-center justify-between gap-3 py-2">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-white/[0.07] dark:text-[#A9CEF7]"><Coins className="h-4 w-4" /></div>
               <div className="min-w-0">
@@ -1632,54 +1614,34 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </div>
           </div>
 
-          {/* Monthly budget */}
-          <form
-            onSubmit={handleBudgetSave}
-            className="flex items-center justify-between gap-3 py-4"
+          {/* Monthly budget editor row */}
+          <button
+            type="button"
+            onClick={openBudgetEditor}
+            className="flex min-h-[52px] w-full items-center gap-3 rounded-xl py-2 text-left transition-colors active:scale-[0.99] active:bg-black/[0.025] dark:active:bg-white/[0.05]"
           >
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-white/[0.07] dark:text-[#A9CEF7]">
-                <Target className="h-4 w-4" />
-              </div>
-              <div className="min-w-0">
-                <label htmlFor="monthly-budget" className="block text-sm font-medium text-[#29252B] dark:text-[#F5F2F8]">
-                  Monthly budget
-                </label>
-                <p className={helperTextClass}>
-                  {settings.monthlyBudget === null
-                    ? 'Set a target to see spending pace on Home.'
-                    : 'Monthly spending limit'}
-                </p>
-                {budgetStatus && (
-                  <span role="status" className="mt-1 block text-[10px] font-medium text-[#56816E] dark:text-[#9BC7AA]">
-                    {budgetStatus === 'Saved' ? 'Saved ✓' : budgetStatus}
-                  </span>
-                )}
-              </div>
-            </div>
-            <div className="w-[42%] max-w-[170px] shrink-0">
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#6D6771] dark:text-[#A29CA8]">
-                  {currencyMeta.symbol}
-                </span>
-                <input
-                  id="monthly-budget"
-                  type="number"
-                  inputMode="decimal"
-                  step={currencyMeta.decimals === 0 ? '1' : '0.01'}
-                  min={currencyMeta.decimals === 0 ? '1' : '0.01'}
-                  value={budgetInput}
-                  onChange={(e) => setBudgetInput(e.target.value)}
-                  onBlur={() => { if (budgetIsDirty) handleBudgetSave(); }}
-                  placeholder="Set target"
-                  className={`${inputClass} pl-9 text-right tabular-nums`}
-                />
-              </div>
-            </div>
-          </form>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-white/[0.07] dark:text-[#A9CEF7]">
+              <Target className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-medium text-[#29252B] dark:text-[#F5F2F8]">Monthly budget</span>
+              <span className="mt-0.5 block text-[11px] text-[#89838D] dark:text-[#A29CA8]">
+                {settings.monthlyBudget === null
+                  ? 'Set a target to see spending pace on Home.'
+                  : 'Monthly spending limit'}
+              </span>
+              {budgetStatus && <span role="status" className="mt-0.5 block text-[10px] font-medium text-[#56816E] dark:text-[#9BC7AA]">{budgetStatus === 'Saved' ? 'Saved ✓' : budgetStatus}</span>}
+            </span>
+            <span className="flex shrink-0 items-center gap-1.5">
+              <span className="text-xs font-medium tabular-nums text-[#6D6771] dark:text-[#C9C3CE]">
+                {settings.monthlyBudget === null ? 'No limit' : formatMoney(settings.monthlyBudget, settings.currency)}
+              </span>
+              <ChevronRight className="h-4 w-4 text-[#89838D]" aria-hidden="true" />
+            </span>
+          </button>
 
           {/* Dark mode */}
-          <div className="flex items-center justify-between gap-4 py-4">
+          <div className="flex min-h-[52px] items-center justify-between gap-3 py-2">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEE9FA] text-[#5E4B8A] dark:bg-white/[0.07] dark:text-[#D5C7F2]"><Moon className="h-4 w-4" /></div>
               <div>
@@ -1738,7 +1700,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             setShowBudgetHistory((previous) => !previous)
           }
           aria-expanded={showBudgetHistory}
-          className="flex min-h-[76px] w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#A99ACD]"
+          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors active:scale-[0.99] active:bg-black/[0.025] dark:active:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#A99ACD]"
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-[#BBD3F0]/15 dark:text-[#A9CEF7]">
             <CalendarDays className="h-[18px] w-[18px]" strokeWidth={1.7} />
@@ -1958,7 +1920,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             setShowCategories((previous) => !previous)
           }
           aria-expanded={showCategories}
-          className="flex min-h-[76px] w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#A99ACD]"
+          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors active:scale-[0.99] active:bg-black/[0.025] dark:active:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#A99ACD]"
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FCE8F0] text-[#8E4865] dark:bg-[#EABFD0]/15 dark:text-[#F1B8CE]">
             <Tag className="h-4 w-4" strokeWidth={1.7} />
@@ -2475,7 +2437,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
 
           <div id="settings-data" className="scroll-mt-8 space-y-2">
-            <p className={microHeaderClass}>Data & App</p>
+            <p className={microHeaderClass}>App & data</p>
             <section
         aria-label="Data and app"
         className={`${surfaceClass} overflow-hidden`}
@@ -2486,7 +2448,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             setShowDataTools((previous) => !previous)
           }
           aria-expanded={showDataTools}
-          className="flex min-h-[76px] w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#A99ACD]"
+          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors active:scale-[0.99] active:bg-black/[0.025] dark:active:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#A99ACD]"
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-[#BBD3F0]/15 dark:text-[#A9CEF7]">
             <Database className="h-4 w-4" strokeWidth={1.7} />
@@ -2520,8 +2482,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             >
               <div className="space-y-4 border-t border-[#29252B]/[0.06] px-4 pb-4 pt-4 dark:border-white/[0.08]">
 
-                {/* 2x2 data grid */}
-                <div className="grid grid-cols-2 gap-3">
+                {/* Data actions */}
+                <div className="space-y-2">
 
                   {/* Export CSV */}
                   <button
@@ -2534,9 +2496,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       <Download className="h-4 w-4" strokeWidth={1.8} />
                     </div>
 
-                    <span className="mt-3 text-xs font-semibold text-[#29252B] dark:text-[#F5F2F8]">
+                    <span className="min-w-0 flex-1 text-xs font-semibold text-[#29252B] dark:text-[#F5F2F8]">
                       Export CSV
                     </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#89838D]" aria-hidden="true" />
                   </button>
 
                   {/* Import CSV */}
@@ -2549,9 +2512,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       <Upload className="h-4 w-4" strokeWidth={1.8} />
                     </div>
 
-                    <span className="mt-3 text-xs font-semibold text-[#29252B] dark:text-[#F5F2F8]">
+                    <span className="min-w-0 flex-1 text-xs font-semibold text-[#29252B] dark:text-[#F5F2F8]">
                       Import CSV
                     </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#89838D]" aria-hidden="true" />
                   </button>
 
                   {/* Backup JSON */}
@@ -2564,9 +2528,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       <Download className="h-4 w-4" strokeWidth={1.8} />
                     </div>
 
-                    <span className="mt-3 text-xs font-semibold text-[#29252B] dark:text-[#F5F2F8]">
+                    <span className="min-w-0 flex-1 text-xs font-semibold text-[#29252B] dark:text-[#F5F2F8]">
                       Backup JSON
                     </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#89838D]" aria-hidden="true" />
                   </button>
 
                   {/* Restore JSON */}
@@ -2579,9 +2544,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       <Upload className="h-4 w-4" strokeWidth={1.8} />
                     </div>
 
-                    <span className="mt-3 text-xs font-semibold text-[#29252B] dark:text-[#F5F2F8]">
+                    <span className="min-w-0 flex-1 text-xs font-semibold text-[#29252B] dark:text-[#F5F2F8]">
                       Restore JSON
                     </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#89838D]" aria-hidden="true" />
                   </button>
                 </div>
 
@@ -2798,6 +2764,86 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    {activeEditSheet && createPortal(
+      <AnimatePresence>
+        <>
+          <motion.button
+            type="button"
+            aria-label="Close editor"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setActiveEditSheet(null)}
+            className="no-tactile fixed inset-0 z-[80] bg-black/35 backdrop-blur-[2px]"
+          />
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="settings-edit-title"
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+            className="fixed inset-x-0 bottom-0 z-[81] mx-auto max-h-[88dvh] w-full max-w-[430px] overflow-y-auto rounded-t-3xl border border-white/70 bg-[#FFFAF8]/95 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] pt-3 shadow-[0_-16px_48px_rgba(35,28,45,0.18)] backdrop-blur-xl dark:border-white/10 dark:bg-[#24212D]/96"
+          >
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-black/15 dark:bg-white/20" />
+            <div className="mb-5 flex items-center justify-between gap-4">
+              <div>
+                <h2 id="settings-edit-title" className="text-base font-semibold text-[#29252B] dark:text-[#F5F2F8]">
+                  {activeEditSheet === 'name' ? 'Edit display name' : 'Monthly budget'}
+                </h2>
+                <p className="mt-1 text-xs text-[#77717F] dark:text-[#A29CA8]">
+                  {activeEditSheet === 'name' ? 'This name appears on your Home screen.' : 'Set a monthly spending target for Home.'}
+                </p>
+              </div>
+              <button type="button" onClick={() => setActiveEditSheet(null)} aria-label="Close editor" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-[#6D6771] transition-colors active:scale-95 dark:bg-white/[0.07] dark:text-[#D4CFD9]">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={saveEditSheet} className="space-y-4">
+              {activeEditSheet === 'name' ? (
+                <input
+                  autoFocus
+                  type="text"
+                  value={usernameInput}
+                  onChange={(event) => setUsernameInput(event.target.value)}
+                  maxLength={30}
+                  placeholder="Your name"
+                  autoComplete="nickname"
+                  className={`${inputClass} text-base`}
+                />
+              ) : (
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base text-[#6D6771] dark:text-[#A29CA8]">{currencyMeta.symbol}</span>
+                  <input
+                    autoFocus
+                    type="number"
+                    inputMode="decimal"
+                    step={currencyMeta.decimals === 0 ? '1' : '0.01'}
+                    min={currencyMeta.decimals === 0 ? '1' : '0.01'}
+                    value={budgetInput}
+                    onChange={(event) => setBudgetInput(event.target.value)}
+                    placeholder="0"
+                    className={`${inputClass} pl-10 text-base tabular-nums`}
+                  />
+                </div>
+              )}
+              {activeEditSheet === 'name' && profileMessage && (
+                <p role="alert" className="text-xs text-[#9B3B5E] dark:text-[#F1A3BE]">{profileMessage.text}</p>
+              )}
+              <button
+                type="submit"
+                disabled={activeEditSheet === 'name' ? profileBusy : false}
+                className="min-h-12 w-full rounded-xl bg-[#29252B] px-4 text-sm font-semibold text-white shadow-sm transition-transform active:scale-[0.99] disabled:opacity-50 dark:bg-[#F5F2F8] dark:text-[#24212D]"
+              >
+                {activeEditSheet === 'name' && profileBusy ? 'Saving...' : 'Save'}
+              </button>
+            </form>
+          </motion.div>
+        </>
+      </AnimatePresence>,
+      document.body
+    )}
+    </>
   );
 };
