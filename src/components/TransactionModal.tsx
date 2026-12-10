@@ -324,7 +324,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.985 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="transaction-modal-card w-full max-w-107.5 min-h-0 flex flex-col rounded-4xl glass-transaction-modal text-[#29252B] dark:text-[#F5F2F8] overflow-hidden"
+            className="transaction-modal-card w-full max-w-[430px] min-w-0 min-h-0 flex flex-col rounded-t-4xl glass-transaction-modal text-[#29252B] dark:text-[#F5F2F8] overflow-x-hidden overflow-y-hidden"
           >
             {/* Mobile grab handle */}
             <div className="pt-3 pb-1 flex justify-center shrink-0">
@@ -349,7 +349,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             <form
               id="transaction-form"
               onSubmit={handleSubmit}
-              className="transaction-modal-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y"
+              className="transaction-modal-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain touch-pan-y"
             >
               <div className="px-5 pb-6 pt-1 space-y-4">
                 {/* 1. Large Amount Input */}
@@ -654,7 +654,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       id="tx-payment-method"
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod | '')}
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/85 dark:bg-white/[0.05] border border-white/90 dark:border-white/[0.12] text-sm text-[#29252B] dark:text-[#F5F2F8] focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
+                      className="box-border w-full min-w-0 max-w-full min-h-[44px] appearance-none px-3.5 rounded-xl bg-white/85 dark:bg-white/[0.05] border border-white/90 dark:border-white/[0.12] text-sm text-[#29252B] dark:text-[#F5F2F8] focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
                     >
                       <option value="" className="bg-[#FFFAF8] dark:bg-[#191820]">
                         Not specified
@@ -684,7 +684,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
                       required
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/85 dark:bg-white/[0.05] border border-white/90 dark:border-white/[0.12] text-sm text-[#29252B] dark:text-[#F5F2F8] focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
+                      className="box-border w-full min-w-0 max-w-full min-h-[44px] appearance-none px-3.5 rounded-xl bg-white/85 dark:bg-white/[0.05] border border-white/90 dark:border-white/[0.12] text-sm text-[#29252B] dark:text-[#F5F2F8] focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
                     />
                   </div>
                 </div>
