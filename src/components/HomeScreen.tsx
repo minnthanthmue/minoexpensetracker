@@ -1,6 +1,6 @@
 
 import React, { useMemo } from 'react';
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, Plus, Settings as SettingsIcon, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Settings as SettingsIcon, Wallet } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Category, CurrencyCode, MinoSettings, Subcategory, Transaction } from '../types/mino';
 import type { Debt } from '../types/debt';
@@ -57,7 +57,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const totalDebt = debts.reduce((total, debt) => total + Math.max(0, Number(debt.outstanding_balance) || 0), 0);
 
   return (
-    <div className="space-y-5">
+    <div data-screen="home" className="mino-screen">
       <div className="space-y-3">
 
         {/* Top Greeting Row with App Logo */}
@@ -66,10 +66,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <img
               src="/mino-logo.png"
               alt="mino"
-              className="h-9 w-9 shrink-0 object-contain"
+              className="h-10 w-10 shrink-0 object-contain"
             />
             <div className="min-w-0 flex-1">
-              <h1 className="text-[13px] min-[390px]:text-[14px] leading-tight whitespace-normal break-words font-semibold tracking-tight text-slate-900">
+              <h1 className="whitespace-nowrap text-[11px] min-[390px]:text-[13px] leading-tight font-semibold tracking-[-0.045em] text-[var(--mino-ink)]">
                 {getGreeting()}{username ? `, ${username}` : ''}
               </h1>
               <p className="mt-0.5 text-[13px] text-slate-500">
@@ -82,7 +82,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onClick={() => onNavigate('settings')}
             aria-label="Open settings"
             title="Settings"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/85 bg-white/70 text-slate-600 shadow-[0_3px_12px_rgba(99,82,135,0.09)] backdrop-blur-xl transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--mino-border)] bg-white text-[var(--mino-ink)] shadow-[0_1px_2px_rgba(20,22,31,.04),0_8px_20px_rgba(20,22,31,.05)] transition hover:bg-[var(--mino-field)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mino-accent)]"
           >
             <SettingsIcon className="h-[18px] w-[18px]" strokeWidth={1.9} aria-hidden="true" />
           </button>
@@ -91,31 +91,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Tier 1 Hero Balance Glass Surface */}
         <section
           aria-label="Balance overview"
-          className="glass-hero rounded-3xl p-[18px] space-y-4 shadow-[0_8px_28px_rgba(15,23,42,0.07)]"
+          className="glass-hero rounded-3xl p-5 space-y-4 text-[var(--mino-ink)]"
         >
           <div>
             <p className="text-[13px] font-medium text-slate-500 ">
               Total balance
             </p>
-            <p className="mt-1.5 text-[38px] font-semibold tracking-[-0.03em] leading-[1.06] tabular-nums text-slate-900 ">
+            <p className="mt-1.5 text-[38px] font-bold tracking-[-0.04em] leading-[1.06] tabular-nums text-[var(--mino-ink)]">
               {formatMoney(summary.totalBalance, currency)}
             </p>
           </div>
 
-          <div className="pt-4 border-t border-[#29252B]/[0.06]  grid grid-cols-2 gap-4">
+          <div className="pt-4 border-t border-[var(--mino-border)] grid grid-cols-2 gap-4">
             <div className="flex items-center gap-2.5 min-w-0">
               <span
                 aria-hidden="true"
-                className="w-7 h-7 rounded-[10px] bg-[#E5F0FC]  border border-[#BBD3F0]/75  flex items-center justify-center shrink-0 text-[#386396] "
+                className="w-7 h-7 rounded-[10px] bg-[var(--mino-subtle)] flex items-center justify-center shrink-0 text-[var(--mino-income)]"
               >
                 <ArrowDownLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
               </span>
               <div className="min-w-0">
                 <div>
-                  <p className="text-[11.5px] text-slate-500 ">Income</p>
-                  <p className="text-[11px] text-slate-500 ">This month</p>
+                  <p className="text-[11.5px] text-[var(--mino-secondary)]">Income</p>
+                  <p className="text-[11px] text-[var(--mino-muted)]">This month</p>
                 </div>
-                <p className="text-[16px] font-semibold tabular-nums text-emerald-600 truncate">
+                <p className="text-[16px] font-semibold tabular-nums text-[var(--mino-income)] truncate">
                   +
                   {formatMoney(summary.monthIncome, currency)}
                 </p>
@@ -125,16 +125,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <div className="flex items-center gap-2.5 min-w-0">
               <span
                 aria-hidden="true"
-                className="w-7 h-7 rounded-[10px] bg-[#FCE8F0]  border border-[#EABFD0]/75  flex items-center justify-center shrink-0 text-[#8E4865] "
+                className="w-7 h-7 rounded-[10px] bg-[var(--mino-subtle)] flex items-center justify-center shrink-0 text-[var(--mino-expense)]"
               >
                 <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
               </span>
               <div className="min-w-0">
                 <div>
-                  <p className="text-[11.5px] text-slate-500 ">Expenses</p>
-                  <p className="text-[11px] text-slate-500 ">This month</p>
+                  <p className="text-[11.5px] text-[var(--mino-secondary)]">Expenses</p>
+                  <p className="text-[11px] text-[var(--mino-muted)]">This month</p>
                 </div>
-                <p className="text-[16px] font-semibold tabular-nums text-[#D64560] truncate">
+                <p className="text-[16px] font-semibold tabular-nums text-[var(--mino-expense)] truncate">
                   −{formatMoney(summary.monthExpense, currency)}
                 </p>
               </div>
@@ -142,49 +142,44 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </section>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('debts')}
-          className="glass-surface flex min-h-[76px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition hover:brightness-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
-        >
-          <span className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EABFD0]/60 bg-[#FCE8F0]/80 text-[#8E4865]   ">
-              <Wallet className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xs font-medium text-slate-500 ">Debt remaining</span>
-              <span className="mt-0.5 block truncate text-base font-semibold tabular-nums text-slate-900 ">
-                {formatMoney(totalDebt, currency)}
+        <section className="glass-surface space-y-4 rounded-[20px] p-5" aria-label="This month">
+          <p className="mino-section-label">THIS MONTH</p>
+          <div aria-label="Monthly budget">
+            {budget !== null && remaining !== null ? (
+              <div className="space-y-2.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-[13px] font-semibold text-[var(--mino-ink)]">Monthly budget</span>
+                  <span className={`text-[12px] font-semibold tabular-nums ${isOverBudget ? 'text-[var(--mino-expense)]' : 'text-[var(--mino-secondary)]'}`}>
+                    {Math.round((spent / Math.max(budget, 1)) * 100)}%
+                  </span>
+                </div>
+                <div role="progressbar" aria-valuenow={Math.round(progressRatio * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Monthly spending against budget" className="h-2 w-full overflow-hidden rounded-full bg-[var(--mino-border)]">
+                  <motion.div initial={false} animate={{ scaleX: progressRatio }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} style={{ transformOrigin: 'left center' }} className="h-full w-full rounded-full bg-gradient-to-r from-[var(--mino-accent)] to-[var(--mino-accent)]" />
+                </div>
+                <div className="flex items-baseline justify-between gap-3 text-[11px] text-[var(--mino-secondary)] tabular-nums">
+                  <span>{formatMoney(spent, currency)} of {formatMoney(budget, currency)} spent</span>
+                  <span className="shrink-0">{isOverBudget ? `${formatMoney(Math.abs(remaining), currency)} over` : `${formatMoney(remaining, currency)} left`}</span>
+                </div>
+              </div>
+            ) : (
+              <button type="button" onClick={() => onNavigate('settings')} className="btn-tactile flex min-h-10 w-full items-center justify-between gap-3 rounded-xl border border-dashed border-[var(--mino-border)] bg-[var(--mino-bg)] px-3 text-left text-[12px] font-medium text-[var(--mino-secondary)] hover:bg-[var(--mino-field)] focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)]">
+                <span>Set a monthly spending budget</span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[var(--mino-muted)]" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <button type="button" onClick={() => onNavigate('debts')} className="flex min-h-[52px] w-full items-center justify-between gap-3 border-t border-[var(--mino-border)] pt-3 text-left transition hover:bg-[var(--mino-bg)] focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)]">
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--mino-field)] text-[var(--mino-ink)]">
+                <Wallet className="h-[17px] w-[17px]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[12px] font-medium text-[var(--mino-secondary)]">Debt remaining</span>
+                <span className="mt-0.5 block truncate text-[15px] font-semibold tabular-nums text-[var(--mino-ink)]">{formatMoney(totalDebt, currency)}</span>
               </span>
             </span>
-          </span>
-          <ArrowRight className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
-        </button>
-
-        {/* Tier 3 Subtle Monthly Budget Surface */}
-        <section aria-label="Monthly budget" className={`${budget === null ? 'border border-dashed border-slate-300/80 bg-white/60 shadow-none px-3.5 py-1' : 'glass-subtle px-4 py-3'} rounded-2xl`}>
-          {budget !== null && remaining !== null ? (
-            <div className="space-y-2">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-[12px] font-medium text-slate-600">Monthly budget</span>
-                <span className={`text-[12px] font-semibold tabular-nums ${isOverBudget ? 'text-[#9B3B5E]' : 'text-[#4B3B78]'}`}>
-                  {Math.round((spent / Math.max(budget, 1)) * 100)}%
-                </span>
-              </div>
-              <div role="progressbar" aria-valuenow={Math.round(progressRatio * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Monthly spending against budget" className="h-2 w-full overflow-hidden rounded-full border border-white/80 bg-[#EEE9FA]/80">
-                <motion.div initial={false} animate={{ scaleX: progressRatio }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }} style={{ transformOrigin: 'left center' }} className={`h-full w-full rounded-full ${isOverBudget ? 'bg-[#D88EAA]' : 'bg-gradient-to-r from-[#EABFD0] via-[#C9B9E8] to-[#BBD3F0]'}`} />
-              </div>
-              <div className="flex items-baseline justify-between gap-3 text-[11px] text-slate-600 tabular-nums">
-                <span>{formatMoney(spent, currency)} of {formatMoney(budget, currency)} spent</span>
-                <span className="shrink-0">{isOverBudget ? `${formatMoney(Math.abs(remaining), currency)} over` : `${formatMoney(remaining, currency)} left`}</span>
-              </div>
-            </div>
-          ) : (
-            <button type="button" onClick={() => onNavigate('settings')} className="btn-tactile flex min-h-9 w-full items-center justify-between gap-3 rounded-lg text-[12px] font-medium text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#C9B9E8]">
-              <span>Set a monthly spending budget</span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          )}
+            <ArrowRight className="h-4 w-4 shrink-0 text-[var(--mino-muted)]" aria-hidden="true" />
+          </button>
         </section>
       </div>
 
@@ -197,7 +192,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('history')}
-              className="btn-tactile min-h-11 px-2 -mr-2 inline-flex items-center gap-1 text-[12.5px] font-medium text-[#5E4B8A]  hover:opacity-80 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] rounded-lg whitespace-nowrap"
+              className="btn-tactile min-h-11 px-2 -mr-2 inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--mino-accent)] hover:opacity-80 focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)] rounded-lg whitespace-nowrap"
             >
               See all
               <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -213,25 +208,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="glass-surface rounded-2xl py-10 px-5 text-center"
+              className="flex min-h-12 items-center justify-between gap-3 rounded-xl px-1 py-2"
             >
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#F8E5F1] via-[#EEE8FB] to-[#E4F0FC] text-[#7661A8]">
-                <Wallet className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <p className="text-[15px] font-semibold text-slate-900">
-                Your money story starts here
-              </p>
-              <p className="mx-auto mt-1 max-w-[260px] text-sm leading-relaxed text-slate-600">
-                Add your first income or expense to start understanding where your money goes.
-              </p>
-              <button
-                type="button"
-                onClick={onAddTransaction}
-                className="btn-tactile mino-primary-action mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8D78BA]"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Add your first transaction
-              </button>
+              <p className="text-[12px] text-[var(--mino-secondary)]">Nothing here yet</p>
+              <button type="button" onClick={onAddTransaction} className="btn-tactile min-h-9 shrink-0 px-1 text-[12px] font-semibold text-[var(--mino-accent)]">Add a transaction <span aria-hidden="true">›</span></button>
             </motion.div>
           ) : (
             <motion.div
@@ -240,7 +220,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
-              className="glass-surface rounded-2xl px-4 py-1.5 divide-y divide-[#29252B]/[0.06] "
+              className="glass-surface rounded-2xl px-4 py-1.5 divide-y divide-[#111111]/[0.06] "
             >
               <AnimatePresence initial={false}>
                 {recent.map((tx) => (
@@ -248,6 +228,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     key={tx.id}
                     transaction={tx}
                     category={categoryMap.get(tx.categoryId)}
+                    categories={categories}
                     subcategory={tx.subcategoryId ? subcategoryMap.get(tx.subcategoryId) : undefined}
                     currency={currency}
                     onSelect={onEditTransaction}

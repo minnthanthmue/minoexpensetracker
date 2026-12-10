@@ -12,6 +12,7 @@ import type {
   TransactionType,
 } from '../types/mino';
 import { getCurrencyMeta, getTodayLocalDate, isValidLocalDate } from '../utils/format';
+import { getCategoryColor } from '../utils/categoryColors';
 import {
   CATEGORY_ICON_OPTIONS,
   CategoryBadge,
@@ -47,6 +48,27 @@ interface TransactionModalProps {
     icon: CategoryIconName;
   }) => Category | null;
   onAddSubcategory: (input: { categoryId: string; name: string }) => Subcategory | null;
+}
+
+function getPreferredCategoryId(
+  type: TransactionType,
+  categories: Category[],
+  transactions: Transaction[],
+): string {
+  const usage = new Map<string, number>();
+  for (const transaction of transactions) {
+    if (transaction.type === type) {
+      usage.set(transaction.categoryId, (usage.get(transaction.categoryId) ?? 0) + 1);
+    }
+  }
+
+  return [...categories]
+    .filter((category) => category.type === type)
+    .sort((a, b) => {
+      const countDifference = (usage.get(b.id) ?? 0) - (usage.get(a.id) ?? 0);
+      // Stable sort preserves the app's category order when usage is equal.
+      return countDifference;
+    })[0]?.id ?? '';
 }
 
 export const TransactionModal: React.FC<TransactionModalProps> = ({
@@ -127,7 +149,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     if (editingTransaction) {
       setType(editingTransaction.type);
       setAmountInput(String(editingTransaction.amount));
-      setCategoryId(editingTransaction.categoryId);
+      setCategoryId(
+        categories.some((category) => category.id === editingTransaction.categoryId && category.type === editingTransaction.type)
+          ? editingTransaction.categoryId
+          : getPreferredCategoryId(editingTransaction.type, categories, transactions)
+      );
       const validSub =
         editingTransaction.subcategoryId &&
         subcategories.some(
@@ -145,7 +171,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     } else if (prefillTransaction) {
       setType(prefillTransaction.type);
       setAmountInput(String(prefillTransaction.amount));
-      setCategoryId(prefillTransaction.categoryId);
+      setCategoryId(
+        categories.some((category) => category.id === prefillTransaction.categoryId && category.type === prefillTransaction.type)
+          ? prefillTransaction.categoryId
+          : getPreferredCategoryId(prefillTransaction.type, categories, transactions)
+      );
       const validSub =
         prefillTransaction.subcategoryId &&
         subcategories.some(
@@ -163,7 +193,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     } else {
       setType(initialType);
       setAmountInput('');
-      setCategoryId('');
+      // Preselect the most-used category for this transaction type. This keeps
+      // quick entries savable without requiring an extra tap, while the user can
+      // still choose any other category before saving.
+      setCategoryId(getPreferredCategoryId(initialType, categories, transactions));
       setSubcategoryId('');
       setPaymentMethod('');
       setDescription('');
@@ -173,28 +206,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     }
   }, [isOpen, editingTransaction, prefillTransaction, initialType]);
 
-  // Keep categoryId valid when type changes, and clear incompatible subcategoryId
-  useEffect(() => {
-    if (!isOpen) return;
-    const exists = filteredCategories.some((c) => c.id === categoryId);
-    if (!exists) {
-      setCategoryId('');
-      setSubcategoryId('');
-      setShowNewSubcat(false);
-      setNewSubcatName('');
-    }
-  }, [type, filteredCategories, categoryId, isOpen]);
-
-  // Clear subcategoryId if it no longer belongs to the selected category
-  useEffect(() => {
-    if (!isOpen || !subcategoryId) return;
-    const belongs = subcategories.some(
-      (s) => s.id === subcategoryId && s.categoryId === categoryId
-    );
-    if (!belongs) {
-      setSubcategoryId('');
-    }
-  }, [categoryId, subcategoryId, subcategories, isOpen]);
+  // Category and subcategory validity is handled atomically by the open,
+  // type-switch and category-selection handlers. Avoid secondary effects here:
+  // they can observe stale state on modal-open and erase the initial category.
 
   useEffect(() => {
     if (!isOpen) return;
@@ -274,6 +288,16 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     };
   }, [isOpen]);
 
+  const handleTypeChange = (nextType: TransactionType) => {
+    if (nextType === type) return;
+    setType(nextType);
+    setCategoryId(getPreferredCategoryId(nextType, categories, transactions));
+    setSubcategoryId('');
+    setShowNewSubcat(false);
+    setNewSubcatName('');
+    setError(null);
+  };
+
   const handleSelectCategory = (nextCategoryId: string) => {
     if (nextCategoryId !== categoryId) {
       setCategoryId(nextCategoryId);
@@ -316,8 +340,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const numeric = Number.parseFloat(amountInput.replace(/,/g, ''));
-    if (!categoryId) {
-      setError('Choose a category before saving.');
+    // Recover gracefully if category selection state is empty (for example,
+    // after an old saved category was removed). The first available category
+    // for the active type is a safe default, so a valid transaction is not lost.
+    const selectedCategory = filteredCategories.find((category) => category.id === categoryId)
+      ?? filteredCategories[0];
+    if (!selectedCategory || selectedCategory.type !== type) {
+      setError('Add a category for this transaction before saving.');
       return;
     }
     if (!Number.isFinite(numeric) || numeric <= 0) {
@@ -337,18 +366,25 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     }
 
     const trimmedNotes = notes.trim();
-    const saved = onSave({
-      type,
-      amount: rounded,
-      categoryId,
-      ...(subcategoryId ? { subcategoryId } : {}),
-      description: description.trim() || filteredCategories.find((category) => category.id === categoryId)?.name || 'Transaction',
-      ...(trimmedNotes ? { notes: trimmedNotes } : {}),
-      ...(paymentMethod ? { paymentMethod } : {}),
-      date,
-    });
+    let saved = false;
+    try {
+      saved = onSave({
+        type,
+        amount: rounded,
+        categoryId: selectedCategory.id,
+        ...(subcategoryId && subcategories.some((item) => item.id === subcategoryId && item.categoryId === selectedCategory.id) ? { subcategoryId } : {}),
+        description: description.trim() || selectedCategory.name || 'Transaction',
+        ...(trimmedNotes ? { notes: trimmedNotes } : {}),
+        ...(paymentMethod ? { paymentMethod } : {}),
+        date,
+      });
+    } catch (saveError) {
+      console.error('Unable to save Mino transaction:', saveError);
+      setError('Mino could not save this entry. Your details are still here — try again.');
+      return;
+    }
     if (!saved) {
-      setError('This transaction could not be saved. Check its category and date.');
+      setError('This transaction could not be saved. Check the amount, category and date.');
       return;
     }
     onClose();
@@ -391,7 +427,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-[#29252B]/32 px-4 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+12px)] backdrop-blur-[6px]"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-[#111111]/32 px-4 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+12px)] backdrop-blur-[6px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="transaction-modal-title"
@@ -402,6 +438,24 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           <motion.div
             ref={dialogRef}
             tabIndex={-1}
+            onKeyDown={(event) => {
+              if (!isQuickAdd) return;
+              const target = event.target as HTMLElement;
+              if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+              if (/^\d$/.test(event.key)) {
+                event.preventDefault();
+                appendAmountKey(event.key);
+              } else if (event.key === 'Backspace') {
+                event.preventDefault();
+                appendAmountKey('backspace');
+              } else if (event.key === 'Delete') {
+                event.preventDefault();
+                appendAmountKey('clear');
+              } else if (event.key === '.' && currencyMeta.decimals > 0) {
+                event.preventDefault();
+                appendAmountKey('.');
+              }
+            }}
             key="tx-modal-sheet"
             initial={{ opacity: 0, y: 14, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -411,7 +465,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           >
             {/* Mobile grab handle */}
             <div className="pt-3 pb-1 flex justify-center shrink-0">
-              <div className="w-9 h-1 rounded-full bg-[#29252B]/15 " />
+              <div className="w-9 h-1 rounded-full bg-[#111111]/15 " />
             </div>
 
             {/* Header */}
@@ -423,7 +477,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="btn-tactile min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-full text-slate-600  hover:text-slate-900  hover:bg-[#EEE9FA]/60  focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+                className="btn-tactile min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-full text-slate-600  hover:text-slate-900  hover:bg-[var(--mino-field)]  focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)]"
               >
                 <X className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -435,8 +489,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   <LayoutGroup id="quick-add-type-switch">
                     <div role="group" aria-label="Transaction type" className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/85 bg-white/75 p-1">
                       {(['expense', 'income'] as const).map((option) => (
-                        <button key={option} type="button" onClick={() => setType(option)} aria-pressed={type === option} className={`relative min-h-11 rounded-lg text-sm font-semibold capitalize ${type === option ? (option === 'expense' ? 'text-[#7A3B56]' : 'text-[#2F5787]') : 'text-slate-600'}`}>
-                          {type === option && <motion.span layoutId="quick-add-type-pill" className={`absolute inset-0 rounded-lg border ${option === 'expense' ? 'border-[#EABFD0]/75 bg-[#FCE8F0]' : 'border-[#BBD3F0]/75 bg-[#E5F0FC]'}`} />}
+                        <button key={option} type="button" onClick={() => handleTypeChange(option)} aria-pressed={type === option} className={`relative min-h-11 rounded-lg text-sm font-semibold capitalize ${type === option ? (option === 'expense' ? 'text-[var(--mino-expense)]' : 'text-[var(--mino-income)]') : 'text-slate-600'}`}>
+                          {type === option && <motion.span layoutId="quick-add-type-pill" className={`absolute inset-0 rounded-lg border ${option === 'expense' ? 'border-[var(--mino-border)] bg-[var(--mino-subtle)]' : 'border-[var(--mino-border)] bg-[var(--mino-subtle)]'}`} />}
                           <span className="relative z-10">{option}</span>
                         </button>
                       ))}
@@ -447,17 +501,17 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-600">Amount</p>
                     <div className="mt-2 flex min-h-[64px] items-center justify-center gap-2 tabular-nums">
                       <span className="text-2xl font-medium text-slate-500">{currencyMeta.symbol}</span>
-                      <output aria-live="polite" aria-label={`Amount ${amountInput || '0'}`} className="max-w-full break-all text-[42px] font-semibold leading-none tracking-tight text-slate-900">
+                      <output aria-live="polite" aria-label={`Amount ${amountInput || '0'}`} className="max-w-full break-all text-[40px] font-semibold leading-none tracking-tight text-slate-900">
                         {amountInput ? amountInput.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '0'}
                       </output>
                     </div>
                     <input type="hidden" name="amount" value={amountInput} />
-                    {error && <p id="transaction-form-error" role="alert" className="mt-2 text-xs text-[#9B3B5E]">{error}</p>}
+                    {error && <p id="transaction-form-error" role="alert" className="mt-2 text-xs text-[var(--mino-secondary)]">{error}</p>}
                   </section>
 
                   <div className="grid grid-cols-3 gap-2" role="group" aria-label="Number pad">
                     {['1','2','3','4','5','6','7','8','9','00','0', ...(currencyMeta.decimals > 0 ? ['.'] : []), 'backspace'].map((key) => (
-                      <button key={key} type="button" onClick={() => appendAmountKey(key === 'backspace' ? 'backspace' : key)} aria-label={key === 'backspace' ? 'Backspace' : key === '00' ? 'Double zero' : key === '.' ? 'Decimal point' : key} className="btn-tactile flex min-h-[48px] items-center justify-center rounded-2xl border border-white/85 bg-white/70 text-lg font-semibold text-slate-900 shadow-sm transition active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[#C9B9E8]">
+                      <button key={key} type="button" onClick={() => appendAmountKey(key === 'backspace' ? 'backspace' : key)} aria-label={key === 'backspace' ? 'Backspace' : key === '00' ? 'Double zero' : key === '.' ? 'Decimal point' : key} className="btn-tactile flex min-h-[48px] items-center justify-center rounded-[14px] border border-[var(--mino-border)] bg-[var(--mino-field)] text-lg font-semibold text-[var(--mino-ink)] shadow-none transition active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)]">
                         {key === 'backspace' ? <Delete className="h-5 w-5" aria-hidden="true" /> : key}
                       </button>
                     ))}
@@ -466,7 +520,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   <section className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[12px] font-semibold text-slate-700">Choose a category</span>
-                      <button type="button" onClick={() => setShowNewCat((current) => !current)} className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-[#5E4B8A] hover:bg-[#EEE9FA]/60">
+                      <button type="button" onClick={() => setShowNewCat((current) => !current)} className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-[var(--mino-accent)] hover:bg-[var(--mino-field)]">
                         <Plus className="h-3.5 w-3.5" /> {showNewCat ? 'Close' : 'New category'}
                       </button>
                     </div>
@@ -483,8 +537,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       {quickAddCategories.map((cat) => {
                         const selected = categoryId === cat.id;
                         return (
-                          <button key={cat.id} type="button" aria-pressed={selected} onClick={() => handleSelectCategory(cat.id)} className={`btn-tactile inline-flex min-h-10 items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition ${selected ? 'border-[#A99AD8] bg-[#EEE9FA] text-[#49366F] shadow-sm' : 'border-white/90 bg-white/75 text-slate-700 hover:bg-[#EEE9FA]/50'}`}>
-                            <CategoryBadge icon={cat.icon} type={cat.type} isCustom={cat.type === 'expense' && !cat.isDefault} selected={selected} size="sm" />
+                          <button key={cat.id} type="button" aria-pressed={selected} onClick={() => handleSelectCategory(cat.id)} className={`btn-tactile inline-flex min-h-10 items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition ${selected ? 'shadow-none' : 'hover:brightness-[.99]'}`} style={{borderColor:selected?getCategoryColor(cat,categories).strong:getCategoryColor(cat,categories).tile,backgroundColor:getCategoryColor(cat,categories).tile,color:getCategoryColor(cat,categories).strong}}>
+                            <CategoryBadge icon={cat.icon} type={cat.type} category={cat} categories={categories} isCustom={cat.type === 'expense' && !cat.isDefault} selected={selected} size="sm" />
                             {cat.name}
                           </button>
                         );
@@ -493,15 +547,15 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     {categoryId && relevantSubcategories.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         {relevantSubcategories.map((sub) => (
-                          <button key={sub.id} type="button" aria-pressed={subcategoryId === sub.id} onClick={() => setSubcategoryId(subcategoryId === sub.id ? '' : sub.id)} className={`min-h-9 rounded-full border px-3 text-[11px] ${subcategoryId === sub.id ? 'border-[#A99AD8] bg-[#EEE9FA] text-[#49366F]' : 'border-white/85 bg-white/60 text-slate-600'}`}>{sub.name}</button>
+                          <button key={sub.id} type="button" aria-pressed={subcategoryId === sub.id} onClick={() => setSubcategoryId(subcategoryId === sub.id ? '' : sub.id)} className={`min-h-9 rounded-full border px-3 text-[11px] ${subcategoryId === sub.id ? 'border-[var(--mino-accent)] bg-[var(--mino-subtle)] text-[var(--mino-accent)]' : 'border-[var(--mino-border)] bg-white text-[var(--mino-secondary)]'}`}>{sub.name}</button>
                         ))}
                       </div>
                     )}
                   </section>
 
-                  <div className="border-t border-[#29252B]/[0.06] pt-2">
+                  <div className="border-t border-[#111111]/[0.06] pt-2">
                     <button type="button" aria-expanded={showQuickDetails} onClick={() => setShowQuickDetails((current) => !current)} className="flex min-h-10 w-full items-center justify-between text-xs font-medium text-slate-600">
-                      More details <span className="text-[#6B579A]">{showQuickDetails ? 'Hide' : 'Optional'}</span>
+                      More details <span className="text-[var(--mino-accent)]">{showQuickDetails ? 'Hide' : 'Optional'}</span>
                     </button>
                     <AnimatePresence initial={false}>
                       {showQuickDetails && (
@@ -551,8 +605,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   <div
                     className={`mt-1 flex items-baseline gap-2 border-b pb-1.5 transition-colors duration-200 ${
                       type === 'expense'
-                        ? 'border-[#29252B]/[0.1]  focus-within:border-[#EABFD0] '
-                        : 'border-[#29252B]/[0.1]  focus-within:border-[#BBD3F0] '
+                        ? 'border-[#111111]/[0.1]  focus-within:border-[var(--mino-border)] '
+                        : 'border-[#111111]/[0.1]  focus-within:border-[var(--mino-border)] '
                     }`}
                   >
                     <span className="text-[28px] font-medium text-slate-500  select-none">
@@ -581,7 +635,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         transition={{ duration: 0.16 }}
                         id="transaction-form-error"
                         role="alert"
-                        className="mt-2 text-xs text-[#9B3B5E] "
+                        className="mt-2 text-xs text-[var(--mino-secondary)] "
                       >
                         {error}
                       </motion.p>
@@ -605,19 +659,19 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       const active = type === option;
                       const pillStyle =
                         option === 'expense'
-                          ? 'bg-[#FCE8F0]  border-[#EABFD0]/75 '
-                          : 'bg-[#E5F0FC]  border-[#BBD3F0]/75 ';
+                          ? 'bg-[var(--mino-subtle)]  border-[var(--mino-border)] '
+                          : 'bg-[var(--mino-field)]  border-[var(--mino-border)] ';
                       const textStyle =
                         option === 'expense'
-                          ? 'text-[#7A3B56] '
-                          : 'text-[#2F5787] ';
+                          ? 'text-[var(--mino-expense)] '
+                          : 'text-[var(--mino-income)] ';
 
                       return (
                         <button
                           key={option}
                           type="button"
-                          onClick={() => setType(option)}
-                          className={`relative btn-tactile min-h-11 rounded-lg text-sm font-medium capitalize focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
+                          onClick={() => handleTypeChange(option)}
+                          className={`relative btn-tactile min-h-11 rounded-lg text-sm font-medium capitalize focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)] ${
                             active
                               ? textStyle
                               : 'text-slate-600  hover:text-slate-900 '
@@ -651,7 +705,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         setIconManuallyPicked(false);
                         setNewCatIcon(suggestCategoryIcon('', type));
                       }}
-                      className="btn-tactile inline-flex items-center gap-1 text-xs font-medium text-[#5E4B8A]  hover:opacity-80 min-h-11 px-1 rounded focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+                      className="btn-tactile inline-flex items-center gap-1 text-xs font-medium text-[var(--mino-accent)]  hover:opacity-80 min-h-11 px-1 rounded focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)]"
                     >
                       <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                       {showNewCat ? 'Cancel' : 'New category'}
@@ -665,7 +719,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
                         transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                        className="mb-3 p-3 rounded-xl bg-[#EEE9FA]/60  border border-[#C9B9E8]/45  space-y-2.5"
+                        className="mb-3 p-3 rounded-xl bg-[var(--mino-field)]  border border-[var(--mino-border)]  space-y-2.5"
                       >
                         <div className="flex gap-2">
                           <input
@@ -680,13 +734,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                             }}
                             placeholder="Category name"
                             maxLength={24}
-                            className="flex-1 min-w-0 min-h-11 px-3 rounded-lg bg-white  border border-[#29252B]/[0.1]  text-sm focus:outline-none focus:border-[#C9B9E8]"
+                            className="flex-1 min-w-0 min-h-11 px-3 rounded-lg bg-white  border border-[#111111]/[0.1]  text-sm focus:outline-none focus:border-[var(--mino-border)]"
                           />
                           <button
                             type="button"
                             onClick={handleCreateCategory}
                             disabled={!newCatName.trim()}
-                            className="btn-tactile min-h-11 px-3.5 rounded-lg bg-[#EEE9FA]  border border-[#C9B9E8]/70 disabled:opacity-40 text-[#3F3163]  text-xs font-medium inline-flex items-center gap-1"
+                            className="btn-tactile min-h-11 px-3.5 rounded-lg bg-[var(--mino-field)]  border border-[var(--mino-border)] disabled:opacity-40 text-[var(--mino-accent)]  text-xs font-medium inline-flex items-center gap-1"
                           >
                             <Check className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                             Add
@@ -704,7 +758,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                               aria-label={`Select ${opt.label} icon`}
                               className={`btn-tactile w-8 h-8 rounded-lg flex items-center justify-center ${
                                 newCatIcon === opt.name
-                                  ? 'bg-[#C9B9E8]/45  text-slate-900  border border-[#C9B9E8]'
+                                  ? 'bg-[var(--mino-accent)]/45  text-slate-900  border border-[var(--mino-border)]'
                                   : 'bg-white  text-slate-600 '
                               }`}
                             >
@@ -731,15 +785,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                           type="button"
                           onClick={() => handleSelectCategory(cat.id)}
                           aria-pressed={selected}
-                          className={`btn-tactile min-h-[44px] px-2.5 py-2 rounded-xl flex items-center gap-2 text-left text-[13.5px] border focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
-                            selected
-                              ? 'bg-[#EEE9FA]/95  border-[#C9B9E8]  text-[#3F3163]  font-medium shadow-[0_2px_10px_-4px_rgba(94,75,138,0.18)]'
-                              : 'bg-white/75  border-white/85  text-slate-900  hover:bg-[#EEE9FA]/45 '
-                          }`}
+                          className={`btn-tactile min-h-[44px] px-2.5 py-2 rounded-xl flex items-center gap-2 text-left text-[13.5px] border focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)] ${selected ? 'font-medium shadow-none' : 'hover:brightness-[.99]'}`} style={{borderColor:selected?getCategoryColor(cat,categories).strong:getCategoryColor(cat,categories).tile,backgroundColor:getCategoryColor(cat,categories).tile,color:getCategoryColor(cat,categories).strong}}
                         >
                           <CategoryBadge
                             icon={cat.icon}
                             type={cat.type}
+                            category={cat}
+                            categories={categories}
                             isCustom={cat.type === 'expense' && !cat.isDefault}
                             selected={selected}
                             size="sm"
@@ -761,7 +813,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowNewSubcat((prev) => !prev)}
-                        className="btn-tactile inline-flex items-center gap-1 text-xs font-medium text-[#5E4B8A]  hover:opacity-80 min-h-11 px-1 rounded focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+                        className="btn-tactile inline-flex items-center gap-1 text-xs font-medium text-[var(--mino-accent)]  hover:opacity-80 min-h-11 px-1 rounded focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)]"
                       >
                         <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                         {showNewSubcat ? 'Cancel' : 'New subcategory'}
@@ -790,13 +842,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                             placeholder="Subcategory name"
                             maxLength={28}
                             aria-label="New subcategory name"
-                            className="flex-1 min-w-0 min-h-11 px-3 rounded-xl bg-white  border border-[#29252B]/[0.1]  text-sm focus:outline-none focus:border-[#C9B9E8]"
+                            className="flex-1 min-w-0 min-h-11 px-3 rounded-xl bg-white  border border-[#111111]/[0.1]  text-sm focus:outline-none focus:border-[var(--mino-border)]"
                           />
                           <button
                             type="button"
                             onClick={handleCreateSubcategory}
                             disabled={!newSubcatName.trim()}
-                            className="btn-tactile min-h-11 px-3.5 rounded-xl bg-[#EEE9FA]  border border-[#C9B9E8]/70 disabled:opacity-40 text-[#3F3163]  text-xs font-medium inline-flex items-center gap-1"
+                            className="btn-tactile min-h-11 px-3.5 rounded-xl bg-[var(--mino-field)]  border border-[var(--mino-border)] disabled:opacity-40 text-[var(--mino-accent)]  text-xs font-medium inline-flex items-center gap-1"
                           >
                             <Check className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                             Add
@@ -823,10 +875,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                               type="button"
                               aria-pressed={active}
                               onClick={() => setSubcategoryId(active ? '' : sub.id)}
-                              className={`btn-tactile min-h-11 px-3 py-1.5 rounded-xl text-[13px] border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
+                              className={`btn-tactile min-h-11 px-3 py-1.5 rounded-xl text-[13px] border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)] ${
                                 active
-                                  ? 'bg-[#EEE9FA]  border-[#C9B9E8]  text-[#3F3163]  font-medium'
-                                  : 'bg-white/75  border-white/85  text-slate-600  hover:bg-[#EEE9FA]/45 '
+                                  ? 'bg-[var(--mino-subtle)] border-[var(--mino-accent)]/30 text-[var(--mino-accent)]  font-medium'
+                                  : 'bg-white/75  border-white/85  text-slate-600  hover:bg-[var(--mino-field)] '
                               }`}
                             >
                               {sub.name}
@@ -851,7 +903,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       id="tx-payment-method"
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod | '')}
-                      className="box-border w-full min-w-0 max-w-full min-h-[44px] appearance-none px-3.5 rounded-xl bg-white/85  border border-white/90  text-sm text-slate-900  focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
+                      className="box-border w-full min-w-0 max-w-full min-h-[44px] appearance-none px-3.5 rounded-xl bg-white/85  border border-white/90  text-sm text-slate-900  focus:outline-none focus:border-[var(--mino-border)] transition-colors duration-150"
                     >
                       <option value="" className="bg-white ">
                         Not specified
@@ -881,7 +933,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
                       required
-                      className="box-border w-full min-w-0 max-w-full min-h-[44px] appearance-none px-3.5 rounded-xl bg-white/85  border border-white/90  text-sm text-slate-900  focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
+                      className="box-border w-full min-w-0 max-w-full min-h-[44px] appearance-none px-3.5 rounded-xl bg-white/85  border border-white/90  text-sm text-slate-900  focus:outline-none focus:border-[var(--mino-border)] transition-colors duration-150"
                     />
                   </div>
                 </div>
@@ -901,7 +953,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Coffee, groceries..."
                     maxLength={80}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/85  border border-white/90  text-sm text-slate-900  placeholder:text-slate-500 focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/85  border border-white/90  text-sm text-slate-900  placeholder:text-slate-500 focus:outline-none focus:border-[var(--mino-border)] transition-colors duration-150"
                   />
                 </div>
 
@@ -920,7 +972,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Add a note..."
                     maxLength={300}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/85  border border-white/90  text-sm text-slate-900  placeholder:text-slate-500 focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150 resize-y min-h-[68px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/85  border border-white/90  text-sm text-slate-900  placeholder:text-slate-500 focus:outline-none focus:border-[var(--mino-border)] transition-colors duration-150 resize-y min-h-[68px]"
                   />
                 </div>
               </div>
@@ -929,12 +981,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             )}
 
             {/* Fixed Bottom Save / Delete Bar */}
-            <div className="shrink-0 px-5 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+16px)] border-t border-[#29252B]/[0.06]  transaction-modal-footer space-y-2.5">
+            <div className="shrink-0 px-5 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+16px)] border-t border-[#111111]/[0.06]  transaction-modal-footer space-y-2.5">
                 <button
                   form="transaction-form"
                   type="submit"
-                  disabled={!categoryId || !(Number.parseFloat(amountInput.replace(/,/g, '')) > 0)}
-                  className="btn-tactile mino-primary-action w-full min-h-[48px] rounded-xl text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+                  disabled={!(Number.parseFloat(amountInput.replace(/,/g, '')) > 0)}
+                  className="btn-tactile mino-primary-action w-full min-h-[48px] rounded-xl text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mino-accent)]"
                 >
                   Save transaction
                 </button>
@@ -943,7 +995,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onDuplicate(editingTransaction)}
-                      className="btn-tactile min-h-11 rounded-xl border border-[#BBD3F0]/70 bg-[#E5F0FC]/55 text-xs font-medium text-[#2F5787] hover:bg-[#E5F0FC]/85 focus-visible:outline-2 focus-visible:outline-[#C9B9E8]   "
+                      className="btn-tactile min-h-11 rounded-xl border border-[var(--mino-border)] bg-[var(--mino-field)] text-xs font-medium text-[var(--mino-ink)] hover:bg-[var(--mino-field)] focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)]   "
                     >
                       <Plus className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />
                       Duplicate
@@ -956,21 +1008,21 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(true)}
-                        className="btn-tactile w-full min-h-[44px] rounded-xl text-sm font-medium text-[#9B3B5E]  hover:bg-[#FCE8F0]/70  inline-flex items-center justify-center gap-1.5"
+                        className="btn-tactile w-full min-h-[44px] rounded-xl text-sm font-medium text-[var(--mino-secondary)]  hover:bg-[var(--mino-field)]  inline-flex items-center justify-center gap-1.5"
                       >
                         <Trash2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                         Delete transaction
                       </button>
                     ) : (
-                      <div role="alertdialog" aria-labelledby="delete-transaction-title" className="rounded-xl bg-[#FCE8F0]/55 p-3 ">
-                        <p id="delete-transaction-title" className="mb-2 text-center text-xs text-[#7A2948] ">
+                      <div role="alertdialog" aria-labelledby="delete-transaction-title" className="rounded-xl bg-[var(--mino-field)] p-3 ">
+                        <p id="delete-transaction-title" className="mb-2 text-center text-xs text-[var(--mino-secondary)] ">
                           Delete this transaction? This cannot be undone.
                         </p>
                         <div className="grid grid-cols-2 gap-2">
                           <button
                             type="button"
                             onClick={() => setConfirmDelete(false)}
-                            className="btn-tactile min-h-[44px] rounded-xl bg-white  border border-[#29252B]/[0.1]  text-sm font-medium text-slate-900 "
+                            className="btn-tactile min-h-[44px] rounded-xl bg-white  border border-[#111111]/[0.1]  text-sm font-medium text-slate-900 "
                           >
                             Keep transaction
                           </button>
@@ -980,7 +1032,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                               onDelete(editingTransaction.id);
                               onClose();
                             }}
-                            className="btn-tactile min-h-[44px] rounded-xl bg-[#FCE8F0]  border border-[#EABFD0] text-[#7A2948]  text-sm font-medium"
+                            className="btn-tactile min-h-[44px] rounded-xl bg-[var(--mino-field)] border border-[var(--mino-border)] text-[var(--mino-secondary)] text-sm font-medium"
                           >
                             Delete permanently
                           </button>

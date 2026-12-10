@@ -21,7 +21,8 @@ import {
   Wallet,
   Wrench,
 } from 'lucide-react';
-import type { CategoryIconName, TransactionType } from '../types/mino';
+import type { Category, CategoryIconName, TransactionType } from '../types/mino';
+import { getCategoryColor } from '../utils/categoryColors';
 
 export const CATEGORY_ICON_OPTIONS: { name: CategoryIconName; label: string }[] = [
   { name: 'utensils', label: 'Food' },
@@ -126,6 +127,8 @@ export const CategoryIcon: React.FC<CategoryIconProps> = ({ name, className = 'w
 interface CategoryBadgeProps {
   icon: CategoryIconName;
   type: TransactionType;
+  category?: Category;
+  categories?: Category[];
   isCustom?: boolean;
   selected?: boolean;
   size?: 'sm' | 'md';
@@ -137,14 +140,10 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
   isCustom = false,
   selected = false,
   size = 'md',
+  category,
+  categories = [],
 }) => {
-  const toneClass = selected
-    ? 'bg-white/85  border-white/90  text-[#4B3B78] '
-    : type === 'income'
-      ? 'bg-[#E5F0FC]/90  border-[#BBD3F0]/75  text-[#386396] '
-      : isCustom
-        ? 'bg-[#EEE9FA]/95  border-[#C9B9E8]/70  text-[#5E4B8A] '
-        : 'bg-[#FCE8F0]/90  border-[#EABFD0]/75  text-[#8E4865] ';
+  const palette = getCategoryColor(category, categories);
 
   const boxClass =
     size === 'sm'
@@ -155,7 +154,8 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
 
   return (
     <span
-      className={`${boxClass} border flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]  transition-colors duration-150 ${toneClass}`}
+      className={`${boxClass} mino-icon-tile border flex items-center justify-center shrink-0 shadow-none transition-colors duration-150`}
+      style={{ backgroundColor: palette.tile, color: palette.strong, borderColor: `${palette.strong}${selected ? '70' : '28'}` }}
     >
       <CategoryIcon name={icon} className={iconClass} />
     </span>

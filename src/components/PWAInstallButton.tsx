@@ -15,7 +15,7 @@ export const PWAInstallButton: React.FC = () => {
       <button
         type="button"
         onClick={install}
-        className="w-full min-h-[52px] py-3 flex items-center justify-between text-left text-sm font-medium text-[#5E4B8A]  hover:bg-white/45  transition-colors"
+        className="w-full min-h-[52px] py-3 flex items-center justify-between text-left text-sm font-medium text-[var(--mino-accent)]  hover:bg-white/45  transition-colors"
       >
         <span>Install Mino app</span>
         <Smartphone className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
@@ -29,7 +29,7 @@ export const PWAInstallButton: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="w-full min-h-[52px] py-3 flex items-center justify-between text-left text-sm font-medium text-[#5E4B8A]  hover:bg-white/45  transition-colors"
+          className="w-full min-h-[52px] py-3 flex items-center justify-between text-left text-sm font-medium text-[var(--mino-accent)]  hover:bg-white/45  transition-colors"
         >
           <span>Install Mino on iPhone / iPad</span>
           <Smartphone className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
@@ -40,7 +40,7 @@ export const PWAInstallButton: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="ios-install-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#29252B]/30 backdrop-blur-[3px] p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#111111]/30 backdrop-blur-[3px] p-4"
             onClick={(e) => {
               if (e.target === e.currentTarget) setShowIOSGuide(false);
             }}
@@ -64,7 +64,7 @@ export const PWAInstallButton: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full min-h-[44px] rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] border border-[#C9B9E8]/70 text-slate-900 text-sm font-medium"
+                className="mino-primary-action mt-5 w-full min-h-[44px] rounded-[14px] text-sm font-semibold"
               >
                 Done
               </button>

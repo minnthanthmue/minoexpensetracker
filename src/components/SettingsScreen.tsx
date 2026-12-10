@@ -14,7 +14,6 @@ import {
   Copy,
   Download,
   LockKeyhole,
-  LogOut,
 
   Mail,
   Pencil,
@@ -71,7 +70,11 @@ import { PWAInstallButton } from './PWAInstallButton';
    Types
 --------------------------------------------- */
 
+type ThemeMode = 'light' | 'dark' | 'system';
+
 interface SettingsScreenProps {
+  themeMode: ThemeMode;
+  onThemeModeChange: (mode: ThemeMode) => void;
   onBack: () => void;
   transactions: Transaction[];
   budgetHistory: MonthlyBudgetRecord[];
@@ -128,7 +131,7 @@ const helperTextClass =
   'text-xs leading-relaxed text-slate-600';
 
 const inputClass =
-  'min-h-[46px] w-full rounded-2xl border border-white/90 bg-white/75 px-3.5 text-sm text-slate-900 shadow-[0_2px_10px_rgba(54,42,86,0.035)] outline-none transition-colors placeholder:text-slate-500 focus:border-[#C9B9E8]';
+  'min-h-[46px] w-full rounded-2xl border border-white/90 bg-white/75 px-3.5 text-sm text-slate-900 shadow-[0_2px_10px_rgba(54,42,86,0.035)] outline-none transition-colors placeholder:text-slate-500 focus:border-[var(--mino-border)]';
 
 const secondaryButtonClass =
   'min-h-11 rounded-xl px-3.5 text-xs font-medium text-slate-600 transition-colors hover:bg-white/75 ';
@@ -138,6 +141,8 @@ const secondaryButtonClass =
 --------------------------------------------- */
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
+  themeMode,
+  onThemeModeChange,
   onBack,
   transactions,
   budgetHistory,
@@ -1155,7 +1160,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
      Render
   --------------------------------------------- */
 
-  const microHeaderClass = 'px-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500';
+  const microHeaderClass = 'px-1 mino-section-label';
 
   const openNameEditor = () => {
     setUsernameInput(savedUsername);
@@ -1183,24 +1188,24 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   return (
     <>
-    <div className="mx-auto w-full max-w-[430px]">
+    <div data-screen="settings" className="mx-auto w-full max-w-[430px] space-y-4">
       <header className="mb-5 flex items-center gap-3 px-1">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to Home"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full glass-surface text-[#514B55] focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full glass-surface text-[var(--mino-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)]"
         >
           <ArrowLeft size={19} aria-hidden="true" />
         </button>
         <div className="min-w-0">
-          <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8C78B8]">YOUR SPACE</p>
+          <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--mino-secondary)]">YOUR SPACE</p>
           <h1 className="text-[25px] font-semibold tracking-[-0.04em] text-slate-900">Settings</h1>
           <p className="text-[13px] text-slate-500">A few things to make Mino yours.</p>
         </div>
       </header>
 
-      <div className="space-y-4">
+      <div className="mino-screen-content">
           <div id="settings-account" className="scroll-mt-8 space-y-2">
             <p className={microHeaderClass}>Your account</p>
             <section aria-label="User profile" className={`${surfaceClass} overflow-hidden`}>
@@ -1211,7 +1216,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 aria-controls="profile-details-panel"
                 className="flex min-h-[80px] w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-white/45 active:bg-white/65"
               >
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-gradient-to-br from-[#F7CDE8] via-[#DCCCF8] to-[#CDE2FA] text-[#6C5599] shadow-[0_3px_10px_rgba(130,104,176,0.12)]">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-[var(--mino-field)] text-[var(--mino-ink)] shadow-none">
                   {avatarPreviewUrl && !avatarLoadFailed ? (
                     <img src={avatarPreviewUrl} alt="Your profile" className="h-full w-full object-cover" onError={() => setAvatarLoadFailed(true)} />
                   ) : (
@@ -1226,17 +1231,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   </span>
                   <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span className="max-w-full truncate text-[11px] text-slate-600">{userEmail || 'No email available'}</span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--mino-income)]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--mino-subtle)]" aria-hidden="true" />
                       Connected
                     </span>
                   </span>
                 </span>
-                <ChevronRight className={`h-4 w-4 shrink-0 text-[#9A8BB6] transition-transform ${showProfileDetails ? 'rotate-90' : ''}`} aria-hidden="true" />
+                <ChevronRight className={`h-4 w-4 shrink-0 text-[var(--mino-muted)] transition-transform ${showProfileDetails ? 'rotate-90' : ''}`} aria-hidden="true" />
               </button>
 
               {profileMessage && !showProfileDetails && (
-                <p role="status" aria-live="polite" className={`mx-3 mb-3 rounded-xl px-3 py-2 text-[11px] ${profileMessage.isError ? 'bg-rose-50 text-rose-700' : 'bg-sky-50 text-sky-700'}`}>
+                <p role="status" aria-live="polite" className={`mx-3 mb-3 rounded-xl px-3 py-2 text-[11px] ${profileMessage.isError ? 'bg-[var(--mino-field)] text-[var(--mino-expense)]' : 'bg-[var(--mino-field)] text-[var(--mino-secondary)]'}`}>
                   {profileMessage.text}
                 </p>
               )}
@@ -1258,13 +1263,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                           type="button"
                           onClick={() => avatarInputRef.current?.click()}
                           disabled={profileBusy}
-                          className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#EEE9FA] px-3 text-[11px] font-semibold text-[#5E4B8A] disabled:opacity-50"
+                          className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--mino-field)] px-3 text-[11px] font-semibold text-[var(--mino-accent)] disabled:opacity-50"
                         >
                           {avatarLoading ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Camera className="h-3.5 w-3.5" />}
                           Change photo
                         </button>
                         {avatarPreviewUrl && !avatarLoadFailed && (
-                          <button type="button" onClick={handleRemoveAvatar} disabled={profileBusy} className="min-h-10 rounded-xl px-3 text-[11px] font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50">
+                          <button type="button" onClick={handleRemoveAvatar} disabled={profileBusy} className="min-h-10 rounded-xl px-3 text-[11px] font-medium text-[var(--mino-expense)] transition hover:bg-[var(--mino-field)] disabled:opacity-50">
                             Remove photo
                           </button>
                         )}
@@ -1281,7 +1286,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             disabled={profileBusy}
             className="-mx-1 flex min-h-[52px] w-full items-center gap-3 rounded-xl px-1 text-left transition-colors active:scale-[0.99] active:bg-black/[0.025] disabled:opacity-60 "
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEE9FA] text-[#5E4B8A]  ">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--mino-field)] text-[var(--mino-ink)]  ">
               <UserRound className="h-4 w-4" strokeWidth={1.8} />
             </span>
             <span className="min-w-0 flex-1">
@@ -1295,7 +1300,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </button>
 
           {/* Email and password */}
-          <div className="divide-y divide-[#29252B]/[0.06] ">
+          <div className="divide-y divide-[#111111]/[0.06] ">
 
             {/* Email trigger */}
             <button
@@ -1311,7 +1316,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               aria-controls="profile-email-panel"
               className="flex min-h-[52px] w-full items-center gap-3 rounded-xl text-left transition-colors active:scale-[0.99] active:bg-black/[0.025] disabled:opacity-60 "
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396]  ">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--mino-field)] text-[var(--mino-ink)]  ">
                 <Mail className="h-4 w-4" strokeWidth={1.75} />
               </div>
 
@@ -1390,7 +1395,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               aria-controls="profile-password-panel"
               className="flex min-h-[52px] w-full items-center gap-3 rounded-xl text-left transition-colors active:scale-[0.99] active:bg-black/[0.025] disabled:opacity-60 "
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEE9FA] text-[#4B3B78]  ">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--mino-field)] text-[var(--mino-ink)]  ">
                 <LockKeyhole className="h-4 w-4" strokeWidth={1.75} />
               </div>
 
@@ -1476,7 +1481,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
 
           {/* Account details */}
-          <div className="border-t border-[#29252B]/[0.06] pt-2 ">
+          <div className="border-t border-[#111111]/[0.06] pt-2 ">
             <button
               type="button"
               onClick={() =>
@@ -1516,11 +1521,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                         onClick={handleCopyUserId}
                         className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg bg-white/60 px-2.5 text-left "
                       >
-                        <span className="min-w-0 truncate text-[11px] text-[#514B55] ">
+                        <span className="min-w-0 truncate text-[11px] text-[var(--mino-secondary)] ">
                           {userId}
                         </span>
 
-                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#5E4B8A] ">
+                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[var(--mino-accent)] ">
                           {accountCopied ? (
                             <>
                               <Check className="h-3.5 w-3.5" />
@@ -1544,7 +1549,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                           Member since
                         </p>
 
-                        <p className="text-xs text-[#514B55] ">
+                        <p className="text-xs text-[var(--mino-secondary)] ">
                           {createdAt
                             ? new Date(createdAt).toLocaleDateString(
                                 undefined,
@@ -1571,8 +1576,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               aria-live="polite"
               className={`rounded-xl px-3 py-2 text-xs ${
                 profileMessage.isError
-                  ? 'bg-[#FCE8F0] text-[#9B3B5E]'
-                  : 'bg-[#E5F0FC] text-[#386396]'
+                  ? 'bg-[var(--mino-field)] text-[var(--mino-secondary)]'
+                  : 'bg-[var(--mino-field)] text-[var(--mino-ink)]'
               }`}
             >
               {profileMessage.text}
@@ -1592,12 +1597,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         aria-label="Financial preferences"
         className={`${surfaceClass} overflow-hidden`}
       >
-        <div className="divide-y divide-[#29252B]/[0.06] px-4 ">
+        <div className="divide-y divide-[#111111]/[0.06] px-4 ">
 
           {/* Currency */}
           <div className="flex min-h-[52px] items-center justify-between gap-3 py-2">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396]  "><Coins className="h-4 w-4" /></div>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--mino-field)] text-[var(--mino-ink)]  "><Coins className="h-4 w-4" /></div>
               <div className="min-w-0">
               <label
                 htmlFor="currency-select"
@@ -1621,7 +1626,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   currency: e.target.value as CurrencyCode,
                 })
               }
-              className="min-h-11 max-w-[150px] appearance-none rounded-xl border border-[#29252B]/[0.09] bg-white/80 py-2 pl-3 pr-9 text-sm text-slate-900 outline-none transition focus:border-[#B8A9D5]   "
+              className="min-h-11 max-w-[150px] appearance-none rounded-xl border border-[#111111]/[0.09] bg-white/80 py-2 pl-3 pr-9 text-sm text-slate-900 outline-none transition focus:border-[var(--mino-accent)]   "
             >
               {CURRENCIES.map((currency) => (
                 <option
@@ -1643,7 +1648,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             onClick={openBudgetEditor}
             className="flex min-h-[52px] w-full items-center gap-3 rounded-xl py-2 text-left transition-colors active:scale-[0.99] active:bg-black/[0.025] "
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396]  ">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--mino-field)] text-[var(--mino-ink)]  ">
               <Target className="h-4 w-4" />
             </span>
             <span className="min-w-0 flex-1">
@@ -1653,7 +1658,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   ? 'Set a target to see spending pace on Home.'
                   : 'Monthly spending limit'}
               </span>
-              {budgetStatus && <span role="status" className="mt-0.5 block text-[11px] font-medium text-[#56816E] ">{budgetStatus === 'Saved' ? 'Saved ✓' : budgetStatus}</span>}
+              {budgetStatus && <span role="status" className="mt-0.5 block text-[11px] font-medium text-[var(--mino-income)] ">{budgetStatus === 'Saved' ? 'Saved ✓' : budgetStatus}</span>}
             </span>
             <span className="flex shrink-0 items-center gap-1.5">
               <span className="text-xs font-medium tabular-nums text-slate-600 ">
@@ -1673,9 +1678,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           }
           aria-expanded={showBudgetHistory}
           aria-controls="budget-history-panel"
-          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors active:scale-[0.99] active:bg-black/[0.025]  focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#A99ACD]"
+          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors active:scale-[0.99] active:bg-black/[0.025]  focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--mino-accent)]"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396]  ">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--mino-field)] text-[var(--mino-ink)]  ">
             <CalendarDays className="h-[18px] w-[18px]" strokeWidth={1.7} />
           </div>
 
@@ -1708,7 +1713,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               transition={{ duration: 0.22 }}
               className="overflow-hidden"
             >
-              <div className="space-y-4 border-t border-[#29252B]/[0.06] px-4 pb-4 pt-4 ">
+              <div className="space-y-4 border-t border-[#111111]/[0.06] px-4 pb-4 pt-4 ">
                 <p className={helperTextClass}>
                   Monthly limits and actual expenses.
                 </p>
@@ -1721,12 +1726,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       aria-label="Budget history chart legend"
                     >
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-sm bg-[#D88EAA]" />
+                        <span className="h-2 w-2 rounded-sm bg-[var(--mino-expense)]" />
                         Expenses
                       </span>
 
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-sm bg-[#80A9D7]" />
+                        <span className="h-2 w-2 rounded-sm bg-[var(--mino-muted)]" />
                         Budget
                       </span>
                     </div>
@@ -1742,7 +1747,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                           key={row.month}
                           className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5"
                         >
-                          <span className="row-span-2 text-xs font-medium text-[#514B55] ">
+                          <span className="row-span-2 text-xs font-medium text-[var(--mino-secondary)] ">
                             {new Date(
                               `${row.month}-01T00:00:00`
                             ).toLocaleDateString('en-US', {
@@ -1751,9 +1756,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                             })}
                           </span>
 
-                          <span className="h-2 overflow-hidden rounded-full bg-[#29252B]/[0.05] ">
+                          <span className="h-2 overflow-hidden rounded-full bg-[#111111]/[0.05] ">
                             <span
-                              className="block h-full rounded-full bg-[#D88EAA]"
+                              className="block h-full rounded-full bg-[var(--mino-expense)]"
                               style={{
                                 width: `${
                                   (row.expenses /
@@ -1764,10 +1769,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                             />
                           </span>
 
-                          <span className="h-2 overflow-hidden rounded-full bg-[#29252B]/[0.05] ">
+                          <span className="h-2 overflow-hidden rounded-full bg-[#111111]/[0.05] ">
                             {row.budget !== null && (
                               <span
-                                className="block h-full rounded-full bg-[#80A9D7]"
+                                className="block h-full rounded-full bg-[var(--mino-muted)]"
                                 style={{
                                   width: `${
                                     (row.budget /
@@ -1783,7 +1788,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     </div>
 
                     {/* Monthly details */}
-                    <div className="divide-y divide-[#29252B]/[0.05] ">
+                    <div className="divide-y divide-[#111111]/[0.05] ">
                       {budgetRows.map((row) => {
                         const remaining =
                           row.budget === null
@@ -1819,7 +1824,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                   Budget
                                 </span>
 
-                                <span className="text-xs tabular-nums text-emerald-700 ">
+                                <span className="text-xs tabular-nums text-[var(--mino-income)] ">
                                   {row.budget === null
                                     ? 'Not saved'
                                     : formatMoney(
@@ -1834,8 +1839,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                   Spent
                                 </span>
 
-                                <span className="text-xs tabular-nums text-slate-900 ">
-                                  {formatMoney(
+                                <span className="text-xs font-semibold tabular-nums text-[var(--mino-expense)]">
+                                  −{formatMoney(
                                     row.expenses,
                                     settings.currency
                                   )}
@@ -1851,8 +1856,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                   className={`text-xs ${
                                     remaining !== null &&
                                     remaining < 0
-                                      ? 'text-[#9B3B5E] '
-                                      : 'text-[#397760] '
+                                      ? 'text-[var(--mino-secondary)] '
+                                      : 'text-[var(--mino-income)] '
                                   }`}
                                 >
                                   {remaining === null
@@ -1884,6 +1889,25 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </section>
           </div>
 
+          <div id="settings-appearance" className="scroll-mt-8 space-y-2">
+            <p className={microHeaderClass}>Appearance</p>
+            <section aria-label="Appearance preferences" className={`${surfaceClass} overflow-hidden`}>
+              <div className="flex min-h-[68px] items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-900">Theme</p>
+                  <p className="mt-0.5 text-xs text-slate-500">Choose light, dark or follow your device.</p>
+                </div>
+                <div className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--mino-subtle)] p-1" role="group" aria-label="Colour theme">
+                  {(['light', 'dark', 'system'] as const).map((mode) => (
+                    <button key={mode} type="button" aria-pressed={themeMode === mode} onClick={() => onThemeModeChange(mode)} className={`min-h-9 rounded-lg px-2 text-[11px] font-semibold capitalize transition-colors ${themeMode === mode ? 'bg-[var(--mino-surface)] text-[var(--mino-ink)] shadow-sm' : 'text-slate-500 hover:text-slate-900'}`}>
+                      {mode}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+
           <div id="settings-categories" className="scroll-mt-8 space-y-2">
             <p className={microHeaderClass}>Categories & subcategories</p>
             <section
@@ -1897,9 +1921,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           }
           aria-expanded={showCategories}
           aria-controls="categories-panel"
-          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors active:scale-[0.99] active:bg-black/[0.025]  focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#A99ACD]"
+          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors active:scale-[0.99] active:bg-black/[0.025]  focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--mino-accent)]"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FCE8F0] text-[#8E4865]  ">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--mino-field)] text-[var(--mino-ink)]  ">
             <Tag className="h-4 w-4" strokeWidth={1.7} />
           </div>
 
@@ -1930,7 +1954,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               transition={{ duration: 0.22 }}
               className="overflow-hidden"
             >
-              <div className="space-y-4 border-t border-[#29252B]/[0.06] px-4 pb-4 pt-4 ">
+              <div className="space-y-4 border-t border-[#111111]/[0.06] px-4 pb-4 pt-4 ">
 
                 {/* Expense / Income segmented control */}
                 <LayoutGroup id="settings-cat-tabs">
@@ -1973,8 +1997,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                           className={`relative flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-semibold transition-colors ${
                             active
                               ? item.type === 'expense'
-                                ? 'text-[#7A3B56] '
-                                : 'text-[#2F5787] '
+                                ? 'text-[var(--mino-expense)] '
+                                : 'text-[var(--mino-income)] '
                               : 'text-slate-600 '
                           }`}
                         >
@@ -1987,8 +2011,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                               }}
                               className={`absolute inset-0 rounded-lg ${
                                 item.type === 'expense'
-                                  ? 'bg-[#FCE8F0] '
-                                  : 'bg-[#E5F0FC] '
+                                  ? 'bg-[var(--mino-subtle)] '
+                                  : 'bg-[var(--mino-subtle)] '
                               }`}
                               aria-hidden="true"
                             />
@@ -2032,7 +2056,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       } category`}
                       maxLength={24}
                       aria-label="New category name"
-                      className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/90 bg-white/80 px-3 text-sm text-slate-900 outline-none placeholder:text-slate-500 focus:border-[#C9B9E8]   "
+                      className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/90 bg-white/80 px-3 text-sm text-slate-900 outline-none placeholder:text-slate-500 focus:border-[var(--mino-border)]   "
                     />
 
                     <button
@@ -2063,7 +2087,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                         aria-pressed={newCatIcon === option.name}
                         className={`flex h-9 w-9 items-center justify-center rounded-[10px] border transition-colors ${
                           newCatIcon === option.name
-                            ? 'border-[#C9B9E8] bg-[#EEE9FA] text-[#4B3B78]  '
+                            ? 'border-[var(--mino-border)] bg-[var(--mino-field)] text-[var(--mino-ink)]  '
                             : 'border-white/80 bg-white/65 text-slate-600 hover:bg-white   '
                         }`}
                       >
@@ -2077,7 +2101,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 </form>
 
                 {/* Category list */}
-                <div className="border-t border-[#29252B]/[0.06] ">
+                <div className="border-t border-[#111111]/[0.06] ">
                   <AnimatePresence initial={false}>
                     {visibleCategories.map((category) => {
                       const categorySubs = subcategories.filter(
@@ -2096,7 +2120,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -4 }}
                           transition={{ duration: 0.18 }}
-                          className="border-b border-[#29252B]/[0.06] py-2 last:border-b-0 "
+                          className="border-b border-[#111111]/[0.06] py-2 last:border-b-0 "
                         >
                           <div className="flex min-h-[46px] items-center gap-2">
                             <button
@@ -2106,11 +2130,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                               }
                               aria-expanded={isExpanded}
                               aria-controls={`category-subcategories-${category.id}`}
-                              className="flex min-h-[46px] min-w-0 flex-1 items-center gap-3 rounded-xl px-1 text-left transition-colors hover:bg-white/45 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] "
+                              className="flex min-h-[46px] min-w-0 flex-1 items-center gap-3 rounded-xl px-1 text-left transition-colors hover:bg-white/45 focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)] "
                             >
                               <CategoryBadge
                                 icon={category.icon}
                                 type={category.type}
+                                category={category}
+                                categories={categories}
                                 isCustom={
                                   category.type === 'expense' &&
                                   !category.isDefault
@@ -2122,7 +2148,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                 {category.name}
                               </span>
 
-                              <span className="shrink-0 rounded-full bg-[#29252B]/[0.05] px-2 py-1 text-[11px] font-medium tabular-nums text-slate-600  ">
+                              <span className="shrink-0 rounded-full bg-[#111111]/[0.05] px-2 py-1 text-[11px] font-medium tabular-nums text-slate-600  ">
                                 {categorySubs.length}
                               </span>
 
@@ -2140,7 +2166,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                   onDeleteCategory(category.id)
                                 }
                                 aria-label={`Delete ${category.name} category`}
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-[#FCE8F0] hover:text-[#9B3B5E]  "
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-[var(--mino-field)] hover:text-[var(--mino-secondary)]  "
                               >
                                 <Trash2 className="h-4 w-4" />
                               </button>
@@ -2174,7 +2200,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                       No subcategories yet. Add one below.
                                     </p>
                                   ) : (
-                                    <div className="divide-y divide-[#29252B]/[0.05] ">
+                                    <div className="divide-y divide-[#111111]/[0.05] ">
                                       {categorySubs.map((subcategory) => {
                                         const isRenaming =
                                           renamingSubId === subcategory.id;
@@ -2219,7 +2245,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                   maxLength={28}
                                                   aria-label={`Rename ${subcategory.name}`}
                                                   autoFocus
-                                                  className="min-h-11 min-w-0 flex-1 rounded-lg border border-[#C9B9E8] bg-white px-2.5 text-xs text-slate-900 outline-none  "
+                                                  className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--mino-border)] bg-white px-2.5 text-xs text-slate-900 outline-none  "
                                                 />
 
                                                 <button
@@ -2228,7 +2254,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                     handleSaveRename(subcategory)
                                                   }
                                                   aria-label="Save subcategory name"
-                                                  className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg bg-[#EEE9FA] text-[#4B3B78]  "
+                                                  className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg bg-[var(--mino-field)] text-[var(--mino-ink)]  "
                                                 >
                                                   <Check className="h-3.5 w-3.5" />
                                                 </button>
@@ -2263,7 +2289,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                         handleStartRename(subcategory)
                                                       }
                                                       aria-label={`Rename ${subcategory.name} subcategory`}
-                                                      className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-slate-600 hover:text-[#4B3B78]  "
+                                                      className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-slate-600 hover:text-[var(--mino-ink)]  "
                                                     >
                                                       <Pencil className="h-3.5 w-3.5" />
                                                     </button>
@@ -2274,7 +2300,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                         handleRequestDeleteSub(subcategory)
                                                       }
                                                       aria-label={`Delete ${subcategory.name} subcategory`}
-                                                      className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-slate-600 hover:text-[#9B3B5E]  "
+                                                      className="flex h-[38px] w-[38px] items-center justify-center rounded-lg text-slate-600 hover:text-[var(--mino-secondary)]  "
                                                     >
                                                       <Trash2 className="h-3.5 w-3.5" />
                                                     </button>
@@ -2285,8 +2311,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
                                             {/* Delete confirmation */}
                                             {isDeleting && (
-                                              <div className="space-y-2 rounded-xl border border-[#EABFD0]/70 bg-[#FCE8F0]/75 p-2.5  ">
-                                                <p className="text-xs text-[#7A2948] ">
+                                              <div className="space-y-2 rounded-xl border border-[var(--mino-border)] bg-[var(--mino-field)] p-2.5  ">
+                                                <p className="text-xs text-[var(--mino-secondary)] ">
                                                   Used in {usageCount}{' '}
                                                   {usageCount === 1
                                                     ? 'transaction'
@@ -2301,7 +2327,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                       setReassignSubId(e.target.value)
                                                     }
                                                     aria-label="Handle existing transactions"
-                                                    className="min-h-11 w-full rounded-lg border border-[#29252B]/[0.1] bg-white px-2.5 text-xs text-slate-900 outline-none   "
+                                                    className="min-h-11 w-full rounded-lg border border-[#111111]/[0.1] bg-white px-2.5 text-xs text-slate-900 outline-none   "
                                                   >
                                                     <option value="">
                                                       Clear subcategory (keep transactions)
@@ -2324,7 +2350,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                     onClick={() =>
                                                       setDeletingSubId(null)
                                                     }
-                                                    className="min-h-11 rounded-lg border border-[#29252B]/[0.1] bg-white/85 px-3 text-xs font-medium text-slate-900   "
+                                                    className="min-h-11 rounded-lg border border-[#111111]/[0.1] bg-white/85 px-3 text-xs font-medium text-slate-900   "
                                                   >
                                                     Cancel
                                                   </button>
@@ -2334,7 +2360,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                                     onClick={() =>
                                                       handleConfirmDeleteSub(subcategory.id)
                                                     }
-                                                    className="min-h-11 rounded-lg border border-[#EABFD0] bg-[#FCE8F0] px-3 text-xs font-medium text-[#7A2948]   "
+                                                    className="min-h-11 rounded-lg border border-[var(--mino-border)] bg-[var(--mino-field)] px-3 text-xs font-medium text-[var(--mino-secondary)]   "
                                                   >
                                                     {reassignSubId
                                                       ? 'Move & delete'
@@ -2352,7 +2378,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                   {/* Feedback */}
                                   {subFeedback && (
                                     <p
-                                      className="px-1 text-xs text-[#9B3B5E] "
+                                      className="px-1 text-xs text-[var(--mino-secondary)] "
                                       role="alert"
                                     >
                                       {subFeedback}
@@ -2382,7 +2408,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                       placeholder="New subcategory"
                                       maxLength={28}
                                       aria-label={`New subcategory for ${category.name}`}
-                                      className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#29252B]/[0.09] bg-white/85 px-3 text-xs text-slate-900 outline-none placeholder:text-slate-500 focus:border-[#C9B9E8]   "
+                                      className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#111111]/[0.09] bg-white/85 px-3 text-xs text-slate-900 outline-none placeholder:text-slate-500 focus:border-[var(--mino-border)]   "
                                     />
 
                                     <button
@@ -2429,9 +2455,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           }
           aria-expanded={showDataTools}
           aria-controls="data-tools-panel"
-          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors active:scale-[0.99] active:bg-black/[0.025]  focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#A99ACD]"
+          className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left transition-colors active:scale-[0.99] active:bg-black/[0.025]  focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--mino-accent)]"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396]  ">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--mino-field)] text-[var(--mino-ink)]  ">
             <Database className="h-4 w-4" strokeWidth={1.7} />
           </div>
 
@@ -2462,7 +2488,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               transition={{ duration: 0.22 }}
               className="overflow-hidden"
             >
-              <div className="space-y-4 border-t border-[#29252B]/[0.06] px-4 pb-4 pt-4 ">
+              <div className="space-y-4 border-t border-[#111111]/[0.06] px-4 pb-4 pt-4 ">
 
                 {/* Data actions */}
                 <div className="space-y-2">
@@ -2474,7 +2500,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     disabled={transactions.length === 0}
                     className={tileClass}
                   >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#BBD3F0]/70 bg-[#E5F0FC] text-[#386396]   ">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--mino-border)] bg-[var(--mino-field)] text-[var(--mino-ink)]   ">
                       <Download className="h-4 w-4" strokeWidth={1.8} />
                     </div>
 
@@ -2490,7 +2516,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     onClick={() => csvInputRef.current?.click()}
                     className={tileClass}
                   >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#EABFD0]/70 bg-[#FCE8F0] text-[#8E4865]   ">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--mino-border)] bg-[var(--mino-field)] text-[var(--mino-ink)]   ">
                       <Upload className="h-4 w-4" strokeWidth={1.8} />
                     </div>
 
@@ -2506,7 +2532,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     onClick={handleBackupJson}
                     className={tileClass}
                   >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#C9B9E8]/70 bg-[#EEE9FA] text-[#4B3B78]   ">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--mino-border)] bg-[var(--mino-field)] text-[var(--mino-ink)]   ">
                       <Download className="h-4 w-4" strokeWidth={1.8} />
                     </div>
 
@@ -2522,7 +2548,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     onClick={() => backupInputRef.current?.click()}
                     className={tileClass}
                   >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#BBD3F0]/70 bg-[#E5F0FC] text-[#386396]   ">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--mino-border)] bg-[var(--mino-field)] text-[var(--mino-ink)]   ">
                       <Upload className="h-4 w-4" strokeWidth={1.8} />
                     </div>
 
@@ -2556,8 +2582,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     aria-live="polite"
                     className={`rounded-xl px-3 py-2 text-xs ${
                       dataMessage.isError
-                        ? 'bg-[#FCE8F0] text-[#9B3B5E]  '
-                        : 'bg-[#E5F0FC] text-[#386396]  '
+                        ? 'bg-[var(--mino-field)] text-[var(--mino-secondary)]  '
+                        : 'bg-[var(--mino-field)] text-[var(--mino-ink)]  '
                     }`}
                   >
                     {dataMessage.text}
@@ -2567,13 +2593,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 {/* Restore confirmation */}
                 {pendingRestore && (
                   <div
-                    className="rounded-2xl border border-[#EABFD0]/70 bg-[#FCE8F0]/65 p-4  "
+                    className="rounded-2xl border border-[var(--mino-border)] bg-[var(--mino-field)] p-4  "
                     role="alertdialog"
                     aria-labelledby="restore-confirm-title"
                   >
                     <h3
                       id="restore-confirm-title"
-                      className="text-sm font-semibold text-[#7A2948] "
+                      className="text-sm font-semibold text-[var(--mino-secondary)] "
                     >
                       Replace local data?
                     </h3>
@@ -2589,7 +2615,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => setPendingRestore(null)}
-                        className="min-h-11 rounded-lg border border-[#29252B]/10 bg-white/75 px-3 text-xs font-medium text-[#514B55]   "
+                        className="min-h-11 rounded-lg border border-[#111111]/10 bg-white/75 px-3 text-xs font-medium text-[var(--mino-secondary)]   "
                       >
                         Cancel
                       </button>
@@ -2613,7 +2639,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                 }
                           );
                         }}
-                        className="min-h-11 rounded-lg border border-[#EABFD0] bg-[#FCE8F0] px-3 text-xs font-semibold text-[#7A2948]   "
+                        className="min-h-11 rounded-lg border border-[var(--mino-border)] bg-[var(--mino-field)] px-3 text-xs font-semibold text-[var(--mino-secondary)]   "
                       >
                         Replace data
                       </button>
@@ -2622,7 +2648,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 )}
 
                 {/* PWA install */}
-                <div className="border-t border-[#29252B]/[0.06] pt-3 ">
+                <div className="border-t border-[#111111]/[0.06] pt-3 ">
                   <PWAInstallButton />
                 </div>
               </div>
@@ -2636,7 +2662,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <p className={microHeaderClass}>Danger Zone</p>
             <section
         aria-label="Danger zone"
-        className="overflow-hidden rounded-2xl border border-[#EABFD0]/55 bg-[#FCE8F0]/35 shadow-[0_6px_20px_-8px_rgba(155,59,94,0.08)]  "
+        className="overflow-hidden rounded-2xl border border-[var(--mino-border)] bg-[var(--mino-field)] shadow-[0_6px_20px_-8px_rgba(155,59,94,0.08)]  "
       >
         <div className="px-3 py-1">
 
@@ -2646,9 +2672,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmSignOut(true)}
-                className="flex min-h-[48px] w-full items-center justify-start gap-3 rounded-xl px-3 text-sm font-medium text-[#8E4865] transition-colors hover:bg-[#FCE8F0]  "
+                className="flex min-h-[44px] w-full items-center px-3 text-left text-sm font-medium text-[var(--mino-expense)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--mino-expense)]"
               >
-                <LogOut className="h-4 w-4" strokeWidth={1.8} />
                 Sign out
               </button>
             ) : (
@@ -2670,7 +2695,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     type="button"
                     onClick={handleSignOut}
                     disabled={profileBusy}
-                    className="min-h-11 rounded-lg bg-[#FCE8F0] px-4 text-xs font-semibold text-[#9B3B5E] disabled:opacity-50  "
+                    className="min-h-11 rounded-lg bg-[var(--mino-field)] px-4 text-xs font-semibold text-[var(--mino-secondary)] disabled:opacity-50  "
                   >
                     {profileLoading ? 'Signing out...' : 'Sign out'}
                   </button>
@@ -2679,16 +2704,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             )}
           </div>
 
-          <div className="my-2 border-t border-[#EABFD0]/45 " />
+          <div className="my-2 border-t border-[var(--mino-border)] " />
 
           {/* Clear all data */}
           {!confirmClear ? (
             <button
               type="button"
               onClick={() => { setClearConfirmText(''); setConfirmClear(true); }}
-              className="flex min-h-[48px] w-full items-center justify-start gap-3 rounded-xl px-3 text-sm font-medium text-[#9B3B5E] transition-colors hover:bg-[#FCE8F0]  "
+              className="flex min-h-[44px] w-full items-center px-3 text-left text-sm font-medium text-[var(--mino-expense)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--mino-expense)]"
             >
-              <Trash2 className="h-4 w-4" strokeWidth={1.8} />
               Clear all local data
             </button>
           ) : (
@@ -2728,7 +2752,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     });
                   }}
                   disabled={clearConfirmText !== 'DELETE'}
-                  className="min-h-11 rounded-lg border border-[#EABFD0] bg-[#FCE8F0] px-4 text-xs font-semibold text-[#7A2948] disabled:cursor-not-allowed disabled:opacity-40   "
+                  className="min-h-11 rounded-lg border border-[var(--mino-border)] bg-[var(--mino-field)] px-4 text-xs font-semibold text-[var(--mino-secondary)] disabled:cursor-not-allowed disabled:opacity-40   "
                 >
                   Clear data
                 </button>
@@ -2740,7 +2764,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
         </div>
         <footer className="flex flex-col items-center gap-1 pb-5 pt-2 text-center">
-          <span className="text-sm font-semibold tracking-[0.12em] text-[#8A77B7]">mino.</span>
+          <span className="text-sm font-semibold tracking-[0.12em] text-[var(--mino-secondary)]">mino.</span>
           <span className="text-[11px] text-slate-500">Less clutter, more clarity.</span>
         </footer>
       </div>
@@ -2809,7 +2833,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 </div>
               )}
               {activeEditSheet === 'name' && profileMessage && (
-                <p role="alert" className="text-xs text-[#9B3B5E] ">{profileMessage.text}</p>
+                <p role="alert" className="text-xs text-[var(--mino-secondary)] ">{profileMessage.text}</p>
               )}
               <button
                 type="submit"

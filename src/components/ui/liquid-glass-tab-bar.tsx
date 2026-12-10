@@ -64,12 +64,13 @@ export function LiquidGlassTabBar({
             }
           }
         }}
-        className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#A99AD8]"
+        className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--mino-accent)]"
       >
-        <span className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors [&>svg]:h-[18px] [&>svg]:w-[18px] ${active ? 'bg-[#EEE9FA] text-[#765BA8]' : 'bg-transparent text-[#758096]'}`}>
+        <span className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-150 [&>svg]:h-[18px] [&>svg]:w-[18px] ${active ? 'bg-transparent text-[var(--mino-ink)]' : 'bg-transparent text-[var(--mino-muted)]'}`}>
           {item.icon}
         </span>
-        <span className={`max-w-full truncate text-[9px] font-semibold leading-[11px] tracking-[-0.01em] ${active ? 'text-[#765BA8]' : 'text-[#758096]'}`}>
+        <span className={`h-1 w-1 rounded-full transition-opacity duration-150 ${active ? 'bg-[var(--mino-accent)] opacity-100' : 'opacity-0'}`} aria-hidden="true" />
+        <span className={`max-w-full truncate text-[10.5px] font-semibold leading-[12px] tracking-[-0.01em] transition-colors duration-150 ${active ? 'text-[var(--mino-ink)]' : 'text-[var(--mino-muted)]'}`}>
           {item.label}
         </span>
       </button>
@@ -79,7 +80,7 @@ export function LiquidGlassTabBar({
   return (
     <div className={`relative w-full ${className}`}>
       <div
-        className="grid h-[58px] w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_52px_minmax(0,1fr)_minmax(0,1fr)] items-center rounded-full border border-white/85 bg-white/70 px-2 py-1 shadow-[0_5px_18px_rgba(99,82,135,0.12)] backdrop-blur-2xl supports-[backdrop-filter]:bg-white/60"
+        className="grid h-[62px] w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_52px_minmax(0,1fr)_minmax(0,1fr)] items-center rounded-full border border-white/85 bg-white/70 px-2 py-1 shadow-none backdrop-blur-2xl supports-[backdrop-filter]:bg-white/60"
       >
         {items.slice(0, 2).map((item, index) => renderTab(item, index))}
         <button
@@ -87,7 +88,7 @@ export function LiquidGlassTabBar({
           onClick={centerAction}
           aria-label="Add transaction"
           title="Add transaction"
-          className="mino-primary-action relative z-20 -mt-5 mx-auto flex h-[48px] w-[48px] items-center justify-center rounded-full border-[5px] border-[#FAF8FD] shadow-[0_5px_14px_rgba(112,91,170,0.24)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8068AD]"
+          className="mino-primary-action relative z-20 -mt-5 mx-auto flex h-[48px] w-[48px] items-center justify-center rounded-full border-[5px] border-[var(--mino-bg)] shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mino-accent)]"
         >
           <Plus className="h-[19px] w-[19px]" strokeWidth={2.4} aria-hidden="true" />
         </button>

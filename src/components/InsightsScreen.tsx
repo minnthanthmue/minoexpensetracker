@@ -1,13 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  BarChart3,
-  ChevronDown,
-  HandCoins,
-  Plus,
-  PieChart,
-  TrendingDown,
-  TrendingUp,
-} from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { motion } from 'motion/react';
 
 import type {
@@ -28,6 +20,7 @@ import {
   shiftMonth,
 } from '../utils/format';
 
+import { getCategoryColor } from '../utils/categoryColors';
 import { CategoryBadge } from './CategoryIcon';
 import { TransactionRow } from './TransactionRow';
 
@@ -76,19 +69,7 @@ const PERIODS: Period[] = [
   'All',
 ];
 
-const CHART_COLORS = [
-  '#D88EAA',
-  '#80A9D7',
-  '#A99AD2',
-  '#D5A77B',
-  '#78A99A',
-  '#D18D83',
-  '#91A66E',
-  '#9B91A5',
-];
 
-// Shared frosted-glass card surface.
-const INSIGHT_CARD_CLASS = 'glass-panel';
 
 function localDate(
   year: number,
@@ -242,61 +223,6 @@ function sumAmounts(
         : total,
     0
   );
-}
-
-function comparisonLabel(
-  current: number,
-  previous: number,
-  hasCurrentActivity = current !== 0,
-  hasPreviousActivity = previous !== 0
-): string {
-  if (!hasPreviousActivity) {
-    return hasCurrentActivity
-      ? 'No previous activity'
-      : 'No activity in either period';
-  }
-
-  if (previous === 0) {
-    return current === 0
-      ? 'No change from previous'
-      : 'No previous net to compare';
-  }
-
-  const change =
-    ((current - previous) / Math.abs(previous)) * 100;
-
-  const rounded = Math.round(change * 10) / 10;
-
-  return `${rounded > 0 ? '+' : ''}${rounded}% vs previous`;
-}
-
-function comparisonTone(
-  current: number,
-  previous: number,
-  lowerIsBetter = false
-): string {
-  if (previous === 0 || current === previous) {
-    return 'text-slate-500 ';
-  }
-
-  const improved = lowerIsBetter
-    ? current < previous
-    : current > previous;
-
-  return improved
-    ? 'text-[#397760] '
-    : 'text-[#9B5269] ';
-}
-
-function formatChangePercent(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  return `${rounded > 0 ? '+' : ''}${rounded}%`;
-}
-
-function formatSavingsRate(value: number | null): string {
-  return value === null
-    ? '—'
-    : `${(Math.round(value * 10) / 10).toFixed(1)}%`;
 }
 
 function getChartScaleMaximum(maxAmount: number): number {
@@ -474,51 +400,6 @@ function makeTrendPoints(
 }
 
 /* ---------------------------------------------
-   Reusable empty state
---------------------------------------------- */
-
-interface InsightEmptyStateProps {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  buttonLabel: string;
-  onClick: () => void;
-}
-
-const InsightEmptyState: React.FC<InsightEmptyStateProps> = ({
-  icon,
-  title,
-  description,
-  buttonLabel,
-  onClick,
-}) => {
-  return (
-    <div role="status" className="flex min-h-[184px] flex-col items-center justify-center px-4 py-6 text-center">
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F1EBF5] text-[#887797]  ">
-        {icon}
-      </div>
-
-      <h3 className="text-sm font-semibold text-[#39323F] ">
-        {title}
-      </h3>
-
-      <p className="mt-1 max-w-[250px] text-xs leading-relaxed text-slate-600 ">
-        {description}
-      </p>
-
-      <button
-        type="button"
-        onClick={onClick}
-        className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#E8DFEE] bg-[#F7F2FA] px-4 py-2 text-xs font-semibold text-[#51415F] transition-colors hover:bg-[#EFE6F5] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]    "
-      >
-        <Plus size={14} strokeWidth={2} aria-hidden="true" />
-        {buttonLabel}
-      </button>
-    </div>
-  );
-};
-
-/* ---------------------------------------------
    Trend chart
 --------------------------------------------- */
 
@@ -555,14 +436,8 @@ const TrendChart: React.FC<TrendChartProps> = ({
   const maxExpense = Math.max(0, ...points.map((point) => point.expense));
   const combinedMax = Math.max(maxIncome, maxExpense);
 
-  // The left axis represents income; expense bars use their own clearly
-  // identified scale so smaller daily spending remains visible beside salary days.
-  const scaleMax = showLegend
-    ? getChartScaleMaximum(maxIncome > 0 ? maxIncome : maxExpense)
-    : getChartScaleMaximum(combinedMax);
-  const expenseScaleMax = showLegend && maxIncome > 0 && maxExpense > 0
-    ? getChartScaleMaximum(maxExpense)
-    : scaleMax;
+  // One honest shared scale for both series.
+  const scaleMax = getChartScaleMaximum(combinedMax);
   const slot = plot.width / Math.max(points.length, 1);
 
   const barWidth = Math.max(
@@ -570,10 +445,7 @@ const TrendChart: React.FC<TrendChartProps> = ({
     Math.min(8, slot * 0.32)
   );
 
-  const labelStep =
-    bucketUnit === 'day'
-      ? period === '1M' ? 5 : 1
-      : Math.max(1, Math.ceil(points.length / 8));
+  const labelStep = bucketUnit === 'day' ? 1 : Math.max(1, Math.ceil(points.length / 8));
 
   const selectedPoint =
     activeIndex === null ? null : points[activeIndex];
@@ -589,29 +461,14 @@ const TrendChart: React.FC<TrendChartProps> = ({
           role="status"
           className="pointer-events-none absolute left-1/2 top-2 z-20 w-max max-w-[calc(100vw-56px)] -translate-x-1/2 rounded-xl border border-white/80 bg-white/95 px-3 py-2 text-xs shadow-lg backdrop-blur-xl  "
         >
-          <div className="mb-1 text-center font-medium text-[#514B55] ">
+          <div className="mb-1 text-center font-medium text-[var(--mino-secondary)] ">
             {selectedPoint.tooltipLabel}
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 tabular-nums">
-            {selectedPoint.income > 0 && (
-              <span className="text-emerald-600 tabular-nums">
-                Income +{formatMoney(selectedPoint.income, currency)}
-              </span>
-            )}
-
-            {selectedPoint.expense > 0 && (
-              <span className="text-slate-900 tabular-nums">
-                Expenses −{formatMoney(selectedPoint.expense, currency)}
-              </span>
-            )}
-
-            {selectedPoint.income === 0 &&
-              selectedPoint.expense === 0 && (
-                <span className="text-slate-500">
-                  No transactions
-                </span>
-              )}
+            <span className="text-[var(--mino-income)] tabular-nums">In +{formatMoney(selectedPoint.income, currency)}</span>
+            <span className="text-[var(--mino-expense)] tabular-nums">Out −{formatMoney(selectedPoint.expense, currency)}</span>
+            <span className={`font-semibold tabular-nums ${selectedPoint.income - selectedPoint.expense > 0 ? 'text-[var(--mino-income)]' : selectedPoint.income - selectedPoint.expense < 0 ? 'text-[var(--mino-expense)]' : 'text-[var(--mino-ink)]'}`}>Net {selectedPoint.income - selectedPoint.expense > 0 ? '+' : selectedPoint.income - selectedPoint.expense < 0 ? '−' : ''}{formatMoney(Math.abs(selectedPoint.income - selectedPoint.expense), currency)}</span>
           </div>
         </div>
       )}
@@ -632,8 +489,8 @@ const TrendChart: React.FC<TrendChartProps> = ({
                 x2={plot.left + plot.width}
                 y1={y}
                 y2={y}
-                stroke="currentColor"
-                strokeOpacity="0.1"
+                stroke="var(--mino-border)"
+                strokeOpacity="1"
                 strokeDasharray={
                   fraction === 0 ? undefined : '3 5'
                 }
@@ -643,8 +500,8 @@ const TrendChart: React.FC<TrendChartProps> = ({
                 x={plot.left - 8}
                 y={y + 3}
                 textAnchor="end"
-                fill="currentColor"
-                fillOpacity="0.56"
+                fill="var(--mino-secondary)"
+                fillOpacity="0.9"
                 fontSize="11"
               >
                 {formatAxisAmount(scaleMax * fraction, currency)}
@@ -661,7 +518,7 @@ const TrendChart: React.FC<TrendChartProps> = ({
             (point.income / scaleMax) * plot.height;
 
           const expenseHeight =
-            (point.expense / expenseScaleMax) * plot.height;
+            (point.expense / scaleMax) * plot.height;
 
           return (
             <g
@@ -694,7 +551,7 @@ const TrendChart: React.FC<TrendChartProps> = ({
                   setActiveIndex(null);
                 }
               }}
-              className="cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+              className="cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)]"
             >
               <rect
                 x={plot.left + slot * index}
@@ -713,7 +570,7 @@ const TrendChart: React.FC<TrendChartProps> = ({
                   point.income > 0 ? 1 : 0
                 )}
                 rx="3"
-                fill="#80A9D7"
+                fill="var(--mino-income)"
                 opacity={activeIndex === index ? 1 : 0.82}
               />
 
@@ -726,7 +583,7 @@ const TrendChart: React.FC<TrendChartProps> = ({
                   point.expense > 0 ? 1 : 0
                 )}
                 rx="3"
-                fill="#D88EAA"
+                fill="var(--mino-expense)"
                 opacity={activeIndex === index ? 1 : 0.82}
               />
 
@@ -735,9 +592,9 @@ const TrendChart: React.FC<TrendChartProps> = ({
                   x={center}
                   y={baseline + 20}
                   textAnchor="middle"
-                  fill="currentColor"
-                  fillOpacity="0.62"
-                  fontSize="11"
+                  fill="var(--mino-secondary)"
+                  fillOpacity="0.9"
+                  fontSize={period === '1M' ? 8 : 11}
                 >
                   {point.label}
                 </text>
@@ -750,101 +607,17 @@ const TrendChart: React.FC<TrendChartProps> = ({
       {showLegend && (
         <div className="mt-1 flex justify-center gap-5 text-xs text-slate-600 ">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] bg-[#80A9D7]" />
-            Income · left scale
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--mino-income)]" />
+            Income
           </span>
 
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] bg-[#D88EAA]" />
-            Expenses · separate scale
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--mino-expense)]" />
+            Expenses
           </span>
         </div>
       )}
     </div>
-  );
-};
-
-/* ---------------------------------------------
-   Summary cards
---------------------------------------------- */
-
-interface SummaryPanelProps {
-  label: string;
-  amount: number;
-  comparison: string;
-  tone: 'income' | 'expense' | 'savings';
-  currency: CurrencyCode;
-  previousAmount: number;
-  featured?: boolean;
-}
-
-const SummaryPanel: React.FC<SummaryPanelProps> = ({
-  label,
-  amount,
-  comparison,
-  tone,
-  currency,
-  previousAmount,
-  featured = false,
-}) => {
-  const colors = {
-    income: {
-      icon: 'bg-[#E5F0FC] text-[#386396]  ',
-      value: 'text-emerald-600 tabular-nums',
-    },
-    expense: {
-      icon: 'bg-[#FCE8F0] text-[#8E4865]  ',
-      value: 'text-[#D64560] tabular-nums',
-    },
-    savings: {
-      icon: 'bg-[#EEE9FA] text-[#5E4B8A]  ',
-      value: 'text-[#5E4B8A] ',
-    },
-  };
-
-  const Icon =
-    tone === 'expense' ? TrendingDown : TrendingUp;
-
-  return (
-    <section
-      className={`${INSIGHT_CARD_CLASS} min-w-0 rounded-2xl p-3 ${
-        featured
-          ? 'col-span-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 p-4'
-          : ''
-      }`}
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <span
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${colors[tone].icon}`}
-        >
-          <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
-        </span>
-
-        <span className="min-w-0 text-[11px] font-medium text-slate-600 ">
-          {label}
-        </span>
-      </div>
-
-      <div
-        className={`wrap-break-word text-base font-semibold leading-tight tracking-tight tabular-nums ${colors[tone].value} ${
-          featured
-            ? 'col-start-2 row-start-1 text-right'
-            : 'mt-3'
-        }`}
-      >
-        {tone === 'income' ? '+' : tone === 'expense' ? '−' : ''}{formatMoney(tone === 'savings' ? amount : Math.abs(amount), currency)}
-      </div>
-
-      <div
-        className={`min-h-5 whitespace-normal wrap-break-word text-[11px] leading-tight tabular-nums ${comparisonTone(
-          amount,
-          previousAmount,
-          tone === 'expense'
-        )} ${featured ? 'col-span-2 mt-1' : 'mt-2'}`}
-      >
-        {comparison}
-      </div>
-    </section>
   );
 };
 
@@ -860,15 +633,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   onEditTransaction,
   onAddTransaction,
 
-  debts: debtsProp = [],
-  debtsLoading = false,
-  onNavigate,
   onNavigateToHistory,
 }) => {
   const transactions = transactionsProp ?? [];
   const categories = categoriesProp ?? [];
   const subcategories = subcategoriesProp ?? [];
-  const debts = debtsProp ?? [];
 
   const today = getTodayLocalDate();
 
@@ -882,25 +651,9 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
   const [showAllTransactions, setShowAllTransactions] =
     useState(false);
-
-  const totalOutstandingDebt = useMemo(
-    () =>
-      debts.reduce(
-        (total, debt) =>
-          total + (Number(debt.outstanding_balance) || 0),
-        0
-      ),
-    [debts]
-  );
-
-
-  const activeDebts = useMemo(
-    () =>
-      debts.filter(
-        (debt) => Number(debt.outstanding_balance) > 0
-      ),
-    [debts]
-  );
+  const [explorerOpen, setExplorerOpen] = useState(false);
+  const [storyIndex, setStoryIndex] = useState(0);
+  const storyRailRef = useRef<HTMLDivElement>(null);
 
   const range = useMemo(
     () => getDateRange(period, transactions, today),
@@ -1020,6 +773,22 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
           count: 0,
         }),
       }))
+      .filter((entry) => entry.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
+  }, [categories, currentTransactions]);
+
+  const incomeCategoryTotals = useMemo(() => {
+    const totalsByCategory = new Map<string, { amount: number; count: number }>();
+    for (const transaction of currentTransactions) {
+      if (transaction.type !== 'income') continue;
+      const current = totalsByCategory.get(transaction.categoryId) ?? { amount: 0, count: 0 };
+      current.amount += transaction.amount;
+      current.count += 1;
+      totalsByCategory.set(transaction.categoryId, current);
+    }
+    return categories
+      .filter((category) => category.type === 'income')
+      .map((category) => ({ category, ...(totalsByCategory.get(category.id) ?? { amount: 0, count: 0 }) }))
       .filter((entry) => entry.amount > 0)
       .sort((a, b) => b.amount - a.amount);
   }, [categories, currentTransactions]);
@@ -1204,900 +973,266 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       .slice(0, 4);
   }, [categories, currentTransactions, previousTransactions]);
 
-  const incomeConsistency = useMemo(() => {
-    const hasNoAllTimeHistory =
-      range.allTime && transactions.length === 0;
+  // The story rail only describes spending changes, never income-category changes.
+  // Derive this explicitly from the already-computed comparison list so the render
+  // path is safe when no qualifying category comparison exists.
+  const biggestExpenseChange = categoryChanges.find(
+    (item) => item.category.type === 'expense'
+  ) ?? null;
 
-    return {
-      active: trendPoints.filter(
-        (point) => point.income > 0
-      ).length,
-
-      total: hasNoAllTimeHistory ? 0 : trendPoints.length,
-
-      unit:
-        range.bucketUnit === 'day'
-          ? 'days'
-          : range.bucketUnit === 'month'
-            ? 'months'
-            : 'years',
-    };
-  }, [trendPoints, range, transactions.length]);
-
-  const expenseActivityDays = new Set(
-    currentTransactions
-      .filter((transaction) => transaction.type === 'expense')
-      .map((transaction) => transaction.date)
-  ).size;
-
-  const spendingObservation = (() => {
-    if (totals.expense === 0) {
-      return 'Not enough expense activity to identify a pattern.';
-    }
-
-    if (range.bucketUnit === 'day') {
-      if (expenseActivityDays < 2) {
-        return 'More than one day of expense activity is needed for an observation.';
-      }
-
-      return `Expenses were recorded on ${expenseActivityDays} of ${trendPoints.length} days.`;
-    }
-
-    const activeBuckets = trendPoints.filter(
-      (point) => point.expense > 0
-    ).length;
-
-    if (activeBuckets < 2) {
-      return `Expense activity appears in ${activeBuckets} ${range.bucketUnit}${activeBuckets === 1 ? '' : 's'}; more periods are needed to identify a trend.`;
-    }
-
-    const unit =
-      range.bucketUnit === 'month' ? 'months' : 'years';
-
-    return `Expense activity appears in ${activeBuckets} of ${trendPoints.length} ${unit}.`;
-  })();
-
-  const previousCategoryDates = new Map<
-    string,
-    Set<string>
-  >();
-
-  const currentDaysByType: Record<
-    TransactionType,
-    Set<string>
-  > = {
-    expense: new Set(),
-    income: new Set(),
+  const netAmount = totals.income - totals.expense;
+  const savingsPercentage = totals.income > 0 ? Math.max(0, Math.min(100, (netAmount / totals.income) * 100)) : 0;
+  const bestExpenseDay = [...trendPoints].sort((a, b) => b.expense - a.expense)[0];
+  const moneyComparison = (current: number, previous: number, kind: 'income' | 'expense') => {
+    if (previous <= 0) return null;
+    const delta = ((current - previous) / previous) * 100;
+    if (Math.abs(delta) < 0.5) return { label: '— No change vs last period', tone: 'neutral' };
+    const downIsGood = kind === 'expense';
+    const good = downIsGood ? delta < 0 : delta > 0;
+    const arrow = delta > 0 ? '▲' : '▼';
+    return { label: `${arrow} ${Math.round(Math.abs(delta))}% ${kind === 'expense' && delta < 0 ? 'less ' : kind === 'expense' && delta > 0 ? 'more ' : ''}vs last period`, tone: good ? 'good' : 'bad' };
   };
-
-  for (const transaction of currentTransactions) {
-    currentDaysByType[transaction.type].add(transaction.date);
-  }
-
-  for (const transaction of previousTransactions) {
-    const dates =
-      previousCategoryDates.get(transaction.categoryId) ??
-      new Set<string>();
-
-    dates.add(transaction.date);
-
-    previousCategoryDates.set(transaction.categoryId, dates);
-  }
-
-  const hasCategoryComparisonBase = categories.some(
-    (category) =>
-      (previousCategoryDates.get(category.id)?.size ?? 0) >= 2 &&
-      currentDaysByType[category.type].size >= 2
-  );
-
-  const insightSentence = (() => {
-    const topCategory = expenseCategoryTotals[0];
-    const biggestExpenseChange = categoryChanges.find(
-      (change) => change.category.type === 'expense'
-    );
-
-    if (currentTransactions.length >= 2 && biggestExpenseChange) {
-      const percent = Math.abs(Math.round(biggestExpenseChange.change));
-      const direction = biggestExpenseChange.change > 0 ? 'more' : 'less';
-      return `You spent ${percent}% ${direction} on ${biggestExpenseChange.category.name} than in the previous period.`;
+  const incomeComparison = moneyComparison(totals.income, totals.previousIncome, 'income');
+  const expenseComparison = moneyComparison(totals.expense, totals.previousExpense, 'expense');
+  const netComparison = previousTransactions.length > 0 && previousSavings !== 0
+    ? (() => {
+        const delta = ((currentSavings - previousSavings) / Math.abs(previousSavings)) * 100;
+        return { label: `${delta >= 0 ? '▲' : '▼'} ${Math.round(Math.abs(delta))}% vs last period`, tone: delta >= 0 ? 'good' : 'bad' };
+      })()
+    : null;
+  const makeSparkline = (key: 'income' | 'expense' | 'net') => {
+    const values = trendPoints.map((point) => key === 'net' ? point.income - point.expense : point[key]);
+    if (!values.length) return '';
+    const max = Math.max(1, ...values.map((value) => Math.abs(value)));
+    return values.map((value, index) => {
+      const x = values.length === 1 ? 50 : 4 + (index / (values.length - 1)) * 92;
+      const y = key === 'net' ? 16 - (value / max) * 12 : 30 - (value / max) * 25;
+      return `${x},${y}`;
+    }).join(' ');
+  };
+  const periodCaption = period === '1D' ? 'today' : period === '1W' ? 'this week' : period === '1M' ? 'this month' : 'in this period';
+  const topExpenseCategory = expenseCategoryTotals[0] ?? null;
+  const spotlightSubtotals = useMemo(() => {
+    if (!topExpenseCategory) return [] as [string, number][];
+    const subcategoryNames = new Map(subcategories.map((item) => [item.id, item.name]));
+    const grouped = new Map<string, number>();
+    for (const transaction of currentTransactions) {
+      if (transaction.type !== 'expense' || transaction.categoryId !== topExpenseCategory.category.id) continue;
+      const label = transaction.subcategoryId ? subcategoryNames.get(transaction.subcategoryId) ?? 'Other' : 'No subcategory';
+      grouped.set(label, (grouped.get(label) ?? 0) + transaction.amount);
     }
+    return [...grouped.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  }, [topExpenseCategory, currentTransactions, subcategories]);
 
-    if (currentTransactions.length < 2 || totalExpenses <= 0 || !topCategory) {
-      return 'More activity is needed for an insight.';
-    }
-
-    const share = (topCategory.amount / totalExpenses) * 100;
-    const periodName = period === '1D' ? 'today' : period === '1W' ? 'this week' : period === '1M' ? 'this month' : 'in this period';
-    return `${topCategory.category.name} is your biggest cost ${periodName} — ${formatMoney(topCategory.amount, currency)} (${Math.round(share)}% of spending).`;
-  })();
+  const storyCards = [
+    topExpenseCategory && totalExpenses > 0 ? {
+      id: 'top-category',
+      categoryId: topExpenseCategory.category.id,
+      tone: 'category',
+      text: `${topExpenseCategory.category.name} is your biggest cost — −${formatMoney(topExpenseCategory.amount, currency)} (${Math.round(topExpenseCategory.amount / totalExpenses * 100)}% of spending).`,
+      color: getCategoryColor(topExpenseCategory.category, categories),
+    } : null,
+    biggestExpenseChange && currentTransactions.length >= 2 ? {
+      id: 'category-change',
+      categoryId: biggestExpenseChange.category.id,
+      tone: 'change',
+      text: `You spent ${Math.abs(Math.round(biggestExpenseChange.change))}% ${biggestExpenseChange.change > 0 ? 'more' : 'less'} on ${biggestExpenseChange.category.name} than in the previous period.`,
+      color: null,
+    } : null,
+    totals.income > 0 && netAmount >= 0 ? {
+      id: 'savings',
+      categoryId: '',
+      tone: 'savings',
+      text: `You kept ${(Math.round(savingsPercentage * 10) / 10).toFixed(1)}% of your income ${periodCaption}.`,
+      color: null,
+    } : null,
+    bestExpenseDay && bestExpenseDay.expense > 0 ? {
+      id: 'biggest-day',
+      categoryId: '',
+      tone: 'day',
+      text: `Your biggest spending day was ${bestExpenseDay.tooltipLabel} — −${formatMoney(bestExpenseDay.expense, currency)} out.`,
+      color: null,
+    } : null,
+  ].filter((item): item is NonNullable<typeof item> => Boolean(item)).slice(0, 4);
 
   const navigateToCategoryHistory = (categoryId: string) => {
     onNavigateToHistory({ categoryId, start: range.start, end: range.end });
   };
 
   return (
-    <div className="space-y-5">
-      {/* Header and timeframe */}
-      <header className="space-y-3 px-1">
-        <div className="space-y-1">
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500 ">
-            Your money, in perspective
-          </p>
-
-          <h1 className="text-[22px] font-semibold tracking-tight text-slate-900 ">
-            Insights
-          </h1>
-        </div>
-
-        <div
-          className="flex gap-1 overflow-x-auto overscroll-x-contain rounded-2xl border border-white/85 bg-white/55 p-1.5 shadow-sm backdrop-blur-xl  "
-          role="group"
-          aria-label="Insights period"
-        >
-          {PERIODS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={period === option}
-              onClick={() => setPeriod(option)}
-              className={`min-h-11 min-w-10 flex-1 shrink-0 rounded-xl px-2 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
-                period === option
-                  ? 'bg-[#443653] text-white shadow-sm  '
-                  : 'text-slate-600 hover:bg-white/70  '
-              }`}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
-
-        <div
-          className="flex items-center justify-between gap-3 rounded-xl border border-white/75 bg-white/45 px-3 py-2.5 text-xs font-medium text-[#514B55] backdrop-blur-xl   "
-          aria-live="polite"
-        >
-          <span>{displayRange(range, period, transactions.length > 0)}</span>
-
-          <span className="shrink-0 text-[11px] text-slate-500 ">
-            {period === 'All' ? 'Lifetime' : 'Selected period'}
-          </span>
+    <div className="mino-screen" data-screen="insights">
+      <header className="space-y-2 px-1">
+        <div>
+          <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-slate-900">Insights</h1>
         </div>
       </header>
-
-      <section className={`${INSIGHT_CARD_CLASS} rounded-2xl px-4 py-3`} aria-live="polite" aria-label="Personalized insight">
-        <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7A689F]">Your insight</p>
-        <p className="text-[13px] font-medium leading-relaxed text-slate-800">{insightSentence}</p>
-      </section>
-
-      {/* Financial summary */}
-      <section className="space-y-3">
-        <div className="px-1">
-          <h2 className="text-[15px] font-semibold text-slate-900 ">
-            Financial summary
-          </h2>
-
-          <p className="mt-1 text-xs text-slate-500 ">
-            A quick look at your money during this period.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <SummaryPanel
-            label="Income"
-            amount={totals.income}
-            previousAmount={totals.previousIncome}
-            comparison={
-              period === 'All'
-                ? 'All history'
-                : comparisonLabel(
-                    totals.income,
-                    totals.previousIncome,
-                    totals.income > 0,
-                    totals.previousIncome > 0
-                  )
-            }
-            tone="income"
-            currency={currency}
-          />
-
-          <SummaryPanel
-            label="Expenses"
-            amount={totals.expense}
-            previousAmount={totals.previousExpense}
-            comparison={
-              period === 'All'
-                ? 'All history'
-                : comparisonLabel(
-                    totals.expense,
-                    totals.previousExpense,
-                    totals.expense > 0,
-                    totals.previousExpense > 0
-                  )
-            }
-            tone="expense"
-            currency={currency}
-          />
-
-          <SummaryPanel
-            label="Net savings"
-            amount={currentSavings}
-            previousAmount={previousSavings}
-            comparison={
-              period === 'All'
-                ? 'All history'
-                : comparisonLabel(
-                    currentSavings,
-                    previousSavings,
-                    currentTransactions.length > 0,
-                    previousTransactions.length > 0
-                  )
-            }
-            tone="savings"
-            currency={currency}
-            featured
-          />
-        </div>
-      </section>
-
-      {/* Compact debt summary; full management lives on the Debts screen. */}
-      <button
-        type="button"
-        onClick={() => onNavigate('debts')}
-        className={`${INSIGHT_CARD_CLASS} flex min-h-[76px] w-full items-center gap-3 rounded-2xl p-4 text-left transition hover:brightness-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]`}
-      >
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EEE9FA] text-[#5E4B8A]  ">
-          <HandCoins className="h-5 w-5" aria-hidden="true" />
-        </div>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-slate-900 ">Debt overview</span>
-          <span className="mt-1 block text-[11px] text-slate-500 ">
-            {debtsLoading ? 'Loading debts…' : `${activeDebts.length} active ${activeDebts.length === 1 ? 'debt' : 'debts'}`}
-          </span>
-          <span className="mt-1 block text-base font-semibold tabular-nums text-slate-900 ">
-            {debtsLoading ? '—' : `${formatMoney(totalOutstandingDebt, currency)} remaining`}
-          </span>
-        </span>
-        <ChevronDown className="h-5 w-5 -rotate-90 shrink-0 text-slate-500" aria-hidden="true" />
-      </button>
-
-      {/* Savings and spending insights */}
-      <section
-        className={`${INSIGHT_CARD_CLASS} rounded-2xl p-4`}
-        aria-label="Savings and spending insights"
-      >
-        <div className="divide-y divide-[#29252B]/6 ">
-          {savingsRate !== null && (
-          <div className="flex items-center justify-between gap-4 pb-3">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#514B55] ">
-                Savings rate
-              </p>
-
-              <p className="mt-0.5 text-[11px] leading-snug text-slate-500 ">
-                Net savings divided by income
-              </p>
-            </div>
-
-            <div className="shrink-0 text-right">
-              <p className="text-lg font-semibold tabular-nums text-[#4B3B78] ">
-                {formatSavingsRate(savingsRate)}
-              </p>
-              {expenseActivityDays < 7 && (
-                <p className="mt-1 max-w-[150px] text-right text-[10px] leading-snug text-slate-500">
-                  Early days — this rate will settle as you log more.
-                </p>
-              )}
-            </div>
-          </div>
-          )}
-
-          {incomeConsistency.active >= 2 && (
-          <div className="flex items-center justify-between gap-4 pt-3">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#514B55] ">
-                Income consistency
-              </p>
-
-              <p className="mt-0.5 text-[11px] leading-snug text-slate-500 ">
-                {incomeConsistency.active === 0
-                  ? 'No income recorded in this period.'
-                  : period === '1D'
-                    ? 'More days are needed to assess income consistency.'
-                    : incomeConsistency.active < 2
-                      ? 'More recorded periods are needed to assess cadence.'
-                      : 'Periods with at least one income transaction.'}
-              </p>
-            </div>
-
-            <p className="shrink-0 text-sm font-semibold tabular-nums text-slate-900 ">
-              {incomeConsistency.active} of {incomeConsistency.total}{' '}
-              {incomeConsistency.unit}
-            </p>
-          </div>
-          )}
-        </div>
-
-        <div className="mt-4 border-t border-[#29252B]/6 pt-3 ">
-          <h2 className="text-xs font-semibold text-[#514B55] ">
-            Spending observation
-          </h2>
-
-          <p className="mt-1 text-xs leading-relaxed text-slate-600 ">
-            {spendingObservation ||
-              'Not enough expense history to form an observation.'}
-          </p>
-        </div>
-
-        <div className="mt-4 border-t border-[#29252B]/6 pt-3 ">
-          <h2 className="text-xs font-semibold text-[#514B55] ">
-            Notable category changes
-          </h2>
-
-          {categoryChanges.length > 0 ? (
-            <div className="mt-3 space-y-3">
-              {categoryChanges.map(
-                ({ category, current, previous, change }) => {
-                  const favorable =
-                    category.type === 'income'
-                      ? change > 0
-                      : change < 0;
-
-                  return (
-                    <div
-                      key={category.id}
-                      className="flex items-center justify-between gap-3 text-xs"
-                    >
-                      <span className="min-w-0 truncate text-[#514B55] ">
-                        {category.name}{' '}
-                        <span className="text-[11px] text-slate-500">
-                          · {category.type}
-                        </span>
-                      </span>
-
-                      <span className="shrink-0 text-right tabular-nums">
-                        <span className="block font-semibold text-slate-900 ">
-                          {formatMoney(current, currency)}
-                        </span>
-
-                        <span className="block text-[11px] text-slate-500 ">
-                          from {formatMoney(previous, currency)} ·{' '}
-                          <span
-                            className={
-                              favorable
-                                ? 'text-[#397760] '
-                                : 'text-[#9B5269] '
-                            }
-                          >
-                            {formatChangePercent(change)}
-                          </span>
-                        </span>
-                      </span>
-                    </div>
-                  );
-                }
-              )}
-            </div>
-          ) : (
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-500 ">
-              {hasCategoryComparisonBase
-                ? 'No category changes of 25% or more with comparable activity.'
-                : range.allTime
-                  ? 'All history has no preceding period for comparison.'
-                  : 'More previous activity is needed for meaningful category comparisons.'}
-            </p>
-          )}
-        </div>
-      </section>
-
-      {/* Income and expenses chart */}
-      <section className="space-y-3">
-        <div className="px-1">
-          <h2 className="text-[15px] font-semibold text-slate-900 ">
-            Income &amp; expenses
-          </h2>
-
-          <p className="mt-1 text-xs text-slate-500 ">
-            {range.bucketUnit === 'day'
-              ? period === '1D'
-                ? 'Daily total'
-                : 'Daily totals'
-              : range.bucketUnit === 'month'
-                ? 'Monthly totals'
-                : 'Yearly totals'}
-          </p>
-        </div>
-
-        <div className={`${INSIGHT_CARD_CLASS} rounded-2xl p-3`}>
-          {hasTrendData && trendPoints.length >= 2 ? (
-            <TrendChart
-              points={trendPoints}
-              currency={currency}
-              period={period}
-              bucketUnit={range.bucketUnit}
-            />
-          ) : hasTrendData ? (
-            <p className="px-3 py-7 text-center text-xs leading-relaxed text-slate-600 ">
-              Add another day of activity to see your cash-flow trend.
-            </p>
-          ) : (
-            <InsightEmptyState
-              icon={<BarChart3 size={21} strokeWidth={1.7} />}
-              title="No transactions yet"
-              description="Add your first income or expense to start seeing your cash flow."
-              buttonLabel="Add income"
-              onClick={() => onAddTransaction('income')}
-            />
-          )}
-        </div>
-      </section>
-
-      {/* Category breakdown */}
-      <section className="space-y-3">
-        <div className="px-1">
-          <h2 className="text-[15px] font-semibold text-slate-900 ">
-            Category breakdown
-          </h2>
-
-          <p className="mt-1 text-xs text-slate-500 ">
-            See where your expenses are going.
-          </p>
-        </div>
-
-        <div className={`${INSIGHT_CARD_CLASS} grid gap-4 rounded-2xl p-4`}>
-          {totalExpenses > 0 ? (
-            <>
-              <div className="mx-auto w-full max-w-55">
-                <svg
-                  viewBox="0 0 180 180"
-                  role="img"
-                  aria-label="Expense share by category"
-                  className="block w-full"
-                >
-                  <circle
-                    cx="90"
-                    cy="90"
-                    r="68"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeOpacity="0.08"
-                    strokeWidth="22"
-                  />
-
-                  {expenseCategoryTotals.reduce<{
-                    offset: number;
-                    paths: React.ReactNode[];
-                  }>(
-                    (result, entry, index) => {
-                      const fraction =
-                        entry.amount / totalExpenses;
-
-                      const segment = fraction * 427.26;
-
-                      result.paths.push(
-                        <circle
-                          key={entry.category.id}
-                          cx="90"
-                          cy="90"
-                          r="68"
-                          fill="none"
-                          stroke={
-                            CHART_COLORS[
-                              index % CHART_COLORS.length
-                            ]
-                          }
-                          strokeWidth={
-                            selectedType === 'expense' &&
-                            selectedCategory?.category.id === entry.category.id
-                              ? 25
-                              : 21
-                          }
-                          strokeDasharray={`${segment} ${427.26 - segment}`}
-                          strokeDashoffset={-result.offset}
-                          transform="rotate(-90 90 90)"
-                          className="cursor-pointer transition-all duration-200 focus-visible:outline-none"
-                          role="button"
-                          tabIndex={0}
-                          aria-label={`View ${entry.category.name} transactions in History`}
-                          style={{ pointerEvents: 'stroke' }}
-                          onClick={() => navigateToCategoryHistory(entry.category.id)}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
-                              event.preventDefault();
-                              navigateToCategoryHistory(entry.category.id);
-                            }
-                          }}
-                        />
-                      );
-
-                      result.offset += segment;
-
-                      return result;
-                    },
-                    {
-                      offset: 0,
-                      paths: [],
-                    }
-                  ).paths}
-
-                  <text
-                    x="90"
-                    y="85"
-                    textAnchor="middle"
-                    fill="currentColor"
-                    fontSize="11"
-                    opacity="0.6"
-                  >
-                    Total spent
-                  </text>
-
-                  <text
-                    x="90"
-                    y="105"
-                    textAnchor="middle"
-                    fill="currentColor"
-                    fontSize="14"
-                    fontWeight="600"
-                    style={{ fontVariantNumeric: 'tabular-nums' }}
-                  >
-                    {formatMoney(totalExpenses, currency)}
-                  </text>
-                </svg>
-              </div>
-
-              <div className="min-w-0">
-                {expenseCategoryTotals.length > 0 ? (
-                  <div className="max-h-75 space-y-1 overflow-y-auto pr-1">
-                    {expenseCategoryTotals.map((entry, index) => {
-                      const percentage =
-                        totalExpenses > 0
-                          ? (entry.amount / totalExpenses) * 100
-                          : 0;
-
-                      const active =
-                        selectedType === 'expense' &&
-                        selectedCategory?.category.id === entry.category.id;
-
-                      return (
-                        <button
-                          key={entry.category.id}
-                          type="button"
-                          onClick={() => navigateToCategoryHistory(entry.category.id)}
-                          aria-label={`Open ${entry.category.name} transactions in History`}
-                          className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
-                            active
-                              ? 'bg-[#FCE8F0]/70 '
-                              : 'hover:bg-white/55 '
-                          }`}
-                        >
-                          <span
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{
-                              backgroundColor:
-                                CHART_COLORS[index % CHART_COLORS.length],
-                            }}
-                          />
-
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] font-medium text-slate-900 ">
-                              {entry.category.name}
-                            </span>
-
-                            <span className="mt-1 block h-1 overflow-hidden rounded-full bg-[#29252B]/6 ">
-                              <span
-                                className="block h-full rounded-full"
-                                style={{
-                                  width: `${percentage}%`,
-                                  backgroundColor:
-                                    CHART_COLORS[index % CHART_COLORS.length],
-                                }}
-                              />
-                            </span>
-                          </span>
-
-                          <span className="shrink-0 text-right">
-                            <span className="block text-xs font-semibold tabular-nums text-slate-900 ">
-                              {formatMoney(entry.amount, currency)}
-                            </span>
-
-                            <span className="block text-[11px] tabular-nums text-slate-500 ">
-                              {percentage.toFixed(1)}%
-                            </span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="px-2 py-4 text-center text-xs text-slate-500 ">
-                    Expense transactions are not assigned to an existing category.
-                  </p>
-                )}
-              </div>
-            </>
-          ) : (
-            <InsightEmptyState
-              icon={<PieChart size={21} strokeWidth={1.7} />}
-              title="No expense data yet"
-              description="Log an expense to see where your money goes."
-              buttonLabel="Log expense"
-              onClick={() => onAddTransaction('expense')}
-            />
-          )}
-        </div>
-      </section>
-
-      {/* Category trends */}
-      <section className="space-y-3">
-        <div className="px-1">
-          <h2 className="text-[15px] font-semibold text-slate-900 ">
-            Category trends
-          </h2>
-
-          <p className="mt-1 text-xs text-slate-500 ">
-            Explore activity for each category.
-          </p>
-        </div>
-
-        <div className={`${INSIGHT_CARD_CLASS} rounded-2xl p-4`}>
-          {/* Full-width segmented control */}
-          <div
-            className="mb-4 grid w-full grid-cols-2 gap-1 rounded-full border border-[#EAE4ED] bg-[#F1EDF3] p-1  "
-            role="group"
-            aria-label="Category type"
-          >
-            {(['expense', 'income'] as const).map((type) => {
-              const active = selectedType === type;
-
-              return (
-                <button
-                  key={type}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setSelectedType(type);
-                    setSelectedCategoryId(null);
-                    setShowAllTransactions(false);
-                  }}
-                  className={`min-h-11 rounded-full px-3 text-xs font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8] ${
-                    active
-                      ? 'bg-white text-[#493753] shadow-[0_2px_8px_rgba(40,30,50,0.08)]  '
-                      : 'text-[#89818F] hover:text-[#51415F]  '
-                  }`}
-                >
-                  {type === 'expense' ? 'Expenses' : 'Income'}
+      <div className="sticky top-0 z-30 -mx-1 space-y-2 bg-[var(--mino-bg)]/95 px-1 pb-2 pt-1 backdrop-blur-xl">
+          <div className="w-max max-w-full overflow-x-auto overscroll-x-contain rounded-[14px] border border-[var(--mino-border)] bg-white p-1 shadow-sm" role="group" aria-label="Insights period">
+            <div className="flex w-max items-center gap-0.5 whitespace-nowrap">
+              {PERIODS.map((option) => (
+                <button key={option} type="button" aria-pressed={period === option} onClick={() => setPeriod(option)} className={`min-h-[28px] min-w-[32px] shrink-0 rounded-[10px] px-2 py-1 text-[10px] font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)] ${period === option ? 'bg-[var(--mino-ink)] text-white' : 'text-[var(--mino-secondary)] hover:bg-[var(--mino-field)]'}`}>
+                  {option}
                 </button>
+              ))}
+            </div>
+          </div>
+        <p className="text-[11px] font-medium text-[var(--mino-secondary)]" aria-live="polite">{displayRange(range, period, transactions.length > 0)}</p>
+      </div>
+
+      {/* STORY CARDS */}
+      {storyCards.length > 0 && (
+        <section aria-label="Your money stories" className="space-y-2">
+          <p className="mino-section-label px-1">THE STORY SO FAR</p>
+          <div ref={storyRailRef} onScroll={(event) => { const rail = event.currentTarget; const step = rail.clientWidth * 0.86; setStoryIndex(step > 0 ? Math.min(storyCards.length - 1, Math.round(rail.scrollLeft / step)) : 0); }} className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {storyCards.map((story, index) => {
+              const background = story.color?.tile ?? (story.tone === 'savings' ? 'var(--mino-subtle)' : story.tone === 'day' ? 'var(--mino-subtle)' : 'var(--mino-subtle)');
+              const accent = story.color?.strong ?? (story.tone === 'savings' ? 'var(--mino-income)' : story.tone === 'day' ? 'var(--mino-expense)' : 'var(--mino-accent)');
+              return (
+                <motion.button key={story.id} type="button" onClick={() => onNavigateToHistory({ categoryId: story.categoryId, start: range.start, end: range.end })} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.04, duration: 0.18 }} className="min-w-[84%] snap-start rounded-[20px] border border-white/80 p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mino-accent)]" style={{ backgroundColor: background }}>
+                  <span className="flex items-center justify-between gap-3"><span className="text-[9px] font-bold tracking-[.15em]" style={{ color: accent }}>{story.tone === 'category' ? 'BIGGEST COST' : story.tone === 'change' ? 'PERIOD CHANGE' : story.tone === 'savings' ? 'SAVINGS' : 'BIGGEST DAY'}</span><ChevronDown size={14} className="-rotate-90 shrink-0" style={{ color: accent }} aria-hidden="true" /></span>
+                  <span className="mt-2 block text-[15px] font-semibold leading-snug tracking-[-.02em] text-[var(--mino-ink)]">{story.text}</span>
+                </motion.button>
               );
             })}
           </div>
+          {storyCards.length > 1 && <div className="flex justify-center gap-1.5" aria-label={`Story ${storyIndex + 1} of ${storyCards.length}`}>
+            {storyCards.map((story, index) => <button key={story.id} type="button" onClick={() => { const rail = storyRailRef.current; if (rail) rail.scrollTo({ left: index * rail.clientWidth * 0.86, behavior: 'smooth' }); setStoryIndex(index); }} aria-label={`Show story ${index + 1}`} className={`h-1.5 rounded-full transition-all ${storyIndex === index ? 'w-5 bg-[var(--mino-accent)]' : 'w-1.5 bg-[var(--mino-border)]'}`} />)}
+          </div>}
+        </section>
+      )}
 
-          {categoryTotals.length === 0 ? (
-            <InsightEmptyState
-              icon={<TrendingUp size={21} strokeWidth={1.7} />}
-              title={
-                selectedType === 'expense'
-                  ? 'No expense trends yet'
-                  : 'No income trends yet'
-              }
-              description={
-                selectedType === 'expense'
-                  ? 'Record an expense to start exploring your spending patterns.'
-                  : 'Record income to start exploring your income patterns.'
-              }
-              buttonLabel={
-                selectedType === 'expense'
-                  ? 'Log expense'
-                  : 'Add income'
-              }
-              onClick={() => onAddTransaction(selectedType)}
-            />
-          ) : (
-            <>
-              {/* Category selector */}
-              <div
-                className="mb-4 flex gap-2 overflow-x-auto pb-1"
-                role="group"
-                aria-label="Select category"
-              >
-                {categoryTotals.map((entry) => (
-                  <button
-                    key={entry.category.id}
-                    type="button"
-                    aria-pressed={
-                      selectedCategory?.category.id === entry.category.id
-                    }
-                    onClick={() => {
-                      setSelectedCategoryId(entry.category.id);
-                      setShowAllTransactions(false);
-                    }}
-                    className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
-                      selectedCategory?.category.id === entry.category.id
-                        ? selectedType === 'expense'
-                          ? 'border-[#EABFD0] bg-[#FCE8F0]/75 text-[#7A3B56]   '
-                          : 'border-[#BBD3F0] bg-[#E5F0FC]/75 text-[#2F5787]   '
-                        : 'border-white/75 bg-white/45 text-slate-600 hover:bg-white/75   '
-                    }`}
-                  >
-                    <CategoryBadge
-                      icon={entry.category.icon}
-                      type={entry.category.type}
-                      size="sm"
-                    />
-
-                    {entry.category.name}
-                  </button>
-                ))}
+      {/* OVERVIEW STRIP */}
+      {currentTransactions.length > 0 && (
+        <section className="rounded-[20px] border border-[var(--mino-border)] bg-white p-4 shadow-[0_1px_2px_rgba(20,22,31,.035),0_10px_26px_rgba(75,70,100,.04)]" aria-label="Money overview">
+          <p className="mino-section-label">MONEY OVERVIEW</p>
+          <div className="mt-3 grid grid-cols-3 divide-x divide-[var(--mino-border)]">
+            {([
+              { id: 'income', label: 'INCOME', amount: totals.income, color: 'var(--mino-income)', comparison: incomeComparison, spark: makeSparkline('income') },
+              { id: 'expense', label: 'EXPENSES', amount: totals.expense, color: 'var(--mino-expense)', comparison: expenseComparison, spark: makeSparkline('expense') },
+              { id: 'net', label: 'NET', amount: netAmount, color: 'var(--mino-ink)', comparison: netComparison, spark: makeSparkline('net') },
+            ] as const).map((item) => (
+              <div key={item.id} className="min-w-0 px-2 first:pl-0 last:pr-0">
+                <p className="text-[9px] font-bold tracking-[.12em] text-[var(--mino-muted)]">{item.label}</p>
+                <p className="mt-1 truncate text-[13px] font-bold tabular-nums" style={{ color: item.color }}>{item.id === 'income' ? '+' : item.id === 'expense' ? '−' : netAmount > 0 ? '+' : netAmount < 0 ? '−' : ''}{formatMoney(Math.abs(item.amount), currency)}</p>
+                {item.spark && <svg viewBox="0 0 100 32" className="mt-1 h-7 w-full" aria-hidden="true"><polyline points={item.spark} fill="none" stroke={item.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                {item.comparison && <p className={`mt-1 min-h-6 text-[9px] font-semibold leading-tight ${item.comparison.tone === 'good' ? 'text-[var(--mino-income)]' : item.comparison.tone === 'bad' ? 'text-[var(--mino-expense)]' : 'text-[var(--mino-muted)]'}`}>{item.comparison.label}</p>}
               </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-              {selectedCategory && (
-                <motion.div
-                  key={selectedCategory.category.id}
-                  initial={{ opacity: 0.65, y: 3 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.18 }}
-                >
-                  {/* Category summary */}
-                  <div className="grid grid-cols-2 gap-x-5 gap-y-3 border-b border-[#29252B]/6 pb-4 ">
-                    <div className="min-w-0">
-                      <p className="text-[11px] text-slate-500 ">
-                        Total this period
-                      </p>
+      {totalExpenses <= 0 && (
+        <p className="flex flex-wrap items-center gap-x-1 text-[11px] text-[var(--mino-secondary)]">
+          No expenses yet — <button type="button" onClick={() => onAddTransaction('expense')} className="min-h-8 font-semibold text-[var(--mino-accent)]">log your first one ›</button>
+        </p>
+      )}
 
-                      <p className="mt-1 truncate text-base font-semibold tabular-nums text-slate-900 ">
-                        {formatMoney(selectedCategory.amount, currency)}
-                      </p>
-                    </div>
+      {/* CASH FLOW */}
+      {hasTrendData && (
+        <section className="rounded-[20px] border border-[var(--mino-border)] bg-white p-4 shadow-[0_1px_2px_rgba(20,22,31,.035),0_10px_26px_rgba(75,70,100,.04)]">
+          <div className="mb-2">
+            <h2 className="mino-section-label">CASH FLOW</h2>
+            <p className="mt-1 text-[11px] text-[var(--mino-secondary)]">Money in vs money out</p>
+          </div>
+          <TrendChart points={trendPoints} currency={currency} period={period} bucketUnit={range.bucketUnit} />
+        </section>
+      )}
 
-                    <div>
-                      <p className="text-[11px] text-slate-500 ">
-                        Change
-                      </p>
+      {/* CATEGORY SPOTLIGHT */}
+      {topExpenseCategory && totalExpenses > 0 && (() => {
+        const palette = getCategoryColor(topExpenseCategory.category, categories);
+        const share = Math.round(topExpenseCategory.amount / totalExpenses * 100);
+        return (
+          <section className="overflow-hidden rounded-[20px] border border-[var(--mino-border)] p-4 shadow-[0_1px_2px_rgba(20,22,31,.035),0_10px_26px_rgba(75,70,100,.04)]" style={{ backgroundColor: palette.tile }}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[9px] font-bold tracking-[.15em]" style={{ color: palette.strong }}>CATEGORY SPOTLIGHT</p>
+              <span className="rounded-full bg-white/70 px-2 py-1 text-[9px] font-semibold" style={{ color: palette.strong }}>{share}% OF SPENDING</span>
+            </div>
+            <div className="mt-3 flex items-center gap-3">
+              <CategoryBadge icon={topExpenseCategory.category.icon} type="expense" category={topExpenseCategory.category} categories={categories} size="md" />
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-[18px] font-bold tracking-[-.02em] text-[var(--mino-ink)]">{topExpenseCategory.category.name}</h2>
+                <p className="mt-0.5 text-[20px] font-bold tabular-nums text-[var(--mino-expense)]">−{formatMoney(topExpenseCategory.amount, currency)}</p>
+              </div>
+            </div>
+            {spotlightSubtotals.length > 0 && <div className="mt-4 grid grid-cols-2 gap-2">
+              {spotlightSubtotals.slice(0, 3).map(([name, amount]) => <div key={name} className="rounded-xl bg-white/65 px-3 py-2"><p className="truncate text-[9px] font-medium text-[var(--mino-secondary)]">{name}</p><p className="mt-0.5 text-[11px] font-semibold tabular-nums text-[var(--mino-expense)]">−{formatMoney(amount, currency)}</p></div>)}
+            </div>}
+            <button type="button" onClick={() => navigateToCategoryHistory(topExpenseCategory.category.id)} className="mt-4 inline-flex min-h-9 items-center gap-1 text-[11px] font-semibold" style={{ color: palette.strong }}>See all transactions <ChevronDown size={13} className="-rotate-90" /></button>
+          </section>
+        );
+      })()}
 
-                      <p
-                        className={`mt-1 text-xs font-medium tabular-nums ${comparisonTone(
-                          selectedCategory.amount,
-                          previousCategoryTotal,
-                          selectedType === 'expense'
-                        )}`}
-                      >
-                        {period === 'All'
-                          ? 'All history'
-                          : comparisonLabel(
-                              selectedCategory.amount,
-                              previousCategoryTotal,
-                              selectedCategory.count > 0,
-                              previousCategoryTransactions.length > 0
-                            )}
-                      </p>
-                    </div>
+      {/* REMAINING EXPENSE CATEGORIES */}
+      {expenseCategoryTotals.length > 1 && (
+        <section className="rounded-[20px] border border-[var(--mino-border)] bg-white p-4 shadow-[0_1px_2px_rgba(20,22,31,.035),0_10px_26px_rgba(75,70,100,.04)]">
+          <h2 className="mino-section-label">WHERE IT WENT</h2>
+          <p className="mt-1 text-[11px] text-[var(--mino-secondary)]">Other expense categories</p>
+          <div className="mt-3 space-y-3">
+            {expenseCategoryTotals.slice(1).map((entry, index) => {
+              const palette = getCategoryColor(entry.category, categories);
+              const share = totalExpenses > 0 ? entry.amount / totalExpenses * 100 : 0;
+              return <button key={entry.category.id} type="button" onClick={() => navigateToCategoryHistory(entry.category.id)} className="block w-full text-left">
+                <div className="mb-1 flex items-center gap-2"><span className="w-4 text-[10px] font-semibold text-[var(--mino-muted)]">{index + 2}</span><span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[var(--mino-ink)]">{entry.category.name}</span><span className="text-[11px] font-semibold tabular-nums text-[var(--mino-expense)]">−{formatMoney(entry.amount, currency)}</span><span className="w-9 text-right text-[10px] tabular-nums text-[var(--mino-muted)]">{Math.round(share)}%</span></div>
+                <div className="ml-6 h-1.5 overflow-hidden rounded-full bg-[var(--mino-border)]"><div className="h-full rounded-full" style={{ width: `${share}%`, backgroundColor: palette.strong }} /></div>
+              </button>;
+            })}
+          </div>
+        </section>
+      )}
 
-                    <div>
-                      <p className="text-[11px] text-slate-500 ">
-                        Transactions
-                      </p>
+      {/* INCOME SOURCES */}
+      {incomeCategoryTotals.length > 0 && (
+        <section className="rounded-[20px] border border-[var(--mino-border)] bg-white p-4 shadow-[0_1px_2px_rgba(20,22,31,.035),0_10px_26px_rgba(75,70,100,.04)]">
+          <h2 className="mino-section-label">WHERE IT CAME FROM</h2>
+          <p className="mt-1 text-[11px] text-[var(--mino-secondary)]">Income by source</p>
+          <div className="mt-3 space-y-3">
+            {incomeCategoryTotals.map((entry) => {
+              const palette = getCategoryColor(entry.category, categories);
+              const share = totals.income > 0 ? entry.amount / totals.income * 100 : 0;
+              return <button key={entry.category.id} type="button" onClick={() => navigateToCategoryHistory(entry.category.id)} className="block w-full text-left">
+                <div className="mb-1 flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[var(--mino-ink)]">{entry.category.name}</span><span className="text-[11px] font-semibold tabular-nums text-[var(--mino-income)]">+{formatMoney(entry.amount, currency)}</span><span className="w-9 text-right text-[10px] tabular-nums text-[var(--mino-muted)]">{Math.round(share)}%</span></div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-[var(--mino-border)]"><div className="h-full rounded-full" style={{ width: `${share}%`, backgroundColor: palette.strong }} /></div>
+              </button>;
+            })}
+          </div>
+        </section>
+      )}
 
-                      <p className="mt-1 text-sm font-medium tabular-nums text-slate-900 ">
-                        {selectedCategory.count}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-[11px] text-slate-500 ">
-                        Previous period
-                      </p>
-
-                      <p className="mt-1 truncate text-sm font-medium tabular-nums text-[#514B55] ">
-                        {range.allTime
-                          ? 'Not compared'
-                          : previousCategoryTransactions.length > 0
-                            ? formatMoney(previousCategoryTotal, currency)
-                            : 'No activity'}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Category trend chart */}
-                  {selectedCategoryTransactions.length > 0 ? (
-                    <div className="pt-4">
-                      <p className="mb-1 px-1 text-xs font-medium text-slate-600 ">
-                        Trend over time
-                      </p>
-
-                      <TrendChart
-                        points={categoryTrendPoints}
-                        currency={currency}
-                        period={period}
-                        bucketUnit={range.bucketUnit}
-                        showLegend={false}
-                        compact
-                      />
-                    </div>
-                  ) : (
-                    <p className="py-5 text-center text-xs text-slate-500 ">
-                      No activity for this category in the selected period.
-                    </p>
-                  )}
-
-                  {/* Subcategories */}
-                  {categorySubtotals.length > 0 && (
-                    <div className="mt-3 border-t border-[#29252B]/6 pt-3 ">
-                      <h3 className="mb-2 text-xs font-semibold text-slate-600 ">
-                        Subcategories
-                      </h3>
-
-                      <div className="grid gap-x-5 gap-y-2">
-                        {categorySubtotals.map(([name, amount]) => (
-                          <div
-                            key={name}
-                            className="flex min-w-0 items-center justify-between gap-3 text-xs"
-                          >
-                            <span className="truncate text-[#514B55] ">
-                              {name}
-                            </span>
-
-                            <span className="shrink-0 tabular-nums text-slate-600 ">
-                              {formatMoney(amount, currency)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Related transactions */}
-                  <div className="mt-3 border-t border-[#29252B]/6 pt-3 ">
-                    <div className="mb-1 flex items-center justify-between gap-3 px-1">
-                      <h3 className="text-xs font-semibold text-slate-600 ">
-                        Related transactions
-                      </h3>
-
-                      <span className="text-[11px] tabular-nums text-slate-500 ">
-                        {selectedCategoryTransactions.length}
-                      </span>
-                    </div>
-
-                    {visibleTransactions.length > 0 ? (
-                      <>
-                        <div className="divide-y divide-[#29252B]/4 ">
-                          {visibleTransactions.map((transaction) => (
-                            <TransactionRow
-                              key={transaction.id}
-                              transaction={transaction}
-                              category={selectedCategory.category}
-                              subcategory={subcategories.find(
-                                (subcategory) =>
-                                  subcategory.id === transaction.subcategoryId
-                              )}
-                              currency={currency}
-                              onSelect={onEditTransaction}
-                            />
-                          ))}
-                        </div>
-
-                        {selectedCategoryTransactions.length > 4 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setShowAllTransactions((current) => !current)
-                            }
-                            className="mt-2 min-h-11 w-full rounded-xl text-xs font-semibold text-[#5E4B8A] transition-colors hover:bg-white/55 focus-visible:outline-2 focus-visible:outline-[#C9B9E8]  "
-                          >
-                            {showAllTransactions
-                              ? 'Show fewer'
-                              : `Show all ${selectedCategoryTransactions.length} transactions`}
-                          </button>
-                        )}
-                      </>
-                    ) : (
-                      <p className="py-5 text-center text-xs text-slate-500 ">
-                        No related transactions in this period.
-                      </p>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </>
-          )}
-        </div>
-      </section>
+      {/* CATEGORY EXPLORER */}
+      {(expenseCategoryTotals.length > 0 || incomeCategoryTotals.length > 0) && (
+        <section className="overflow-hidden rounded-[20px] border border-[var(--mino-border)] bg-white shadow-[0_1px_2px_rgba(20,22,31,.035),0_10px_26px_rgba(75,70,100,.04)]">
+          <button type="button" onClick={() => setExplorerOpen((open) => !open)} aria-expanded={explorerOpen} className="flex min-h-[64px] w-full items-center justify-between gap-3 px-4 text-left">
+            <span><span className="block mino-section-label">EXPLORE</span><span className="mt-1 block text-[15px] font-semibold text-[var(--mino-ink)]">Explore a category</span></span>
+            <ChevronDown size={18} className={`text-[var(--mino-secondary)] transition-transform ${explorerOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {explorerOpen && <div className="border-t border-[var(--mino-border)] p-4">
+            <div className="mb-4 grid grid-cols-2 gap-2 rounded-[14px] bg-[var(--mino-field)] p-1" role="group" aria-label="Category type">
+              {(['expense', 'income'] as const).map((type) => <button key={type} type="button" aria-pressed={selectedType === type} onClick={() => { setSelectedType(type); setSelectedCategoryId(null); setShowAllTransactions(false); }} className={`min-h-10 rounded-[11px] text-[12px] font-semibold ${selectedType === type ? 'bg-white text-[var(--mino-ink)] shadow-sm' : 'text-[var(--mino-secondary)]'}`}>{type === 'expense' ? 'Expenses' : 'Income'}</button>)}
+            </div>
+            {categoryTotals.length > 0 && <>
+              <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Select category">
+                {categoryTotals.map((entry) => {
+                  const palette = getCategoryColor(entry.category, categories);
+                  const selected = selectedCategory?.category.id === entry.category.id;
+                  return <button key={entry.category.id} type="button" aria-pressed={selected} onClick={() => { setSelectedCategoryId(entry.category.id); setShowAllTransactions(false); }} className="shrink-0 rounded-full border px-3 py-2 text-[11px] font-medium" style={{ borderColor: selected ? palette.strong : palette.tile, backgroundColor: palette.tile, color: palette.strong }}>{entry.category.name}</button>;
+                })}
+              </div>
+              {selectedCategory && <motion.div key={selectedCategory.category.id} initial={{ opacity: .6, y: 3 }} animate={{ opacity: 1, y: 0 }} className="min-w-0">
+                <div className="grid grid-cols-2 gap-4 border-b border-[var(--mino-border)] pb-4">
+                  <div><p className="text-[10px] font-semibold uppercase tracking-[.1em] text-[var(--mino-muted)]">Total this period</p><p className={`mt-1 text-[18px] font-bold tabular-nums ${selectedType === 'income' ? 'text-[var(--mino-income)]' : 'text-[var(--mino-expense)]'}`}>{selectedType === 'income' ? '+' : '−'}{formatMoney(selectedCategory.amount, currency)}</p></div>
+                  <div><p className="text-[10px] font-semibold uppercase tracking-[.1em] text-[var(--mino-muted)]">Transactions</p><p className="mt-1 text-[18px] font-bold tabular-nums text-[var(--mino-ink)]">{selectedCategory.count}</p></div>
+                  <div><p className="text-[10px] font-semibold uppercase tracking-[.1em] text-[var(--mino-muted)]">Previous period</p><p className={`mt-1 text-[13px] font-semibold tabular-nums ${selectedType === 'income' ? 'text-[var(--mino-income)]' : 'text-[var(--mino-expense)]'}`}>{previousCategoryTransactions.length > 0 ? `${selectedType === 'income' ? '+' : '−'}${formatMoney(previousCategoryTotal, currency)}` : '—'}</p></div>
+                </div>
+                {selectedCategoryTransactions.length > 0 && <div className="pt-4"><p className="mb-2 mino-section-label">TREND OVER TIME</p><TrendChart points={categoryTrendPoints} currency={currency} period={period} bucketUnit={range.bucketUnit} showLegend={false} compact /></div>}
+                {categorySubtotals.length > 0 && <div className="mt-4 border-t border-[var(--mino-border)] pt-3"><p className="mb-2 mino-section-label">SUBCATEGORIES</p><div className="space-y-2">{categorySubtotals.map(([name, amount]) => <div key={name} className="flex items-center justify-between gap-3 text-[12px]"><span className="truncate text-[var(--mino-secondary)]">{name}</span><span className={`tabular-nums font-semibold ${selectedType === 'income' ? 'text-[var(--mino-income)]' : 'text-[var(--mino-expense)]'}`}>{selectedType === 'income' ? '+' : '−'}{formatMoney(amount, currency)}</span></div>)}</div></div>}
+                {selectedCategoryTransactions.length > 0 && <div className="mt-4 border-t border-[var(--mino-border)] pt-3"><div className="mb-2 flex items-center justify-between"><p className="mino-section-label">RELATED TRANSACTIONS</p><span className="text-[11px] tabular-nums text-[var(--mino-muted)]">{selectedCategoryTransactions.length}</span></div><div className="divide-y divide-[var(--mino-border)]">{visibleTransactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} category={selectedCategory.category} categories={categories} subcategory={subcategories.find((item) => item.id === transaction.subcategoryId)} currency={currency} onSelect={onEditTransaction} />)}</div>{selectedCategoryTransactions.length > 4 && <button type="button" onClick={() => setShowAllTransactions((value) => !value)} className="mt-3 min-h-10 w-full rounded-xl text-[12px] font-semibold text-[var(--mino-accent)] hover:bg-[var(--mino-field)]">{showAllTransactions ? 'Show fewer' : `Show all ${selectedCategoryTransactions.length} transactions`}</button>}</div>}
+              </motion.div>}
+            </>}
+          </div>}
+        </section>
+      )}
     </div>
   );
 };

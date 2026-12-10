@@ -8,6 +8,7 @@ import { CategoryBadge } from './CategoryIcon';
 interface TransactionRowProps {
   transaction: Transaction;
   category: Category | undefined;
+  categories?: Category[];
   subcategory?: Subcategory;
   currency: CurrencyCode;
   showDate?: boolean;
@@ -17,6 +18,7 @@ interface TransactionRowProps {
 export const TransactionRow: React.FC<TransactionRowProps> = ({
   transaction,
   category,
+  categories = [],
   subcategory,
   currency,
   showDate = true,
@@ -62,12 +64,14 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       transition={{ duration: 0.19, ease: [0.22, 1, 0.36, 1] }}
       whileTap={{ scale: 0.985 }}
       onClick={() => onSelect(transaction)}
-      className="w-full min-h-[60px] py-3 px-2 -mx-2 flex items-center justify-between gap-3.5 text-left transition-colors duration-150 hover:bg-white/60  active:bg-white/80  rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+      className="w-full min-h-[60px] py-3 px-2 -mx-2 flex items-center justify-between gap-3.5 text-left transition-colors duration-150 hover:bg-white/60  active:bg-white/80  rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mino-accent)]"
     >
       <div className="flex items-center gap-3.5 min-w-0">
         <CategoryBadge
           icon={category?.icon ?? 'tag'}
           type={transaction.type}
+          category={category}
+          categories={categories}
           isCustom={isCustomSecondary}
           size="md"
         />
@@ -88,7 +92,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
 
       <div
         className={`inline-flex items-center gap-1 text-[15px] font-semibold tabular-nums shrink-0 transition-colors duration-200 ${
-          isIncome ? 'text-emerald-600' : 'text-[#D64560]'
+          isIncome ? 'text-[var(--mino-income)]' : 'text-[var(--mino-expense)]'
         }`}
       >
         {isIncome ? (

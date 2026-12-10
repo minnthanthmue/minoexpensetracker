@@ -168,12 +168,7 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-transparent px-4 py-10">
-      {/* Background decoration */}
-      <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-pink-200/60 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-32 -right-24 h-96 w-96 rounded-full bg-blue-200/60 blur-3xl" />
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-purple-200/40 blur-3xl" />
-
+    <main className="mino-auth-screen relative flex min-h-screen items-center justify-center overflow-hidden bg-transparent px-4 py-10">
       <div className="relative z-10 w-full max-w-md">
         {/* Logo and heading */}
         <div className="mb-7 text-center">
@@ -185,11 +180,11 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
             />
           </div>
 
-          <h1 className="text-3xl font-semibold tracking-tight text-[#292536]">
+          <h1 className="text-3xl font-semibold tracking-tight text-[var(--mino-ink)]">
             {passwordRecovery ? 'Reset your password' : 'Welcome to Mino'}
           </h1>
 
-          <p className="mt-2 text-sm text-[#817b91]">
+          <p className="mt-2 text-sm text-[var(--mino-secondary)]">
             Track spending, debts and savings — less clutter, more clarity.
           </p>
         </div>
@@ -198,14 +193,14 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
         <div className="glass-panel rounded-[2rem] p-6 shadow-[0_20px_70px_rgba(91,75,130,0.12)] sm:p-8">
           {/* Login / Signup tabs */}
           {!passwordRecovery && (
-          <div className="mb-7 grid grid-cols-2 rounded-2xl bg-[#f2eff8] p-1">
+          <div className="mb-7 grid grid-cols-2 rounded-2xl bg-[var(--mino-field)] p-1">
             <button
               type="button"
               onClick={() => switchMode(true)}
               className={`rounded-xl py-3 text-sm font-medium transition-all ${
                 isLogin
-                  ? 'bg-white text-[#6553a3] shadow-sm'
-                  : 'text-[#9992a8] hover:text-[#6553a3]'
+                  ? 'bg-white text-[var(--mino-accent)] shadow-sm'
+                  : 'text-[var(--mino-secondary)] hover:text-[var(--mino-accent)]'
               }`}
             >
               Log in
@@ -216,8 +211,8 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
               onClick={() => switchMode(false)}
               className={`rounded-xl py-3 text-sm font-medium transition-all ${
                 !isLogin
-                  ? 'bg-white text-[#6553a3] shadow-sm'
-                  : 'text-[#9992a8] hover:text-[#6553a3]'
+                  ? 'bg-white text-[var(--mino-accent)] shadow-sm'
+                  : 'text-[var(--mino-secondary)] hover:text-[var(--mino-accent)]'
               }`}
             >
               Sign up
@@ -226,11 +221,11 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
           )}
 
           <div className="mb-6">
-            <h2 className="text-xl font-semibold text-[#292536]">
+            <h2 className="text-xl font-semibold text-[var(--mino-ink)]">
               {passwordRecovery ? 'Choose a new password' : isLogin ? 'Welcome back' : 'Create your account'}
             </h2>
 
-            <p className="mt-1 text-sm text-[#928ba0]">
+            <p className="mt-1 text-sm text-[var(--mino-secondary)]">
               {passwordRecovery
                 ? 'Enter and confirm your new password.'
                 : isLogin
@@ -245,13 +240,13 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
             <div>
               <label
                 htmlFor="mino-email"
-                className="mb-2 block text-sm font-medium text-[#514b60]"
+                className="mb-2 block text-sm font-medium text-[var(--mino-secondary)]"
               >
                 Email address
               </label>
 
-              <div className="flex items-center gap-3 rounded-2xl border border-[#e9e4f1] bg-white/80 px-4 transition focus-within:border-[#b8a8e8] focus-within:ring-4 focus-within:ring-purple-100">
-                <Mail size={18} className="shrink-0 text-[#aaa1bd]" />
+              <div className="flex items-center gap-3 rounded-2xl border border-[var(--mino-border)] bg-[var(--mino-field)] px-4 transition focus-within:border-[var(--mino-border)] focus-within:ring-4 focus-within:ring-black/5">
+                <Mail size={18} className="shrink-0 text-[var(--mino-muted)]" />
 
                 <input
                   id="mino-email"
@@ -261,7 +256,7 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="you@example.com"
                   required
-                  className="w-full bg-transparent py-4 text-sm text-[#393346] outline-none placeholder:text-[#b8b2c2]"
+                  className="w-full bg-transparent py-4 text-sm text-[var(--mino-ink)] outline-none placeholder:text-[var(--mino-muted)]"
                 />
               </div>
             </div>
@@ -272,16 +267,16 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
               <div className="mb-2 flex items-center justify-between">
                 <label
                   htmlFor="mino-password"
-                  className="block text-sm font-medium text-[#514b60]"
+                  className="block text-sm font-medium text-[var(--mino-secondary)]"
                 >
                   Password
                 </label>
               </div>
 
-              <div className="flex items-center gap-3 rounded-2xl border border-[#e9e4f1] bg-white/80 px-4 transition focus-within:border-[#b8a8e8] focus-within:ring-4 focus-within:ring-purple-100">
+              <div className="flex items-center gap-3 rounded-2xl border border-[var(--mino-border)] bg-[var(--mino-field)] px-4 transition focus-within:border-[var(--mino-border)] focus-within:ring-4 focus-within:ring-black/5">
                 <LockKeyhole
                   size={18}
-                  className="shrink-0 text-[#aaa1bd]"
+                  className="shrink-0 text-[var(--mino-muted)]"
                 />
 
                 <input
@@ -294,7 +289,7 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder={passwordRecovery ? "New password" : "Enter your password"}
                   required
-                  className="w-full bg-transparent py-4 text-sm text-[#393346] outline-none placeholder:text-[#b8b2c2]"
+                  className="w-full bg-transparent py-4 text-sm text-[var(--mino-ink)] outline-none placeholder:text-[var(--mino-muted)]"
                 />
 
                 <button
@@ -303,7 +298,7 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
                   aria-label={
                     showPassword ? 'Hide password' : 'Show password'
                   }
-                  className="shrink-0 text-[#aaa1bd] transition hover:text-[#6553a3]"
+                  className="shrink-0 text-[var(--mino-muted)] transition hover:text-[var(--mino-accent)]"
                 >
                   {showPassword ? (
                     <EyeOff size={19} />
@@ -319,7 +314,7 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
                     type="button"
                     onClick={handleForgotPassword}
                     disabled={loading}
-                    className="min-h-10 px-1 text-xs font-semibold text-[#7963b5] hover:underline disabled:opacity-50"
+                    className="min-h-10 px-1 text-xs font-semibold text-[var(--mino-accent)] hover:underline disabled:opacity-50"
                   >
                     Forgot password?
                   </button>
@@ -328,7 +323,7 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
 
               {passwordRecovery && (
                 <div className="mt-4">
-                  <label htmlFor="mino-confirm-password" className="mb-2 block text-sm font-medium text-[#514b60]">Confirm new password</label>
+                  <label htmlFor="mino-confirm-password" className="mb-2 block text-sm font-medium text-[var(--mino-secondary)]">Confirm new password</label>
                   <input
                     id="mino-confirm-password"
                     type="password"
@@ -337,20 +332,20 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     placeholder="Re-enter your new password"
                     required
-                    className="w-full rounded-2xl border border-[#e9e4f1] bg-white/80 px-4 py-4 text-sm text-[#393346] outline-none transition focus:border-[#b8a8e8] focus:ring-4 focus:ring-purple-100"
+                    className="w-full rounded-2xl border border-[var(--mino-border)] bg-[var(--mino-field)] px-4 py-4 text-sm text-[var(--mino-ink)] outline-none transition focus:border-[var(--mino-accent)] focus:ring-4 focus:ring-[var(--mino-accent)]/10"
                   />
                 </div>
               )}
 
               {/* Live password requirements - signup only */}
               {!passwordRecovery && !isLogin && (
-                <div className="mt-4 rounded-2xl bg-[#f8f6fc] p-4">
+                <div className="mt-4 rounded-2xl bg-[var(--mino-field)] p-4">
                   <div className="mb-3 flex items-center justify-between">
-                    <p className="text-xs font-semibold text-[#625b70]">
+                    <p className="text-xs font-semibold text-[var(--mino-secondary)]">
                       Password requirements
                     </p>
 
-                    <span className="text-xs text-[#91899f]">
+                    <span className="text-xs text-[var(--mino-muted)]">
                       {strength}/4 completed
                     </span>
                   </div>
@@ -362,9 +357,9 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
                         className={`h-1.5 flex-1 rounded-full transition-colors ${
                           strength >= item
                             ? strength === 4
-                              ? 'bg-emerald-400'
-                              : 'bg-[#a994df]'
-                            : 'bg-[#e6e1ed]'
+                              ? 'bg-[var(--mino-subtle)]'
+                              : 'bg-[var(--mino-subtle)]'
+                            : 'bg-[var(--mino-border)]'
                         }`}
                       />
                     ))}
@@ -379,20 +374,20 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
                         {item.valid ? (
                           <CheckCircle2
                             size={15}
-                            className="text-emerald-500"
+                            className="text-[var(--mino-income)]"
                           />
                         ) : (
                           <XCircle
                             size={15}
-                            className="text-[#c3bdcd]"
+                            className="text-[var(--mino-muted)]"
                           />
                         )}
 
                         <span
                           className={`text-xs ${
                             item.valid
-                              ? 'text-emerald-600'
-                              : 'text-[#938ca1]'
+                              ? 'text-[var(--mino-income)]'
+                              : 'text-[var(--mino-secondary)]'
                           }`}
                         >
                           {item.label}
@@ -408,7 +403,7 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
             {error && (
               <div
                 role="alert"
-                className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600"
+                className="rounded-2xl border border-[var(--mino-border)] bg-[var(--mino-subtle)] px-4 py-3 text-sm text-[var(--mino-expense)]"
               >
                 {error}
               </div>
@@ -418,7 +413,7 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
             {success && (
               <div
                 role="status"
-                className="rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm leading-relaxed text-emerald-700"
+                className="rounded-2xl border border-[var(--mino-border)] bg-[var(--mino-subtle)] px-4 py-3 text-sm leading-relaxed text-[var(--mino-income)]"
               >
                 {success}
               </div>
@@ -447,12 +442,12 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
           {!passwordRecovery && (
           <>
           <div className="my-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[#eeeaf3]" />
-            <Sparkles size={14} className="text-[#b4a4d9]" />
-            <div className="h-px flex-1 bg-[#eeeaf3]" />
+            <div className="h-px flex-1 bg-[var(--mino-border)]" />
+            <Sparkles size={14} className="text-[var(--mino-secondary)]" />
+            <div className="h-px flex-1 bg-[var(--mino-border)]" />
           </div>
 
-          <p className="text-center text-xs leading-relaxed text-[#a19aaa]">
+          <p className="text-center text-xs leading-relaxed text-[var(--mino-muted)]">
             {isLogin
               ? "Don't have an account? "
               : 'Already have an account? '}
@@ -460,7 +455,7 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
             <button
               type="button"
               onClick={() => switchMode(!isLogin)}
-              className="font-semibold text-[#7963b5] hover:underline"
+              className="font-semibold text-[var(--mino-accent)] hover:underline"
             >
               {isLogin ? 'Sign up' : 'Log in'}
             </button>
@@ -469,7 +464,7 @@ export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthSc
           )}
         </div>
 
-        <p className="mt-6 text-center text-xs text-[#a59eb1]">
+        <p className="mt-6 text-center text-xs text-[var(--mino-muted)]">
           {passwordRecovery ? 'Your account security matters.' : 'Made for a clearer view of your money.'}
         </p>
       </div>

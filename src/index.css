@@ -1,237 +1,454 @@
 @import "tailwindcss";
 
+/* MINO — absolute minimal design system */
 @layer base {
   :root {
     color-scheme: light;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
+    --mino-bg: #FAFAFA;
+    --mino-surface: #FFFFFF;
+    --mino-subtle: #F4F4F5;
+    --mino-field: #F4F4F5;
+    --mino-border: rgba(0, 0, 0, 0.08);
+    --mino-ink: #111111;
+    --mino-secondary: #71717A;
+    --mino-muted: #A1A1AA;
+    --mino-accent: #111111;
+    --mino-income: #111111;
+    --mino-expense: #A1A1AA;
+    --mino-chart-primary: #111111;
+    --mino-chart-secondary: #A1A1AA;
   }
 
-  html {
-    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    -webkit-tap-highlight-color: transparent;
-    overflow-x: hidden;
+  html, body {
     min-height: 100%;
-    background: #F8FAFC;
-  }
-
-  body {
-    overflow-x: hidden;
     min-width: 320px;
-    min-height: 100dvh;
-    color: #0F172A;
-    background: linear-gradient(145deg, #FCF8FC 0%, #F8F7FD 48%, #F5F9FD 100%);
+    overflow-x: hidden;
+    background: var(--mino-bg);
+    color: var(--mino-ink);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-feature-settings: "ss01" on;
+    -webkit-tap-highlight-color: transparent;
   }
 
+  body { min-height: 100dvh; }
   #root { min-height: 100dvh; }
-
-  input[type="number"]::-webkit-inner-spin-button,
-  input[type="number"]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-
-  input[type="number"] { -moz-appearance: textfield; }
-
   button, input, select, textarea { font: inherit; }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"] { -moz-appearance: textfield; }
+  input::placeholder, textarea::placeholder { color: var(--mino-muted); }
+  ::selection { color: var(--mino-ink); background: rgba(17,17,17,.10); }
 }
 
-@media (max-width: 430px) {
-  input, select, textarea { font-size: 16px !important; }
-  input#tx-amount { font-size: 38px !important; }
-}
-
-.tabular-nums { font-variant-numeric: tabular-nums; }
+.tabular-nums { font-variant-numeric: tabular-nums lining-nums; font-weight: 650; }
+.tabular-nums.font-bold, .tabular-nums.font-extrabold { font-weight: 700 !important; }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
 
-/* Dreamy pastel canvas: pink, lavender and soft blue, kept low-contrast behind content. */
-.mino-canvas {
-  background-color: #FAF8FD;
-  background-image:
-    radial-gradient(ellipse 88% 48% at 2% 0%, rgba(250, 218, 234, 0.82) 0%, transparent 68%),
-    radial-gradient(ellipse 78% 46% at 100% 3%, rgba(211, 229, 250, 0.86) 0%, transparent 68%),
-    radial-gradient(ellipse 70% 42% at 48% 0%, rgba(226, 216, 247, 0.72) 0%, transparent 72%),
-    radial-gradient(ellipse 68% 35% at 88% 58%, rgba(226, 233, 251, 0.30) 0%, transparent 72%),
-    linear-gradient(155deg, #FCF8FC 0%, #F8F7FD 48%, #F5F9FD 100%);
-}
+/* Flat canvas and one surface treatment everywhere. */
+.mino-canvas,
+.mino-canvas--mesh,
+.mino-auth-screen { background: var(--mino-bg) !important; background-image: none !important; }
+.mino-auth-screen::before { display: none !important; }
+.mino-screen,
+.mino-screen-content { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
+.mino-screen > *, .mino-screen-content > * { min-width: 0; }
 
-/* Primary balance surface: brighter, more dimensional frosted glass. */
-.glass-hero {
-  position: relative;
-  isolation: isolate;
-  background:
-    radial-gradient(ellipse 70% 90% at 100% 0%, rgba(226, 233, 252, 0.26), transparent 68%),
-    radial-gradient(ellipse 70% 90% at 0% 0%, rgba(250, 226, 239, 0.25), transparent 68%),
-    linear-gradient(135deg, rgba(255,255,255,0.91), rgba(255,255,255,0.78));
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 16px 42px rgba(98, 78, 132, 0.09), 0 3px 12px rgba(15, 23, 42, 0.035), inset 0 1px 0 rgba(255,255,255,0.98);
-  -webkit-backdrop-filter: blur(24px) saturate(155%);
-  backdrop-filter: blur(24px) saturate(155%);
-}
-
-/* Shared frosted-glass cards for every tab. */
 .glass-panel,
-.glass-surface {
-  background: linear-gradient(135deg, rgba(255,255,255,0.84), rgba(255,255,255,0.70));
-  border: 1px solid rgba(255,255,255,0.88);
-  box-shadow: 0 8px 26px rgba(93, 75, 126, 0.055), 0 2px 8px rgba(15,23,42,0.025), inset 0 1px 0 rgba(255,255,255,0.94);
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
-  backdrop-filter: blur(18px) saturate(145%);
+.glass-surface,
+.glass-subtle,
+.glass-hero,
+.glass-hero--negative,
+.mino-card,
+.mino-tile {
+  background: var(--mino-surface) !important;
+  border: 1px solid var(--mino-border) !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
-
-.glass-subtle {
-  background: linear-gradient(135deg, rgba(255,255,255,0.68), rgba(255,255,255,0.54));
-  border: 1px solid rgba(255,255,255,0.80);
-  box-shadow: 0 4px 16px rgba(93, 75, 126, 0.035), inset 0 1px 0 rgba(255,255,255,0.88);
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
-  backdrop-filter: blur(14px) saturate(135%);
+.glass-hero, .glass-hero--negative { color: var(--mino-ink) !important; background-image: none !important; }
+.glass-panel .glass-surface,
+.glass-panel .glass-subtle,
+.glass-surface .glass-panel,
+.glass-surface .glass-subtle,
+.glass-hero .glass-panel,
+.glass-hero .glass-surface,
+.glass-hero .glass-subtle {
+  background: transparent !important;
+  border-color: transparent !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
 }
+.mino-card, .mino-tile { padding: 16px; }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-panel, .glass-surface, .glass-subtle, .glass-hero { background-color: rgba(255,255,255,0.96); }
+/* Typography and semantic colour. */
+h1, h2, h3 { color: var(--mino-ink); letter-spacing: -.02em; }
+.mino-section-label {
+  color: var(--mino-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  line-height: 1.35;
+  text-transform: uppercase;
 }
+.text-slate-900 { color: var(--mino-ink) !important; }
+.text-slate-800, .text-slate-700 { color: var(--mino-ink) !important; }
+.text-slate-600, .text-slate-500 { color: var(--mino-secondary) !important; }
+.text-slate-400 { color: var(--mino-muted) !important; }
+.text-emerald-600, .text-emerald-700 { color: var(--mino-income) !important; }
 
-/* Standalone glass navigation fallback / decorative surfaces. */
-.liquid-glass-nav {
-  background: linear-gradient(180deg, rgba(255,255,255,0.82), rgba(255,255,255,0.62));
-  border: 1px solid rgba(255,255,255,0.92);
-  box-shadow: 0 16px 42px rgba(99,82,135,0.16), inset 0 1px 0 rgba(255,255,255,0.98);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  backdrop-filter: blur(28px) saturate(180%);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .liquid-glass-nav, .glass-panel, .glass-surface, .glass-subtle, .glass-hero {
-    background: #FFFFFF;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-/* Modal and bottom-sheet surfaces. */
-.glass-modal {
-  background: linear-gradient(145deg, rgba(255,255,255,0.92), rgba(250,248,253,0.86));
-  border: 1px solid rgba(255,255,255,0.94);
-  box-shadow: 0 28px 64px -18px rgba(83, 68, 117, 0.24), inset 0 1px 0 rgba(255,255,255,0.98);
-}
-
-.glass-transaction-modal {
-  background: linear-gradient(150deg, rgba(255,255,255,0.94), rgba(248,246,253,0.90));
-  border: 1px solid rgba(255,255,255,0.94);
-  box-shadow: 0 32px 76px -28px rgba(83, 68, 117, 0.28), 0 8px 24px -12px rgba(164, 139, 210, 0.18), inset 0 1px 0 rgba(255,255,255,0.98);
-}
-
-.transaction-modal-card {
-  max-height: min(90dvh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 48px));
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-modal, .glass-transaction-modal {
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
-  }
-}
-
-.transaction-modal-footer {
-  background: rgba(255, 255, 255, 0.94);
-  -webkit-backdrop-filter: blur(8px) saturate(125%);
-  backdrop-filter: blur(8px) saturate(125%);
-}
-
-.transaction-modal-scroll, .debt-modal-scroll {
-  min-width: 0;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(100, 116, 139, 0.3) transparent;
-}
-
-.btn-tactile {
-  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, border-color 180ms ease, color 180ms ease, opacity 180ms ease;
-}
-
-.btn-tactile:active:not(:disabled) { transform: scale(0.97); }
-
-input[type="date"] {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Accessibility and interaction polish shared by every screen. */
-:where(button, a, [role="button"], [role="tab"], input, select, textarea):focus-visible {
-  outline: 2px solid #8068AD;
-  outline-offset: 3px;
-}
-
-button:not(:disabled),
-[role="button"]:not([aria-disabled="true"]),
-[role="tab"] {
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-button:disabled,
-[aria-disabled="true"] {
-  cursor: not-allowed;
-}
-
-input,
-select,
-textarea {
-  color: #0F172A;
-}
-
-::selection {
-  color: #302448;
-  background: rgba(211, 192, 239, 0.48);
-}
-
-/* Keep the five-tab dock legible and lightweight on narrow phones. */
-@media (max-width: 380px) {
-  .liquid-glass-nav,
-  .glass-panel,
-  .glass-surface,
-  .glass-subtle,
-  .glass-hero {
-    -webkit-backdrop-filter: blur(14px) saturate(135%);
-    backdrop-filter: blur(14px) saturate(135%);
-  }
-}
-
-@media (forced-colors: active) {
-  :where(button, a, [role="button"], [role="tab"], input, select, textarea):focus-visible {
-    outline: 2px solid Highlight;
-  }
-}
-
-/* A single, consistent primary action treatment across Mino. */
+/* Primary action: high-contrast monochrome. */
 .mino-primary-action {
-  color: #FFFFFF !important;
-  background: linear-gradient(112deg, #9B83D5 0%, #8D91DA 52%, #83A9E8 100%) !important;
-  border: 1px solid rgba(255,255,255,0.30) !important;
-  box-shadow: 0 7px 18px -8px rgba(112, 91, 170, 0.48), inset 0 1px 0 rgba(255,255,255,0.22);
-  transition: filter 160ms ease, transform 170ms cubic-bezier(0.22,1,0.36,1), box-shadow 180ms ease;
+  min-height: 48px;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--mino-accent) !important;
+  background-image: none !important;
+  color: var(--mino-surface) !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transition: background-color 120ms ease, transform 120ms ease;
 }
-.mino-primary-action:hover:not(:disabled) { filter: brightness(1.045); box-shadow: 0 9px 22px -8px rgba(112,91,170,0.54), inset 0 1px 0 rgba(255,255,255,0.24); }
-.mino-primary-action:active:not(:disabled) { transform: scale(0.97); }
-.mino-primary-action:disabled { opacity: 0.48; box-shadow: none; }
+.mino-primary-action:hover:not(:disabled) { background: var(--mino-ink) !important; filter: none !important; box-shadow: none !important; }
+.mino-primary-action:active:not(:disabled) { transform: scale(.985); }
+.mino-primary-action:disabled { opacity: .48; }
+.mino-progress-fill,
+[data-screen] .bg-gradient-to-r { background: var(--mino-accent) !important; background-image: none !important; box-shadow: none !important; }
 
-/* Keep muted copy readable on the pastel surfaces. */
-.text-slate-500 { color: #334155 !important; }
-.text-slate-400 { color: #475569 !important; }
-[class~="text-[#89818F]"],
-[class~="text-[#827990]"],
-[class~="text-[#8F879B]"] { color: #5B5367 !important; }
+/* Inputs are neutral and functional, not decorative. */
+input, select, textarea {
+  color: var(--mino-ink);
+  background: var(--mino-field) !important;
+  border: 1px solid #E7E7E7 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--mino-accent) !important;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(17,17,17,.10) !important;
+}
+input.bg-transparent, select.bg-transparent, textarea.bg-transparent,
+input[class*="bg-transparent"], select[class*="bg-transparent"], textarea[class*="bg-transparent"] {
+  background: transparent !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+input[type="date"] { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }
+
+/* Category colours stay category-specific; remove only extra tile effects. */
+.mino-icon-tile { border-radius: 10px !important; box-shadow: none !important; background-image: none !important; }
+
+/* Flatten custom card shadows and decorative gradient cards on all screens. */
+[data-screen] section[class*="shadow-"],
+[data-screen] article[class*="shadow-"],
+[data-screen] div[class*="shadow-"],
+[data-screen] span[class*="shadow-"] { box-shadow: none !important; }
+[data-screen] [class*="bg-gradient-to-r"] { background-image: none !important; }
+[data-screen="insights"] button.snap-start { background: var(--mino-surface) !important; border: 1px solid var(--mino-border) !important; border-radius: 14px !important; }
+[data-screen="insights"] section[style*="background-color"] { background: var(--mino-surface) !important; }
+[data-screen="insights"] .grid.grid-cols-2 > div.rounded-xl { background: var(--bg-canvas) !important; border-radius: 8px !important; }
+
+/* History and debts use simple, aligned sub-groups. */
+[data-screen="history"] section[aria-label="Selected period summary"] { padding: 16px !important; border-radius: 16px !important; }
+[data-screen="history"] section[aria-label="Selected period summary"] .grid.grid-cols-2 > div { background: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 8px 0 !important; }
+[data-screen="history"] section[aria-label="Selected period summary"] .grid.grid-cols-2 > div + div { border-left: 1px solid var(--mino-border) !important; padding-left: 12px !important; }
+[data-screen="history"] section[aria-label="Transaction filters"] { background: var(--bg-canvas) !important; border-radius: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+[data-screen="history"] section.grid > div:last-child { border: 1px solid var(--mino-border) !important; border-radius: 14px !important; box-shadow: none !important; }
+[data-screen="history"] section.grid > div:last-child > div:first-child { background: var(--mino-surface) !important; }
+[data-screen="history"] section.grid > div:first-child { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+[data-screen="debts"] .glass-hero { padding: 16px !important; }
+[data-screen="debts"] .glass-hero .grid.grid-cols-2 > div { background: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 8px 0 !important; }
+[data-screen="debts"] .glass-hero .grid.grid-cols-2 > div + div { border-left: 1px solid var(--mino-border) !important; padding-left: 12px !important; }
+[data-screen="debts"] article,
+[data-screen="debts"] section[aria-label="Remaining debt balances"] > div:last-child,
+[data-screen="debts"] section[aria-label="Paid off debts"] { border-radius: 14px !important; box-shadow: none !important; }
+[data-screen="debts"] .glass-hero .rounded-full.border,
+[data-screen="debts"] .glass-hero .rounded-full.bg-white\/75 { border-color: transparent !important; background: var(--mino-subtle) !important; }
+[data-screen="settings"] .glass-panel,
+[data-screen="settings"] .glass-surface,
+[data-screen="settings"] .glass-subtle { border-radius: 14px !important; box-shadow: none !important; }
+[data-screen="settings"] .rounded-xl.bg-white\/55,
+[data-screen="settings"] .rounded-2xl.bg-white\/45 { background: var(--bg-canvas) !important; border-radius: 10px !important; }
+
+/* Sheets retain clear separation, without oversized blur or glow. */
+.glass-modal, .glass-transaction-modal {
+  background: var(--mino-surface) !important;
+  border: 1px solid var(--mino-border) !important;
+  border-radius: 20px 20px 16px 16px !important;
+  box-shadow: 0 -8px 32px rgba(23,25,35,.12) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.transaction-modal-card { max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)); border-radius: 20px 20px 16px 16px; }
+.transaction-modal-footer { background: rgba(255,255,255,.98); border-top: 1px solid var(--mino-border); }
+.transaction-modal-scroll, .debt-modal-scroll { min-width: 0; overflow-x: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(92,100,112,.2) transparent; }
+
+/* Simple floating navigation; global Add remains violet. */
+.mino-tabbar-surface > div {
+  height: 58px !important;
+  background: rgba(255,255,255,.97) !important;
+  border: 1px solid var(--mino-border) !important;
+  outline: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: 0 4px 16px rgba(23,25,35,.07) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.mino-tabbar-surface .mino-primary-action { border: 4px solid var(--mino-bg) !important; box-shadow: none !important; }
+
+/* Loading, focus and motion. */
+.mino-skeleton { background: var(--surface-subtle) !important; border-radius: 10px !important; }
+.mino-skeleton::after { display: none !important; }
+.btn-tactile, .mino-primary-action, [data-screen] button { transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, transform 120ms ease !important; }
+:where(button,a,[role="button"],[role="tab"],input,select,textarea):focus-visible { outline: 2px solid var(--mino-accent); outline-offset: 3px; }
+button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="tab"] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+@media (max-width: 430px) { input, select, textarea { font-size: 16px !important; } input#tx-amount { font-size: 40px !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media (forced-colors: active) { :where(button,a,[role="button"],[role="tab"],input,select,textarea):focus-visible { outline: 2px solid Highlight; } }
+
+/* Final component cleanup: restrained selected states and neutral utility panels. */
+[data-screen="insights"] [role="group"][aria-label="Insights period"] button[aria-pressed="true"] {
+  background: var(--mino-subtle) !important;
+  color: var(--mino-ink) !important;
+}
+[data-screen="home"] button.border-dashed {
+  border-style: solid !important;
+  border-color: var(--mino-border) !important;
+  background: var(--mino-surface) !important;
+}
+.glass-modal div[class*="bg-black/"],
+.glass-transaction-modal div[class*="bg-black/"] {
+  background: var(--mino-subtle) !important;
+}
+[data-screen="settings"] [class*="bg-[var(--mino-subtle)]"],
+[data-screen="settings"] [class*="bg-[var(--mino-subtle)]"] { background: var(--mino-subtle) !important; }
+[data-screen="insights"] [role="group"][aria-label="Insights period"] button[aria-pressed="true"] { background: var(--mino-subtle) !important; color: var(--mino-ink) !important; }
+[data-screen="debts"] article span[class*="bg-[linear-gradient"] { background: var(--mino-field) !important; color: var(--mino-secondary) !important; }
+
+
+/* -------------------------------------------------------
+   MINO MONOCHROME SYSTEM — light / dark / system
+   ------------------------------------------------------- */
+:root {
+  color-scheme: light;
+  --bg-canvas: #FAFAFA;
+  --surface-card: #FFFFFF;
+  --surface-subtle: #F4F4F5;
+  --border-hairline: rgba(0, 0, 0, 0.08);
+  --text-primary: #111111;
+  --text-secondary: #71717A;
+  --text-muted: #A1A1AA;
+  --chart-primary: #111111;
+  --chart-secondary: #A1A1AA;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --bg-canvas: #09090B;
+  --surface-card: #121214;
+  --surface-subtle: #1C1C1F;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --text-primary: #FAFAFA;
+  --text-secondary: #A1A1AA;
+  --text-muted: #52525B;
+  --chart-primary: #FAFAFA;
+  --chart-secondary: #52525B;
+}
+
+:root {
+  --mino-bg: var(--bg-canvas);
+  --mino-surface: var(--surface-card);
+  --mino-subtle: var(--surface-subtle);
+  --mino-field: var(--surface-subtle);
+  --mino-border: var(--border-hairline);
+  --mino-ink: var(--text-primary);
+  --mino-secondary: var(--text-secondary);
+  --mino-muted: var(--text-muted);
+  --mino-accent: var(--text-primary);
+  --mino-income: var(--text-primary);
+  --mino-expense: var(--text-muted);
+  --mino-chart-primary: var(--chart-primary);
+  --mino-chart-secondary: var(--chart-secondary);
+}
+
+html, body, #root { background: var(--bg-canvas) !important; color: var(--text-primary) !important; }
+body { color-scheme: light; }
+:root.dark body { color-scheme: dark; }
+.mino-canvas, .mino-canvas--mesh, .mino-auth-screen { background: var(--bg-canvas) !important; background-image: none !important; }
+
+/* Shared surfaces: one border, no shadows. */
+.glass-panel, .glass-surface, .glass-subtle, .glass-hero, .glass-hero--negative,
+.mino-card, .mino-tile, [data-screen] .rounded-\[20px\].bg-white,
+[data-screen] .rounded-2xl.bg-white {
+  background: var(--surface-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-hairline) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.glass-hero, .glass-hero--negative { background: var(--surface-card) !important; color: var(--text-primary) !important; }
+.mino-card, .mino-tile { border: 1px solid var(--border-hairline) !important; }
+
+/* Primary action is monochrome and high-contrast. */
+.mino-primary-action {
+  background: var(--text-primary) !important;
+  background-image: none !important;
+  color: var(--bg-canvas) !important;
+  border-color: var(--bg-canvas) !important;
+  box-shadow: none !important;
+}
+.mino-primary-action:hover:not(:disabled) { background: var(--text-secondary) !important; }
+.mino-primary-action svg { color: var(--bg-canvas) !important; }
+.mino-progress-fill, [data-screen] .bg-gradient-to-r { background: var(--text-primary) !important; background-image: none !important; box-shadow: none !important; }
+
+/* Neutral financial indicators: signed amounts distinguish direction, not hue. */
+.text-emerald-600, .text-emerald-700, .text-green-600, .text-green-700,
+.text-rose-500, .text-rose-600, .text-red-500, .text-red-600,
+.text-\[var\(--mino-income\)\] { color: var(--text-primary) !important; }
+.text-\[var\(--mino-expense\)\] { color: var(--text-muted) !important; }
+.bg-emerald-500, .bg-green-500, .bg-\[var\(--mino-income\)\] { background-color: var(--chart-primary) !important; }
+.bg-rose-500, .bg-red-500, .bg-\[var\(--mino-expense\)\] { background-color: var(--chart-secondary) !important; }
+
+/* Neutral category tiles. */
+.mino-icon-tile { border-color: var(--border-hairline) !important; box-shadow: none !important; }
+
+/* Chart axes, bars and category visuals use only monochrome values. */
+svg [fill="var(--mino-income)"], svg [stroke="var(--mino-income)"] { fill: var(--chart-primary) !important; stroke: var(--chart-primary) !important; }
+svg [fill="var(--mino-expense)"], svg [stroke="var(--mino-expense)"] { fill: var(--chart-secondary) !important; stroke: var(--chart-secondary) !important; }
+svg line { stroke: var(--border-hairline); }
+
+/* Inputs and sheets adapt to the selected theme. */
+input, select, textarea,
+input[class*="bg-white"], select[class*="bg-white"], textarea[class*="bg-white"] {
+  background: var(--surface-subtle) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-hairline) !important;
+}
+input::placeholder, textarea::placeholder { color: var(--text-muted) !important; }
+.glass-modal, .glass-transaction-modal {
+  background: var(--surface-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-hairline) !important;
+  box-shadow: 0 -8px 28px rgba(0,0,0,.12) !important;
+}
+.transaction-modal-footer { background: var(--surface-card) !important; border-color: var(--border-hairline) !important; }
+
+/* Floating pill navigation. */
+.mino-tabbar-surface > div {
+  background: color-mix(in srgb, var(--surface-card) 85%, transparent) !important;
+  border: 1px solid var(--border-hairline) !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,.08) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  backdrop-filter: blur(16px) !important;
+}
+.mino-tabbar-surface .mino-primary-action { background: var(--text-primary) !important; color: var(--bg-canvas) !important; border-color: var(--bg-canvas) !important; }
+
+/* Dark theme utility surfaces, text, borders and overlays. */
+:root.dark .mino-canvas, :root.dark .mino-screen, :root.dark main { background-color: var(--bg-canvas) !important; color: var(--text-primary) !important; }
+:root.dark [class*="bg-white"], :root.dark [class*="bg-slate-50"], :root.dark [class*="bg-gray-50"] {
+  background-color: var(--surface-card) !important;
+  background-image: none !important;
+}
+:root.dark [class*="bg-[var(--mino-field)]"], :root.dark [class*="bg-[#F4F4F5]"],
+:root.dark [class*="bg-[var(--mino-subtle)]"], :root.dark [class*="bg-[#EFEFEF]"] { background-color: var(--surface-subtle) !important; }
+:root.dark [class*="text-slate-900"], :root.dark [class*="text-slate-800"],
+:root.dark [class*="text-slate-700"], :root.dark [class*="text-[#111111]"],
+:root.dark [class*="text-[#111111]"], :root.dark [class*="text-[var(--mino-ink)]"] { color: var(--text-primary) !important; }
+:root.dark [class*="text-slate-600"], :root.dark [class*="text-slate-500"],
+:root.dark [class*="text-[#717171]"], :root.dark [class*="text-[#717171]"] { color: var(--text-secondary) !important; }
+:root.dark [class*="text-slate-400"], :root.dark [class*="text-[#A1A1AA]"] { color: var(--text-muted) !important; }
+:root.dark [class*="border-white"], :root.dark [class*="border-slate"],
+:root.dark [class*="border-[#"], :root.dark [class*="divide-[#"] { border-color: var(--border-hairline) !important; }
+:root.dark [class*="divide-slate"], :root.dark [class*="divide-gray"] { --tw-divide-opacity: 1; border-color: var(--border-hairline) !important; }
+:root.dark .glass-panel, :root.dark .glass-surface, :root.dark .glass-subtle,
+:root.dark .glass-hero, :root.dark .glass-hero--negative, :root.dark .mino-card,
+:root.dark .mino-tile, :root.dark .glass-modal, :root.dark .glass-transaction-modal {
+  background: var(--surface-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-hairline) !important;
+}
+:root.dark .mino-tabbar-surface > div { background: rgba(18,18,20,.85) !important; border-color: var(--border-hairline) !important; }
+:root.dark .mino-skeleton { background: var(--surface-subtle) !important; }
+:root.dark .transaction-modal-footer { background: var(--surface-card) !important; border-color: var(--border-hairline) !important; }
+:root.dark select option { background: var(--surface-card) !important; color: var(--text-primary) !important; }
+
+/* Shared chart/section treatment and accessibility. */
+.mino-section-label { color: var(--text-secondary) !important; }
+.tabular-nums { font-variant-numeric: tabular-nums lining-nums !important; }
+:where(button,a,[role="button"],[role="tab"],input,select,textarea):focus-visible { outline-color: var(--text-primary) !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+
+/* Monochrome completion for legacy utility classes and nested hero copy. */
+.text-rose-700, .text-rose-800, .text-red-600, .text-red-700,
+.text-emerald-400, .text-emerald-500, .text-green-500, .text-green-700,
+.text-indigo-600, .text-indigo-700, .text-purple-600, .text-purple-700,
+.text-blue-600, .text-blue-700 { color: var(--text-primary) !important; }
+.bg-emerald-400, .bg-emerald-500, .bg-emerald-50, .bg-green-500,
+.bg-rose-50, .bg-rose-500\/10, .bg-red-50, .bg-red-100, .bg-red-500\/10,
+.bg-indigo-50, .bg-purple-50, .bg-blue-50 { background: var(--surface-subtle) !important; }
+.border-emerald-100, .border-red-100, .border-rose-100, .border-indigo-100,
+.border-purple-100, .border-blue-100 { border-color: var(--border-hairline) !important; }
+.glass-hero :is(.text-white, [class~="text-white"]),
+.glass-hero--negative :is(.text-white, [class~="text-white"]) { color: var(--text-primary) !important; }
+.mino-primary-action :is(svg, span, strong) { color: var(--bg-canvas) !important; }
+:root.dark .glass-hero :is(.text-white, [class~="text-white"]),
+:root.dark .glass-hero--negative :is(.text-white, [class~="text-white"]) { color: var(--text-primary) !important; }
+:root.dark .mino-tabbar-surface :is(button, span) { color: var(--text-secondary); }
+:root.dark .mino-tabbar-surface button[aria-current="page"] span { color: var(--text-primary); }
+:root.dark [class*="bg-black/"] { background-color: rgba(250,250,250,.08) !important; }
+:root.dark [style*="background-color: rgb(255, 255, 255)"],
+:root.dark [style*="background-color:#fff"],
+:root.dark [style*="background-color: #fff"] { background-color: var(--surface-card) !important; }
+:root.dark .mino-icon-tile { color: var(--text-secondary) !important; background: var(--surface-subtle) !important; }
+
+.ring-purple-100, .ring-indigo-100, .ring-blue-100 { --tw-ring-color: var(--border-hairline) !important; }
+
+:root.dark input, :root.dark select, :root.dark textarea { background: var(--surface-subtle) !important; color: var(--text-primary) !important; border-color: var(--border-hairline) !important; }
+:root.dark [class*="bg-[var(--mino-ink)]"], :root.dark [class*="bg-slate-900"] {
+  background: var(--text-primary) !important;
+  color: var(--bg-canvas) !important;
+}
+:root.dark [class*="bg-[var(--mino-ink)]"] *, :root.dark [class*="bg-slate-900"] * { color: var(--bg-canvas) !important; }
+:root.dark [class*="bg-[var(--mino-ink)]"] svg, :root.dark [class*="bg-slate-900"] svg { color: var(--bg-canvas) !important; }
+:root.dark [data-screen="insights"] button[style*="background-color"],
+:root.dark .transaction-modal-scroll button[style*="background-color"] {
+  background-color: var(--surface-subtle) !important;
+  color: var(--text-secondary) !important;
+  border-color: var(--border-hairline) !important;
+}
+
+[data-screen] [class*="shadow-"], .transaction-modal-scroll [class*="shadow-"], .debt-modal-scroll [class*="shadow-"] { box-shadow: none !important; }
+
+/* Financial text direction is monochrome: income uses primary, expense uses muted. */
+.text-rose-500, .text-rose-600, .text-rose-700, .text-rose-800,
+.text-red-500, .text-red-600, .text-red-700, .text-red-800,
+.text-\[var\(--mino-expense\)\] { color: var(--text-muted) !important; }
+.text-emerald-400, .text-emerald-500, .text-emerald-600, .text-emerald-700,
+.text-green-500, .text-green-600, .text-green-700,
+.text-\[var\(--mino-income\)\] { color: var(--text-primary) !important; }
+
+/* Remove leftover decorative gradients and coloured shadows from legacy surfaces. */
+[data-screen] [class*="bg-gradient"], [data-screen] [class*="from-"],
+[data-screen] [class*="via-"], [data-screen] [class*="to-"] { background-image: none !important; }
+.glass-modal, .glass-transaction-modal { box-shadow: none !important; }
+
+/* Slate utilities in legacy markup are normalized to achromatic surfaces. */
+[data-screen] [class*="bg-slate-50"], [data-screen] [class*="bg-slate-100"],
+[data-screen] [class*="bg-gray-50"], [data-screen] [class*="bg-gray-100"] {
+  background-color: var(--surface-subtle) !important;
+  background-image: none !important;
+}
+[data-screen] [class*="border-slate-"], [data-screen] [class*="border-gray-"] {
+  border-color: var(--border-hairline) !important;
+}
+:root.dark [class*="text-rose-"], :root.dark [class*="text-red-"] { color: var(--text-muted) !important; }
+:root.dark [class*="text-emerald-"], :root.dark [class*="text-green-"] { color: var(--text-primary) !important; }
