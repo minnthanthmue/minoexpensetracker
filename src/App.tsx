@@ -329,12 +329,35 @@ function MinoApp({
           )}
         </AnimatePresence>
 
+        {/* Desktop application navigation */}
+        <header className="relative z-20 hidden border-b border-black/[0.06] bg-white/55 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#191820]/55 md:block">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-8 px-8 py-3.5">
+            <button type="button" onClick={() => setActiveTab('home')} className="text-lg font-semibold tracking-[-0.04em] text-[#29252B] dark:text-[#F5F2F8]" aria-label="Mino home">mino<span className="text-[#A99ACD]">.</span></button>
+            <nav aria-label="Desktop navigation" className="flex items-center gap-1">
+              {[
+                { id: 'home' as const, label: 'Home' },
+                { id: 'history' as const, label: 'History' },
+                { id: 'insights' as const, label: 'Insights' },
+                { id: 'debts' as const, label: 'Debts' },
+                { id: 'settings' as const, label: 'Settings' },
+              ].map((item) => (
+                <button key={item.id} type="button" onClick={() => setActiveTab(item.id)} aria-current={activeTab === item.id ? 'page' : undefined} className={`min-h-10 rounded-lg px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A99ACD] ${activeTab === item.id ? 'bg-black/[0.045] text-[#29252B] dark:bg-white/[0.08] dark:text-white' : 'text-[#77717F] hover:bg-black/[0.03] dark:text-[#A29CA8] dark:hover:bg-white/[0.04]'}`}>
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+            <button type="button" onClick={openAddModal} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#29252B] px-4 text-xs font-semibold text-white transition hover:bg-[#433D48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A99ACD] dark:bg-white dark:text-[#24212D] dark:hover:bg-[#E8E4EC]">
+              <Plus className="h-4 w-4" aria-hidden="true" /> Add transaction
+            </button>
+          </div>
+        </header>
+
         {/* Main content */}
         <main
-          className={`mx-auto min-h-0 w-full max-w-[430px] flex-1 px-4 pt-[calc(env(safe-area-inset-top,0px)+16px)] ${
-            activeTab === 'settings' || activeTab === 'insights' || activeTab === 'debts'
-              ? 'pb-0'
-              : 'pb-[calc(112px+env(safe-area-inset-bottom,0px))]'
+          className={`mx-auto min-h-0 w-full flex-1 pt-[calc(env(safe-area-inset-top,0px)+16px)] md:pt-8 ${
+            activeTab === 'settings'
+              ? 'max-w-5xl px-4 md:px-8 pb-0'
+              : `max-w-[430px] px-4 ${activeTab === 'insights' || activeTab === 'debts' ? 'pb-0' : 'pb-[calc(112px+env(safe-area-inset-bottom,0px))]'}`
           }`}
         >
           <OfflineIndicator />
@@ -460,7 +483,7 @@ function MinoApp({
 
         <nav
           aria-label="Main navigation"
-          className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-30 mx-auto w-auto max-w-[410px] rounded-full liquid-glass-nav p-1.5"
+          className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-30 mx-auto w-auto max-w-[410px] rounded-full liquid-glass-nav p-1.5 md:hidden"
         >
           <LayoutGroup id="mino-nav">
             <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_64px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-0.5">

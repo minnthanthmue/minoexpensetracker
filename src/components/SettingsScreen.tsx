@@ -3,6 +3,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays,
   Camera,
+  ChevronsUpDown,
+  Coins,
+  Database,
   Check,
   ChevronDown,
   ChevronRight,
@@ -10,10 +13,13 @@ import {
   Download,
   LockKeyhole,
   LogOut,
+  Moon,
   Mail,
   Pencil,
   Plus,
   Trash2,
+  Tag,
+  Target,
   Upload,
   UserRound,
   X,
@@ -156,6 +162,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   --------------------------------------------- */
 
   const [showAccountDetails, setShowAccountDetails] = useState(false);
+  const [activeSettingsSection, setActiveSettingsSection] = useState('settings-account');
   const [showBudgetHistory, setShowBudgetHistory] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
   const [showDataTools, setShowDataTools] = useState(false);
@@ -779,8 +786,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
      Budget handler
   --------------------------------------------- */
 
-  const handleBudgetSave = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleBudgetSave = (e?: React.FormEvent) => {
+    e?.preventDefault();
 
     const trimmed = budgetInput.trim();
 
@@ -1133,28 +1140,72 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
      Render
   --------------------------------------------- */
 
+  const settingsSections = [
+    { id: 'settings-account', label: 'Account', icon: UserRound },
+    { id: 'settings-financial', label: 'Financial', icon: Coins },
+    { id: 'settings-categories', label: 'Categories', icon: Tag },
+    { id: 'settings-data', label: 'Data & App', icon: Database },
+    { id: 'settings-danger', label: 'Danger Zone', icon: LockKeyhole },
+  ];
+
+  const jumpToSettingsSection = (id: string) => {
+    setActiveSettingsSection(id);
+    document.getElementById(id)?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  };
+
+  const microHeaderClass = 'px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#77717F] dark:text-[#A29CA8]';
+
   return (
-    <div className="space-y-6 pb-[104px]">
+    <div className="mx-auto max-w-4xl pb-28 md:pb-12">
 
       {/* Page heading */}
-      <header>
-        <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
-          Settings
-        </h1>
-
-        <p className="mt-1 text-xs text-[#89838D] dark:text-[#A29CA8]">
-          Personalize your Mino experience
-        </p>
+      <header className="mb-7 flex items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
+            Settings
+          </h1>
+          <p className="mt-1 text-sm text-[#77717F] dark:text-[#A29CA8]">
+            Manage your account and preferences
+          </p>
+        </div>
+        <span className="hidden rounded-full border border-black/[0.07] bg-white/55 px-3 py-1.5 text-xs font-medium text-[#77717F] backdrop-blur-md dark:border-white/[0.10] dark:bg-white/[0.04] dark:text-[#B5AFBB] md:inline-flex">
+          Personal settings
+        </span>
       </header>
 
-      {/* ==================================================
-          YOUR PROFILE
-      ================================================== */}
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-[184px_minmax(0,1fr)] md:gap-10">
+        <aside className="sticky top-6 hidden h-fit self-start md:block" aria-label="Settings sections">
+          <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#89838D] dark:text-[#A29CA8]">Settings menu</p>
+          <nav className="space-y-1">
+            {settingsSections.map((item) => {
+              const Icon = item.icon;
+              const active = activeSettingsSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => jumpToSettingsSection(item.id)}
+                  aria-current={active ? 'location' : undefined}
+                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A99ACD] ${active ? 'bg-white/75 text-[#3D3548] shadow-sm ring-1 ring-black/[0.05] dark:bg-white/[0.07] dark:text-[#F5F2F8] dark:ring-white/[0.08]' : 'text-[#77717F] hover:bg-white/50 dark:text-[#A29CA8] dark:hover:bg-white/[0.04]'}`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
 
-      <section
-        aria-label="User profile"
-        className={`${surfaceClass} overflow-hidden`}
-      >
+        <div className="min-w-0 max-w-xl space-y-6">
+          <div id="settings-account" className="scroll-mt-8 space-y-2">
+            <p className={microHeaderClass}>Account</p>
+            <section
+              aria-label="User profile"
+              className={`${surfaceClass} overflow-hidden`}
+            >
         <div className="space-y-4 p-4">
 
           {/* Profile photo and account summary */}
@@ -1182,7 +1233,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 onClick={() => avatarInputRef.current?.click()}
                 disabled={profileBusy}
                 aria-label="Upload profile photo"
-                className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#EEE9FA] text-[#4B3B78] shadow-sm transition-transform hover:scale-105 disabled:opacity-50 dark:border-[#24212D] dark:bg-[#C9B9E8]/30 dark:text-[#F5F2F8]"
+                className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#EEE9FA] text-[#4B3B78] shadow-sm transition-transform hover:scale-105 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A99ACD] dark:border-[#24212D] dark:bg-[#C9B9E8]/30 dark:text-[#F5F2F8]"
               >
                 {avatarLoading ? (
                   <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
@@ -1204,24 +1255,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </div>
 
             <div className="min-w-0 flex-1">
-              <h2 className={sectionTitleClass}>
-                Your profile
-              </h2>
-
               <p className="mt-0.5 truncate text-sm font-medium text-[#514B55] dark:text-[#D4CFD9]">
                 {usernameInput.trim() || 'Your display name'}
               </p>
 
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => avatarInputRef.current?.click()}
-                  disabled={profileBusy}
-                  className="text-[11px] font-semibold text-[#5E4B8A] dark:text-[#CBBBF0] disabled:opacity-50"
-                >
-                  {avatarLoading ? 'Uploading...' : 'Change photo'}
-                </button>
-
+              <div className="mt-1 flex flex-wrap items-center gap-3">
                 {avatarPreviewUrl && (
                   <button
                     type="button"
@@ -1237,32 +1275,27 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
 
           {/* Display name */}
-          <form
-            onSubmit={handleSaveUsername}
-            className="space-y-2"
-          >
-            <label
-              htmlFor="profile-username"
-              className="text-xs font-medium text-[#514B55] dark:text-[#D4CFD9]"
-            >
-              Display name
-            </label>
-
-            <div className="flex items-center gap-2">
+          <form onSubmit={handleSaveUsername} className="flex min-h-[68px] items-center gap-3 border-y border-black/[0.06] py-3 dark:border-white/[0.08]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEE9FA] text-[#5E4B8A] dark:bg-white/[0.07] dark:text-[#D5C7F2]">
+              <UserRound className="h-4 w-4" strokeWidth={1.8} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <label htmlFor="profile-username" className="block text-xs font-semibold text-[#29252B] dark:text-[#F5F2F8]">Display name</label>
+              <p className="mt-0.5 text-[11px] text-[#89838D] dark:text-[#A29CA8]">Shown on your home screen</p>
+            </div>
+            <div className="flex min-w-0 max-w-[48%] flex-col items-end gap-1">
               <input
                 id="profile-username"
                 type="text"
                 value={usernameInput}
                 onChange={(e) => setUsernameInput(e.target.value)}
-                onBlur={() => {
-                  if (usernameIsDirty) void handleSaveUsername();
-                }}
+                onBlur={() => { if (usernameIsDirty) void handleSaveUsername(); }}
                 maxLength={30}
-                placeholder="Your display name"
+                placeholder="Your name"
                 autoComplete="nickname"
-                className={`${inputClass} min-w-0 flex-1`}
+                className="min-h-10 w-full min-w-0 rounded-lg border border-transparent bg-black/[0.025] px-2.5 text-right text-xs font-medium text-[#29252B] outline-none transition focus:border-[#B8A9D5] focus:bg-white/70 dark:bg-white/[0.04] dark:text-[#F5F2F8] dark:focus:bg-white/[0.07]"
               />
-
+              {!usernameIsDirty && savedUsername && <span className="text-[10px] text-[#56816E] dark:text-[#9BC7AA]">Saved ✓</span>}
             </div>
           </form>
 
@@ -1545,31 +1578,22 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </p>
           )}
         </div>
-      </section>
+            </section>
+          </div>
 
-      {/* ==================================================
-          FINANCIAL PREFERENCES
-      ================================================== */}
-
-      <section
+          <div id="settings-financial" className="scroll-mt-8 space-y-2">
+            <p className={microHeaderClass}>Financial</p>
+            <section
         aria-label="Financial preferences"
         className={`${surfaceClass} overflow-hidden`}
       >
-        <div className="px-4 pt-4">
-          <h2 className={sectionTitleClass}>
-            Financial preferences
-          </h2>
-
-          <p className={`mt-1 ${helperTextClass}`}>
-            Set how Mino displays and tracks your money.
-          </p>
-        </div>
-
-        <div className="mt-2 divide-y divide-[#29252B]/[0.06] px-4 dark:divide-white/[0.08]">
+        <div className="divide-y divide-[#29252B]/[0.06] px-4 dark:divide-white/[0.08]">
 
           {/* Currency */}
           <div className="flex items-center justify-between gap-4 py-4">
-            <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-white/[0.07] dark:text-[#A9CEF7]"><Coins className="h-4 w-4" /></div>
+              <div className="min-w-0">
               <label
                 htmlFor="currency-select"
                 className="text-sm font-medium text-[#29252B] dark:text-[#F5F2F8]"
@@ -1580,8 +1604,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               <p className={helperTextClass}>
                 Display format for balances
               </p>
+              </div>
             </div>
 
+            <div className="relative shrink-0">
             <select
               id="currency-select"
               value={settings.currency}
@@ -1590,7 +1616,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   currency: e.target.value as CurrencyCode,
                 })
               }
-              className="min-h-[42px] max-w-[140px] rounded-xl border border-[#29252B]/[0.09] bg-white/80 px-3 text-sm text-[#29252B] outline-none focus:border-[#C9B9E8] dark:border-white/[0.12] dark:bg-white/[0.05] dark:text-[#F5F2F8]"
+              className="min-h-[42px] max-w-[150px] appearance-none rounded-xl border border-[#29252B]/[0.09] bg-white/80 py-2 pl-3 pr-9 text-sm text-[#29252B] outline-none transition focus:border-[#B8A9D5] dark:border-white/[0.12] dark:bg-white/[0.05] dark:text-[#F5F2F8]"
             >
               {CURRENCIES.map((currency) => (
                 <option
@@ -1602,40 +1628,40 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 </option>
               ))}
             </select>
+            <ChevronsUpDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#89838D]" aria-hidden="true" />
+            </div>
           </div>
 
           {/* Monthly budget */}
           <form
             onSubmit={handleBudgetSave}
-            className="space-y-3 py-4"
+            className="flex items-center justify-between gap-3 py-4"
           >
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <label
-                  htmlFor="monthly-budget"
-                  className="text-sm font-medium text-[#29252B] dark:text-[#F5F2F8]"
-                >
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-white/[0.07] dark:text-[#A9CEF7]">
+                <Target className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="monthly-budget" className="block text-sm font-medium text-[#29252B] dark:text-[#F5F2F8]">
                   Monthly budget
                 </label>
-
                 <p className={helperTextClass}>
-                  Your monthly spending limit
+                  {settings.monthlyBudget === null
+                    ? 'Set a target to see spending pace on Home.'
+                    : 'Monthly spending limit'}
                 </p>
+                {budgetStatus && (
+                  <span role="status" className="mt-1 block text-[10px] font-medium text-[#56816E] dark:text-[#9BC7AA]">
+                    {budgetStatus === 'Saved' ? 'Saved ✓' : budgetStatus}
+                  </span>
+                )}
               </div>
-
-              {budgetStatus && (
-                <span className="text-xs font-medium text-[#5E4B8A] dark:text-[#CBBBF0]">
-                  {budgetStatus}
-                </span>
-              )}
             </div>
-
-            <div className="flex items-center gap-2">
-              <div className="relative min-w-0 flex-1">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#6D6771] dark:text-[#A29CA8]">
+            <div className="w-[42%] max-w-[170px] shrink-0">
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#6D6771] dark:text-[#A29CA8]">
                   {currencyMeta.symbol}
                 </span>
-
                 <input
                   id="monthly-budget"
                   type="number"
@@ -1644,25 +1670,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   min={currencyMeta.decimals === 0 ? '1' : '0.01'}
                   value={budgetInput}
                   onChange={(e) => setBudgetInput(e.target.value)}
-                  placeholder="No limit"
-                  className={`${inputClass} pl-9 tabular-nums`}
+                  onBlur={() => { if (budgetIsDirty) handleBudgetSave(); }}
+                  placeholder="Set target"
+                  className={`${inputClass} pl-9 text-right tabular-nums`}
                 />
               </div>
-
-              {budgetIsDirty && (
-                <button
-                  type="submit"
-                  className="min-h-[44px] shrink-0 rounded-xl bg-[#E5F0FC] px-4 text-xs font-semibold text-[#386396] transition-colors hover:bg-[#DCEBFA] dark:bg-[#BBD3F0]/20 dark:text-[#A9CEF7]"
-                >
-                  Save
-                </button>
-              )}
             </div>
           </form>
 
           {/* Dark mode */}
           <div className="flex items-center justify-between gap-4 py-4">
-            <div>
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEE9FA] text-[#5E4B8A] dark:bg-white/[0.07] dark:text-[#D5C7F2]"><Moon className="h-4 w-4" /></div>
+              <div>
               <span
                 id="dark-mode-label"
                 className="text-sm font-medium text-[#29252B] dark:text-[#F5F2F8]"
@@ -1673,6 +1693,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               <p className={helperTextClass}>
                 {settings.darkMode ? 'On · Dark appearance' : 'Off · Light appearance'}
               </p>
+              </div>
             </div>
 
             <button
@@ -1717,9 +1738,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             setShowBudgetHistory((previous) => !previous)
           }
           aria-expanded={showBudgetHistory}
-          className="flex min-h-[76px] w-full items-center gap-3 px-4 py-3 text-left"
+          className="flex min-h-[76px] w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#A99ACD]"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-[#BBD3F0]/15 dark:text-[#A9CEF7]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-[#BBD3F0]/15 dark:text-[#A9CEF7]">
             <CalendarDays className="h-[18px] w-[18px]" strokeWidth={1.7} />
           </div>
 
@@ -1922,13 +1943,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </motion.div>
           )}
         </AnimatePresence>
-      </section>
+            </section>
+          </div>
 
-      {/* ==================================================
-          CATEGORIES & SUBCATEGORIES
-      ================================================== */}
-
-      <section
+          <div id="settings-categories" className="scroll-mt-8 space-y-2">
+            <p className={microHeaderClass}>Categories</p>
+            <section
         aria-label="Manage categories"
         className={`${surfaceClass} overflow-hidden`}
       >
@@ -1938,15 +1958,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             setShowCategories((previous) => !previous)
           }
           aria-expanded={showCategories}
-          className="flex min-h-[76px] w-full items-center gap-3 px-4 py-3 text-left"
+          className="flex min-h-[76px] w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#A99ACD]"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FCE8F0] text-[#8E4865] dark:bg-[#EABFD0]/15 dark:text-[#F1B8CE]">
-            <Pencil className="h-4 w-4" strokeWidth={1.7} />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FCE8F0] text-[#8E4865] dark:bg-[#EABFD0]/15 dark:text-[#F1B8CE]">
+            <Tag className="h-4 w-4" strokeWidth={1.7} />
           </div>
 
           <div className="min-w-0 flex-1">
             <h2 className={sectionTitleClass}>
-              Categories & subcategories
+              Manage categories
             </h2>
 
             <p className={`mt-0.5 ${helperTextClass}`}>
@@ -2451,13 +2471,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </motion.div>
           )}
         </AnimatePresence>
-      </section>
+            </section>
+          </div>
 
-      {/* ==================================================
-          DATA & APP
-      ================================================== */}
-
-      <section
+          <div id="settings-data" className="scroll-mt-8 space-y-2">
+            <p className={microHeaderClass}>Data & App</p>
+            <section
         aria-label="Data and app"
         className={`${surfaceClass} overflow-hidden`}
       >
@@ -2467,19 +2486,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             setShowDataTools((previous) => !previous)
           }
           aria-expanded={showDataTools}
-          className="flex min-h-[76px] w-full items-center gap-3 px-4 py-3 text-left"
+          className="flex min-h-[76px] w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#A99ACD]"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-[#BBD3F0]/15 dark:text-[#A9CEF7]">
-            <Download className="h-4 w-4" strokeWidth={1.7} />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E5F0FC] text-[#386396] dark:bg-[#BBD3F0]/15 dark:text-[#A9CEF7]">
+            <Database className="h-4 w-4" strokeWidth={1.7} />
           </div>
 
           <div className="min-w-0 flex-1">
             <h2 className={sectionTitleClass}>
-              Data & App
+              Data tools
             </h2>
 
             <p className={`mt-0.5 ${helperTextClass}`}>
-              Export, import, and manage your data
+              Export, restore, and manage your data
             </p>
           </div>
 
@@ -2662,22 +2681,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </motion.div>
           )}
         </AnimatePresence>
-      </section>
+            </section>
+          </div>
 
-      {/* ==================================================
-          DANGER ZONE
-      ================================================== */}
-
-      <section
+          <div id="settings-danger" className="scroll-mt-8 space-y-2">
+            <p className={microHeaderClass}>Danger Zone</p>
+            <section
         aria-label="Danger zone"
         className="overflow-hidden rounded-2xl border border-[#EABFD0]/55 bg-[#FCE8F0]/35 shadow-[0_6px_20px_-8px_rgba(155,59,94,0.08)] dark:border-[#EABFD0]/15 dark:bg-[#EABFD0]/[0.045]"
       >
         <div className="px-4 pb-2 pt-4">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#9B526D] dark:text-[#E9A9BF]">
-            Danger zone
-          </h2>
-
-          <p className="mt-1 text-[11px] text-[#987E87] dark:text-[#B99AA5]">
+          <p className="text-[11px] text-[#987E87] dark:text-[#B99AA5]">
             Account and data actions
           </p>
         </div>
@@ -2780,7 +2794,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </div>
           )}
         </div>
-      </section>
+            </section>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
