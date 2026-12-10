@@ -219,6 +219,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   } | null>(null);
 
   const [confirmClear, setConfirmClear] = useState(false);
+  const [clearConfirmText, setClearConfirmText] = useState('');
 
   const [pendingRestore, setPendingRestore] =
     useState<MinoBackup | null>(null);
@@ -329,8 +330,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
      Save display name
   --------------------------------------------- */
 
-  const handleSaveUsername = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveUsername = async (e?: React.FormEvent) => {
+    e?.preventDefault();
 
     if (profileBusy) return;
 
@@ -1211,10 +1212,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 {usernameInput.trim() || 'Your display name'}
               </p>
 
-              <p className="mt-0.5 truncate text-xs text-[#89838D] dark:text-[#A29CA8]">
-                {userEmail || 'No email available'}
-              </p>
-
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
@@ -1257,21 +1254,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 type="text"
                 value={usernameInput}
                 onChange={(e) => setUsernameInput(e.target.value)}
+                onBlur={() => {
+                  if (usernameIsDirty) void handleSaveUsername();
+                }}
                 maxLength={30}
                 placeholder="Your display name"
                 autoComplete="nickname"
                 className={`${inputClass} min-w-0 flex-1`}
               />
 
-              {usernameIsDirty && (
-                <button
-                  type="submit"
-                  disabled={profileBusy || !usernameInput.trim()}
-                  className="min-h-[44px] shrink-0 rounded-xl bg-[#EEE9FA] px-4 text-xs font-semibold text-[#4B3B78] transition-colors hover:bg-[#E4DCF7] disabled:opacity-50 dark:bg-[#C9B9E8]/25 dark:text-[#F5F2F8]"
-                >
-                  {profileLoading ? 'Saving...' : 'Save'}
-                </button>
-              )}
             </div>
           </form>
 
@@ -1680,7 +1671,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </span>
 
               <p className={helperTextClass}>
-                Switch app appearance
+                {settings.darkMode ? 'On · Dark appearance' : 'Off · Light appearance'}
               </p>
             </div>
 
@@ -1739,7 +1730,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
             <p className={`mt-0.5 ${helperTextClass}`}>
               {budgetRows.length > 0
-                ? `${budgetRows.length} months of spending activity`
+                ? `${budgetRows.length} month${budgetRows.length === 1 ? '' : 's'} of spending activity`
                 : 'Review monthly budgets and expenses'}
             </p>
           </div>
@@ -2738,7 +2729,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           {!confirmClear ? (
             <button
               type="button"
-              onClick={() => setConfirmClear(true)}
+              onClick={() => { setClearConfirmText(''); setConfirmClear(true); }}
               className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-[#9B3B5E] transition-colors hover:bg-[#FCE8F0] dark:text-[#F1A3BE] dark:hover:bg-[#EABFD0]/10"
             >
               <Trash2 className="h-4 w-4" strokeWidth={1.8} />
@@ -2747,14 +2738,22 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           ) : (
             <div className="space-y-3 rounded-xl bg-white/55 p-3 dark:bg-white/[0.04]">
               <p className="text-xs leading-relaxed text-[#6D6771] dark:text-[#D4CFD9]">
-                Delete all transactions and reset settings and budget
-                history? This action cannot be undone.
+                This permanently deletes your transactions and resets settings and budget history. Type DELETE to confirm.
               </p>
+              <input
+                type="text"
+                value={clearConfirmText}
+                onChange={(event) => setClearConfirmText(event.target.value)}
+                placeholder="Type DELETE"
+                aria-label="Type DELETE to confirm clearing all data"
+                className={`${inputClass} w-full`}
+                autoComplete="off"
+              />
 
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setConfirmClear(false)}
+                  onClick={() => { setClearConfirmText(''); setConfirmClear(false); }}
                   className={secondaryButtonClass}
                 >
                   Cancel
@@ -2765,13 +2764,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   onClick={() => {
                     onClearAllData();
 
+                    setClearConfirmText('');
                     setConfirmClear(false);
 
                     setDataMessage({
                       text: 'All data cleared.',
                     });
                   }}
-                  className="min-h-[38px] rounded-lg border border-[#EABFD0] bg-[#FCE8F0] px-4 text-xs font-semibold text-[#7A2948] dark:border-[#EABFD0]/35 dark:bg-[#EABFD0]/20 dark:text-[#F8C4D7]"
+                  disabled={clearConfirmText !== 'DELETE'}
+                  className="min-h-[38px] rounded-lg border border-[#EABFD0] bg-[#FCE8F0] px-4 text-xs font-semibold text-[#7A2948] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#EABFD0]/35 dark:bg-[#EABFD0]/20 dark:text-[#F8C4D7]"
                 >
                   Clear data
                 </button>
