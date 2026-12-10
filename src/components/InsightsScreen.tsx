@@ -744,17 +744,6 @@ const TrendChart: React.FC<TrendChartProps> = ({
         })}
       </svg>
 
-      <div className="-mt-1 flex justify-between px-2 text-[10px] text-[#89838D] dark:text-[#A29CA8]">
-        <span>Amount ({currency})</span>
-        <span>
-          {bucketUnit === 'day'
-            ? 'Date'
-            : bucketUnit === 'month'
-              ? 'Month'
-              : 'Year'}
-        </span>
-      </div>
-
       {showLegend && (
         <div className="mt-1 flex justify-center gap-5 text-xs text-[#6D6771] dark:text-[#A29CA8]">
           <span className="inline-flex items-center gap-1.5">
@@ -1442,6 +1431,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         aria-label="Savings and spending insights"
       >
         <div className="divide-y divide-[#29252B]/6 dark:divide-white/8">
+          {savingsRate !== null && (
           <div className="flex items-center justify-between gap-4 pb-3">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[#514B55] dark:text-[#D4CFD9]">
@@ -1459,7 +1449,9 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               {formatSavingsRate(savingsRate)}
             </p>
           </div>
+          )}
 
+          {incomeConsistency.active >= 2 && (
           <div className="flex items-center justify-between gap-4 pt-3">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[#514B55] dark:text-[#D4CFD9]">
@@ -1482,6 +1474,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               {incomeConsistency.unit}
             </p>
           </div>
+          )}
         </div>
 
         <div className="mt-4 border-t border-[#29252B]/6 pt-3 dark:border-white/8">
@@ -1575,18 +1568,22 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         </div>
 
         <div className={`${INSIGHT_CARD_CLASS} rounded-2xl p-3`}>
-          {hasTrendData ? (
+          {hasTrendData && trendPoints.length >= 2 ? (
             <TrendChart
               points={trendPoints}
               currency={currency}
               period={period}
               bucketUnit={range.bucketUnit}
             />
+          ) : hasTrendData ? (
+            <p className="px-3 py-7 text-center text-xs leading-relaxed text-[#6D6771] dark:text-[#B8B2BF]">
+              Add another day of activity to see your cash-flow trend.
+            </p>
           ) : (
             <InsightEmptyState
               icon={<BarChart3 size={21} strokeWidth={1.7} />}
-              title="Nothing recorded yet"
-              description="Add income or an expense to start seeing your cash flow."
+              title="No transactions yet"
+              description="Add your first income or expense to start seeing your cash flow."
               buttonLabel="Add income"
               onClick={() => onAddTransaction('income')}
             />
