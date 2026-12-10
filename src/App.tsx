@@ -302,13 +302,15 @@ function MinoApp({
                 <button
                   type="button"
                   onClick={() => {
-                    toastAction();
+                    const action = toastAction;
+                    if (!action) return;
                     setToastMessage(null);
                     setToastAction(null);
                     if (toastTimerRef.current !== null) {
                       window.clearTimeout(toastTimerRef.current);
                       toastTimerRef.current = null;
                     }
+                    action();
                   }}
                   className="min-h-[32px] min-w-[44px] rounded-full px-2 font-semibold text-[#5E4B8A] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#C9B9E8] dark:text-[#D5C7F2]"
                 >
@@ -322,7 +324,7 @@ function MinoApp({
         {/* Main content */}
         <main
           className={`mx-auto min-h-0 w-full max-w-[430px] flex-1 px-4 pt-[calc(env(safe-area-inset-top,0px)+16px)] ${
-            activeTab === 'settings'
+            activeTab === 'settings' || activeTab === 'insights'
               ? 'pb-0'
               : 'pb-[calc(112px+env(safe-area-inset-bottom,0px))]'
           }`}
