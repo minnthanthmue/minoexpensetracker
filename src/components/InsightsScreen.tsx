@@ -18,7 +18,7 @@ import type {
   TransactionType,
 } from '../types/mino';
 
-import type { Debt, DebtPayment } from '../types/debt';
+import type { Debt } from '../types/debt';
 
 import {
   formatMoney,
@@ -30,7 +30,6 @@ import {
 
 import { CategoryBadge } from './CategoryIcon';
 import { TransactionRow } from './TransactionRow';
-import { DebtsScreen } from './DebtsScreen';
 
 type Period = '1D' | '1W' | '1M' | '3M' | '6M' | '1Y' | 'All';
 type BucketUnit = 'day' | 'month' | 'year';
@@ -46,24 +45,8 @@ interface InsightsScreenProps {
   onAddTransaction: (type: TransactionType) => void;
 
   debts?: Debt[];
-  payments?: DebtPayment[];
   debtsLoading?: boolean;
-  currencySymbol?: string;
-
-  onAddDebt: (
-    debt: Omit<Debt, 'id' | 'user_id' | 'created_at' | 'updated_at'>
-  ) => Promise<boolean>;
-
-  onUpdateDebt: (
-    id: string,
-    updates: Partial<Debt>
-  ) => Promise<boolean>;
-
-  onDeleteDebt: (id: string) => Promise<boolean>;
-
-  onAddPayment: (
-    payment: Omit<DebtPayment, 'id' | 'user_id' | 'created_at'>
-  ) => Promise<boolean>;
+  onNavigate: (tab: 'debts') => void;
 }
 
 interface DateRange {
@@ -886,19 +869,13 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   onAddTransaction,
 
   debts: debtsProp = [],
-  payments: paymentsProp = [],
   debtsLoading = false,
-  currencySymbol = '¥',
-  onAddDebt,
-  onUpdateDebt,
-  onDeleteDebt,
-  onAddPayment,
+  onNavigate,
 }) => {
   const transactions = transactionsProp ?? [];
   const categories = categoriesProp ?? [];
   const subcategories = subcategoriesProp ?? [];
   const debts = debtsProp ?? [];
-  const payments = paymentsProp ?? [];
 
   const today = getTodayLocalDate();
 
@@ -913,10 +890,6 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   const [showAllTransactions, setShowAllTransactions] =
     useState(false);
 
-  // Keep the debt manager collapsed for a cleaner first impression.
-  const [showDebtManager, setShowDebtManager] =
-    useState(false);
-
   const totalOutstandingDebt = useMemo(
     () =>
       debts.reduce(
@@ -927,15 +900,6 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
     [debts]
   );
 
-  const totalMinimumPayments = useMemo(
-    () =>
-      debts.reduce(
-        (total, debt) =>
-          total + (Number(debt.minimum_payment) || 0),
-        0
-      ),
-    [debts]
-  );
 
   const activeDebts = useMemo(
     () =>
@@ -1451,66 +1415,26 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         </div>
       </section>
 
-      {/* Debt overview */}
-      <section
-        className={`${INSIGHT_CARD_CLASS} overflow-hidden rounded-2xl`}
+      {/* Compact debt summary; full management lives on the Debts screen. */}
+      <button
+        type="button"
+        onClick={() => onNavigate('debts')}
+        className={`${INSIGHT_CARD_CLASS} flex min-h-[76px] w-full items-center gap-3 rounded-2xl p-4 text-left transition hover:brightness-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]`}
       >
-        <button
-          type="button"
-          onClick={() =>
-            setShowDebtManager((current) => !current)
-          }
-          aria-expanded={showDebtManager}
-          className="flex min-h-20 w-full items-center gap-3 p-4 text-left"
-        >
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EEE9FA] text-[#5E4B8A] dark:bg-[#C9B9E8]/15 dark:text-[#D5C7F2]">
-            <HandCoins className="h-5 w-5" />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-semibold text-[#29252B] dark:text-[#F5F2F8]">
-              Debt overview
-            </h2>
-
-            <p className="mt-1 text-[11px] text-[#89838D] dark:text-[#A29CA8]">
-              {debtsLoading
-                ? 'Loading your debts...'
-                : `${activeDebts.length} active ${activeDebts.length === 1 ? 'debt' : 'debts'} · Minimum payments ${formatMoney(totalMinimumPayments, currency)}`}
-            </p>
-
-            <p className="mt-1 text-base font-semibold tabular-nums text-[#8E4865] dark:text-[#F1B8CE]">
-              {debtsLoading
-                ? '—'
-                : formatMoney(totalOutstandingDebt, currency)}
-
-              <span className="ml-1 text-[10px] font-normal text-[#89838D] dark:text-[#A29CA8]">
-                remaining
-              </span>
-            </p>
-          </div>
-
-          <ChevronDown
-            className={`h-5 w-5 shrink-0 text-[#89838D] transition-transform ${
-              showDebtManager ? 'rotate-180' : ''
-            }`}
-          />
-        </button>
-
-        {showDebtManager && (
-          <div className="border-t border-[#29252B]/6 p-3 dark:border-white/8">
-            <DebtsScreen
-              debts={debts}
-              payments={payments}
-              currencySymbol={currencySymbol}
-              loading={debtsLoading}
-              onAddDebt={onAddDebt}
-              onUpdateDebt={onUpdateDebt}
-              onDeleteDebt={onDeleteDebt}
-              onAddPayment={onAddPayment}
-            />
-          </div>
-        )}
-      </section>
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EEE9FA] text-[#5E4B8A] dark:bg-[#C9B9E8]/15 dark:text-[#D5C7F2]">
+          <HandCoins className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-[#29252B] dark:text-[#F5F2F8]">Debt overview</span>
+          <span className="mt-1 block text-[11px] text-[#89838D] dark:text-[#A29CA8]">
+            {debtsLoading ? 'Loading debts…' : `${activeDebts.length} active ${activeDebts.length === 1 ? 'debt' : 'debts'}`}
+          </span>
+          <span className="mt-1 block text-base font-semibold tabular-nums text-[#8E4865] dark:text-[#F1B8CE]">
+            {debtsLoading ? '—' : `${formatMoney(totalOutstandingDebt, currency)} remaining`}
+          </span>
+        </span>
+        <ChevronDown className="h-5 w-5 -rotate-90 shrink-0 text-[#89838D]" aria-hidden="true" />
+      </button>
 
       {/* Savings and spending insights */}
       <section

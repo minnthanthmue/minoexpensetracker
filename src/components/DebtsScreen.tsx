@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   Plus,
+  ArrowLeft,
+  ChevronRight,
   TrendingDown,
   CalendarDays,
   Calculator,
@@ -22,6 +24,7 @@ interface DebtsScreenProps {
   payments: DebtPayment[];
   currencySymbol?: string;
   loading?: boolean;
+  onBack: () => void;
   onAddDebt: (
     debt: Omit<Debt, 'id' | 'user_id' | 'created_at' | 'updated_at'>
   ) => Promise<boolean>;
@@ -37,6 +40,7 @@ export function DebtsScreen({
   payments,
   currencySymbol = '',
   loading = false,
+  onBack,
   onAddDebt,
   onUpdateDebt,
   onDeleteDebt,
@@ -166,6 +170,20 @@ export function DebtsScreen({
 
   return (
     <div className="min-h-full space-y-6 pb-28 text-[#302A36] dark:text-[#F5F2F8]">
+      <header className="flex items-center gap-3 px-1">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to home"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full glass-surface text-[#514B55] focus-visible:outline-2 focus-visible:outline-[#C9B9E8] dark:text-[#E5DFEA]"
+        >
+          <ArrowLeft size={19} aria-hidden="true" />
+        </button>
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">Debts</h1>
+          <p className="mt-0.5 text-xs text-[#89838D] dark:text-[#A9A2AE]">Track balances and repayments</p>
+        </div>
+      </header>
 
       {/* Debt-free planner */}
       <section className="overflow-hidden rounded-3xl border border-white/70 bg-white/65 p-5 shadow-[0_8px_30px_rgba(65,48,85,0.05)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-white/[0.055]">
@@ -189,9 +207,11 @@ export function DebtsScreen({
             </div>
           </div>
 
-          <span className="text-lg text-[#968D9A]">
-            {showPlanner ? '−' : '+'}
-          </span>
+          <ChevronRight
+            size={19}
+            className={`shrink-0 text-[#968D9A] transition-transform ${showPlanner ? 'rotate-90' : ''}`}
+            aria-hidden="true"
+          />
         </button>
 
         <AnimatePresence>

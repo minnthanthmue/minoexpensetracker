@@ -22,6 +22,7 @@ import { HomeScreen } from './components/HomeScreen';
 import { InsightsScreen } from './components/InsightsScreen';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { SettingsScreen } from './components/SettingsScreen';
+import { DebtsScreen } from './components/DebtsScreen';
 import { TransactionModal } from './components/TransactionModal';
 
 import { useAuth } from './hooks/useAuth';
@@ -35,6 +36,7 @@ import {
 import type { TabId, Transaction } from './types/mino';
 
 import { setStorageUser } from './utils/storage';
+import { getCurrencyMeta } from './utils/format';
 
 /* ---------------------------------------------
    Main authenticated application
@@ -324,7 +326,7 @@ function MinoApp({
         {/* Main content */}
         <main
           className={`mx-auto min-h-0 w-full max-w-[430px] flex-1 px-4 pt-[calc(env(safe-area-inset-top,0px)+16px)] ${
-            activeTab === 'settings' || activeTab === 'insights'
+            activeTab === 'settings' || activeTab === 'insights' || activeTab === 'debts'
               ? 'pb-0'
               : 'pb-[calc(112px+env(safe-area-inset-bottom,0px))]'
           }`}
@@ -360,6 +362,8 @@ function MinoApp({
                   subcategories={subcategories}
                   settings={settings}
                   summary={summary}
+                  debts={debts}
+                  username={username}
                   onEditTransaction={openEditModal}
                   onNavigate={setActiveTab}
                 />
@@ -386,10 +390,20 @@ function MinoApp({
                   onEditTransaction={openEditModal}
                   onAddTransaction={openAddModal}
 
-                  // Debt management.
+                  debts={debts}
+                  debtsLoading={debtsLoading}
+                  onNavigate={() => setActiveTab('debts')}
+                />
+              )}
+
+              {/* Debts */}
+              {activeTab === 'debts' && (
+                <DebtsScreen
                   debts={debts}
                   payments={payments}
-                  debtsLoading={debtsLoading}
+                  currencySymbol={getCurrencyMeta(settings.currency).symbol}
+                  loading={debtsLoading}
+                  onBack={() => setActiveTab('home')}
                   onAddDebt={addDebt}
                   onUpdateDebt={updateDebt}
                   onDeleteDebt={deleteDebt}

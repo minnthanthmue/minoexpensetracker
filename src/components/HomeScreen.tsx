@@ -1,8 +1,9 @@
 
 import React, { useMemo } from 'react';
-import { ArrowDownLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Wallet } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Category, CurrencyCode, MinoSettings, Subcategory, Transaction } from '../types/mino';
+import type { Debt } from '../types/debt';
 import { formatHeaderDate, formatMoney, getGreeting } from '../utils/format';
 import { TransactionRow } from './TransactionRow';
 
@@ -16,8 +17,10 @@ interface HomeScreenProps {
     monthIncome: number;
     monthExpense: number;
   };
+  debts: Debt[];
+  username?: string;
   onEditTransaction: (tx: Transaction) => void;
-  onNavigate: (tab: 'home' | 'history' | 'settings') => void;
+  onNavigate: (tab: 'home' | 'history' | 'settings' | 'debts') => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -26,6 +29,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   subcategories,
   settings,
   summary,
+  debts,
+  username = '',
   onEditTransaction,
   onNavigate,
 }) => {
@@ -47,6 +52,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const remaining = budget !== null ? budget - spent : null;
   const progressRatio = budget && budget > 0 ? Math.min(1, spent / budget) : 0;
   const isOverBudget = remaining !== null && remaining < 0;
+  const totalDebt = debts.reduce((total, debt) => total + Math.max(0, Number(debt.outstanding_balance) || 0), 0);
 
   return (
     <div className="space-y-6">
@@ -62,7 +68,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             />
             <div>
               <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
-                {getGreeting()}
+                {getGreeting()}{username ? `, ${username}` : ''}
               </h1>
               <p className="mt-0.5 text-[13px] text-[#89838D] dark:text-[#A29CA8]">
                 {formatHeaderDate()}
@@ -94,7 +100,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <ArrowDownLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
               </span>
               <div className="min-w-0">
-                <p className="text-[11.5px] text-[#89838D] dark:text-[#A29CA8]">Income</p>
+                <div>
+                  <p className="text-[11.5px] text-[#89838D] dark:text-[#A29CA8]">Income</p>
+                  <p className="text-[10px] text-[#89838D] dark:text-[#A29CA8]">This month</p>
+                </div>
                 <p className="text-[16px] font-semibold tabular-nums text-[#386396] dark:text-[#A9CEF7] truncate">
                   {summary.monthIncome > 0 ? '+' : ''}
                   {formatMoney(summary.monthIncome, currency)}
@@ -110,7 +119,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
               </span>
               <div className="min-w-0">
-                <p className="text-[11.5px] text-[#89838D] dark:text-[#A29CA8]">Expenses</p>
+                <div>
+                  <p className="text-[11.5px] text-[#89838D] dark:text-[#A29CA8]">Expenses</p>
+                  <p className="text-[10px] text-[#89838D] dark:text-[#A29CA8]">This month</p>
+                </div>
                 <p className="text-[16px] font-semibold tabular-nums text-[#8E4865] dark:text-[#F1B8CE] truncate">
                   {formatMoney(summary.monthExpense, currency)}
                 </p>
@@ -118,6 +130,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           </div>
         </section>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('debts')}
+          className="glass-surface flex min-h-[76px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition hover:brightness-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EABFD0]/60 bg-[#FCE8F0]/80 text-[#8E4865] dark:border-[#EABFD0]/20 dark:bg-[#EABFD0]/10 dark:text-[#F1B8CE]">
+              <Wallet className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs font-medium text-[#6D6771] dark:text-[#A29CA8]">Debt remaining</span>
+              <span className="mt-0.5 block truncate text-base font-semibold tabular-nums text-[#8E4865] dark:text-[#F1B8CE]">
+                {formatMoney(totalDebt, currency)} remaining
+              </span>
+            </span>
+          </span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-[#89838D]" aria-hidden="true" />
+        </button>
 
         {/* Tier 3 Subtle Monthly Budget Surface */}
         <section aria-label="Monthly budget" className="glass-subtle rounded-2xl px-5 py-4">

@@ -82,4 +82,4 @@ export interface MinoBackup {
   settings: MinoSettings;
 }
 
-export type TabId = 'home' | 'history' | 'insights' | 'settings';
+export type TabId = 'home' | 'history' | 'insights' | 'settings' | 'debts';
