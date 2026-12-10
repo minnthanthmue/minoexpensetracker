@@ -379,7 +379,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       type="text"
                       inputMode={currencyMeta.decimals === 0 ? 'numeric' : 'decimal'}
                       placeholder="0"
-                      value={amountInput}
+                      value={amountInput ? amountInput.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''}
+                      onFocus={(e) => e.currentTarget.select()}
                       onChange={(e) => handleAmountChange(e.target.value)}
                       className="w-full min-w-0 bg-transparent text-[38px] font-semibold tracking-[-0.03em] leading-[1.1] tabular-nums text-[#29252B] dark:text-[#F5F2F8] placeholder:text-[#29252B]/20 dark:placeholder:text-white/20 focus:outline-none"
                     />

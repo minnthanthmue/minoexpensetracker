@@ -494,7 +494,7 @@ export function DebtModal({
                   ) : (
                     <>
                       <Check size={17} />
-                      {saving ? 'Saving…' : editingDebt ? 'Save debt' : 'Save debt'}
+                      Save debt
                     </>
                   )}
                 </button>
