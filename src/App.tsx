@@ -67,6 +67,7 @@ function MinoApp({
     budgetHistory,
     summary,
     addTransaction,
+    restoreTransaction,
     updateTransaction,
     deleteTransaction,
     addCategory,
@@ -114,11 +115,14 @@ function MinoApp({
 
   const [toastMessage, setToastMessage] =
     useState<string | null>(null);
+  const [toastAction, setToastAction] =
+    useState<(() => void) | null>(null);
 
   const toastTimerRef = useRef<number | null>(null);
 
-  const showToast = useCallback((message: string) => {
+  const showToast = useCallback((message: string, action?: () => void) => {
     setToastMessage(message);
+    setToastAction(action ?? null);
 
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
@@ -126,6 +130,7 @@ function MinoApp({
 
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
+      setToastAction(null);
       toastTimerRef.current = null;
     }, 2000);
   }, []);
@@ -183,7 +188,9 @@ function MinoApp({
 
         if (!added) return false;
 
-        showToast('Transaction saved');
+        showToast('Saved', () => {
+          restoreTransaction(added);
+        });
       }
 
       return true;
@@ -192,6 +199,7 @@ function MinoApp({
       editingTx,
       updateTransaction,
       addTransaction,
+      restoreTransaction,
       showToast,
     ]
   );
@@ -279,7 +287,7 @@ function MinoApp({
               }}
               role="status"
               aria-live="polite"
-              className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top,0px)+12px)] z-50 flex -translate-x-1/2 items-center gap-2 rounded-full glass-surface px-4 py-2 text-xs font-medium text-[#29252B] dark:text-[#F5F2F8]"
+              className="pointer-events-auto fixed left-1/2 top-[calc(env(safe-area-inset-top,0px)+12px)] z-50 flex -translate-x-1/2 items-center gap-3 rounded-full glass-surface px-4 py-2 text-xs font-medium text-[#29252B] dark:text-[#F5F2F8]"
             >
               <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#EEE9FA] text-[#5E4B8A] dark:bg-[#C9B9E8]/25 dark:text-[#D5C7F2]">
                 <Check
@@ -290,6 +298,23 @@ function MinoApp({
               </span>
 
               <span>{toastMessage}</span>
+              {toastAction && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    toastAction();
+                    setToastMessage(null);
+                    setToastAction(null);
+                    if (toastTimerRef.current !== null) {
+                      window.clearTimeout(toastTimerRef.current);
+                      toastTimerRef.current = null;
+                    }
+                  }}
+                  className="min-h-[32px] min-w-[44px] rounded-full px-2 font-semibold text-[#5E4B8A] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#C9B9E8] dark:text-[#D5C7F2]"
+                >
+                  Undo
+                </button>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
