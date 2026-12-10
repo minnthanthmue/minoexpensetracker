@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import type {
@@ -24,6 +24,7 @@ interface HistoryScreenProps {
   subcategories: Subcategory[];
   currency: CurrencyCode;
   onEditTransaction: (tx: Transaction) => void;
+  onDeleteTransaction: (id: string) => void;
 }
 
 type TypeFilter = 'all' | TransactionType;
@@ -34,7 +35,9 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   subcategories,
   currency,
   onEditTransaction,
+  onDeleteTransaction,
 }) => {
+  const swipeStartX = useRef<number | null>(null);
   const [monthFilter, setMonthFilter] = useState<string>(getCurrentLocalMonth());
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -121,12 +124,14 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
         {filtered.length > 0 && (
           <div className="flex items-center gap-2.5 text-[12.5px] tabular-nums">
             <span className="font-semibold text-[#386396] dark:text-[#A9CEF7]">
+              <span className="mr-1 text-[10px] font-medium text-[#6D6771] dark:text-[#A29CA8]">Income</span>
               +{formatMoney(periodTotals.income, currency)}
             </span>
             <span className="text-[#89838D]" aria-hidden="true">
               ·
             </span>
             <span className="font-semibold text-[#8E4865] dark:text-[#F1B8CE]">
+              <span className="mr-1 text-[10px] font-medium text-[#6D6771] dark:text-[#A29CA8]">Expenses</span>
               −{formatMoney(periodTotals.expense, currency)}
             </span>
           </div>
@@ -193,7 +198,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search category, subcategory, or note"
+              placeholder="Search transactions"
               aria-label="Search transactions"
               className="w-full min-h-[44px] pl-10 pr-9 rounded-xl bg-white/80 dark:bg-white/[0.05] border border-white/85 dark:border-white/[0.1] text-sm text-[#29252B] dark:text-[#F5F2F8] placeholder:text-[#89838D] focus:outline-none focus:border-[#C9B9E8] transition-colors duration-150"
             />
@@ -331,17 +336,32 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                   <div className="divide-y divide-[#29252B]/[0.06] dark:divide-white/[0.08]">
                     <AnimatePresence initial={false}>
                       {group.items.map((tx) => (
-                        <TransactionRow
+                        <div
                           key={tx.id}
-                          transaction={tx}
-                          category={categoryMap.get(tx.categoryId)}
-                          subcategory={
-                            tx.subcategoryId ? subcategoryMap.get(tx.subcategoryId) : undefined
-                          }
-                          currency={currency}
-                          showDate={false}
-                          onSelect={onEditTransaction}
-                        />
+                          onTouchStart={(event) => {
+                            swipeStartX.current = event.touches[0]?.clientX ?? null;
+                          }}
+                          onTouchEnd={(event) => {
+                            const start = swipeStartX.current;
+                            const end = event.changedTouches[0]?.clientX ?? start ?? 0;
+                            swipeStartX.current = null;
+                            if (start !== null && start - end > 72) {
+                              event.preventDefault();
+                              onDeleteTransaction(tx.id);
+                            }
+                          }}
+                        >
+                          <TransactionRow
+                            transaction={tx}
+                            category={categoryMap.get(tx.categoryId)}
+                            subcategory={
+                              tx.subcategoryId ? subcategoryMap.get(tx.subcategoryId) : undefined
+                            }
+                            currency={currency}
+                            showDate={false}
+                            onSelect={onEditTransaction}
+                          />
+                        </div>
                       ))}
                     </AnimatePresence>
                   </div>

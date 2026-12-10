@@ -368,6 +368,15 @@ export function useMinoStore(userId: string) {
     [categories, subcategories, settings.currency]
   );
 
+  // Restore a transaction with its original ID for Undo.
+  const restoreTransaction = useCallback((transaction: Transaction) => {
+    setTransactions((previous) =>
+      previous.some((item) => item.id === transaction.id)
+        ? previous
+        : [transaction, ...previous]
+    );
+  }, []);
+
   // Update transaction.
   const updateTransaction = useCallback(
     (id: string, updates: TransactionInput): boolean => {
@@ -765,6 +774,7 @@ export function useMinoStore(userId: string) {
     budgetHistory,
     summary,
     addTransaction,
+    restoreTransaction,
     updateTransaction,
     deleteTransaction,
     addCategory,

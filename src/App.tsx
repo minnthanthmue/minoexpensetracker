@@ -69,6 +69,7 @@ function MinoApp({
     budgetHistory,
     summary,
     addTransaction,
+    restoreTransaction,
     updateTransaction,
     deleteTransaction,
     addCategory,
@@ -212,10 +213,15 @@ function MinoApp({
 
   const handleDeleteTransaction = useCallback(
     (id: string) => {
+      const deleted = transactions.find((item) => item.id === id);
+      if (!deleted) return;
       deleteTransaction(id);
-      showToast('Transaction deleted');
+      showToast('Deleted', () => {
+        restoreTransaction(deleted);
+        showToast('Transaction restored');
+      });
     },
-    [deleteTransaction, showToast]
+    [transactions, deleteTransaction, restoreTransaction, showToast]
   );
 
   /* ---------------------------------------------
@@ -377,6 +383,7 @@ function MinoApp({
                   subcategories={subcategories}
                   currency={settings.currency}
                   onEditTransaction={openEditModal}
+                  onDeleteTransaction={handleDeleteTransaction}
                 />
               )}
 
