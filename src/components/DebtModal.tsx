@@ -487,7 +487,7 @@ export function DebtModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] text-sm font-semibold text-[#4B3B78] shadow-sm transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60    "
+                  className="mino-primary-action flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? (
                     'Saving...'

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import {
+  ArrowLeft,
   CalendarDays,
   Camera,
   ChevronsUpDown,
@@ -71,6 +72,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 --------------------------------------------- */
 
 interface SettingsScreenProps {
+  onBack: () => void;
   transactions: Transaction[];
   budgetHistory: MonthlyBudgetRecord[];
   categories: Category[];
@@ -136,6 +138,7 @@ const secondaryButtonClass =
 --------------------------------------------- */
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
+  onBack,
   transactions,
   budgetHistory,
   categories,
@@ -1143,16 +1146,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
      Shared glass surfaces
   --------------------------------------------- */
 
-  const surfaceClass = 'glass-panel rounded-3xl';
+  const surfaceClass = 'glass-panel rounded-2xl';
 
   const tileClass =
-    'glass-surface flex min-h-[54px] w-full flex-row items-center justify-start gap-3 rounded-2xl px-3 py-2.5 text-left transition-all hover:bg-white/85 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45';
+    'flex min-h-[52px] w-full flex-row items-center justify-start gap-3 px-3 py-2 text-left transition-colors hover:bg-white/45 active:bg-white/65 disabled:cursor-not-allowed disabled:opacity-45';
 
   /* ---------------------------------------------
      Render
   --------------------------------------------- */
 
-  const microHeaderClass = 'px-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 ';
+  const microHeaderClass = 'px-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500';
 
   const openNameEditor = () => {
     setUsernameInput(savedUsername);
@@ -1181,101 +1184,96 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   return (
     <>
     <div className="mx-auto w-full max-w-[430px]">
-      <header className="mb-6 px-1">
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8C78B8]">YOUR SPACE</p>
-        <h1 className="text-[27px] font-semibold tracking-[-0.04em] text-slate-900">Settings</h1>
-        <p className="mt-1 text-[13px] text-slate-500">A few things to make Mino yours.</p>
+      <header className="mb-5 flex items-center gap-3 px-1">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to Home"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full glass-surface text-[#514B55] focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+        >
+          <ArrowLeft size={19} aria-hidden="true" />
+        </button>
+        <div className="min-w-0">
+          <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8C78B8]">YOUR SPACE</p>
+          <h1 className="text-[25px] font-semibold tracking-[-0.04em] text-slate-900">Settings</h1>
+          <p className="text-[13px] text-slate-500">A few things to make Mino yours.</p>
+        </div>
       </header>
 
-      <div className="space-y-5">
+      <div className="space-y-4">
           <div id="settings-account" className="scroll-mt-8 space-y-2">
             <p className={microHeaderClass}>Your account</p>
-            <section
-              aria-label="User profile"
-              className={`${surfaceClass} overflow-hidden`}
-            >
-        <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-white/90 via-[#FFF9FD]/82 to-[#F1F1FF]/82 p-4 shadow-[0_14px_36px_rgba(116,91,157,0.085),inset_0_1px_0_rgba(255,255,255,0.96)]">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[#DCE6FF]/55 blur-3xl" />
-          <div aria-hidden="true" className="pointer-events-none absolute -bottom-14 -left-10 h-36 w-36 rounded-full bg-[#F8DCEC]/55 blur-3xl" />
-          <div className="relative space-y-4">
-            <div className="flex items-center gap-3.5">
-              <div className="relative shrink-0">
-                <div className="flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-full border-[3px] border-white bg-gradient-to-br from-[#F7CDE8] via-[#DCCCF8] to-[#CDE2FA] text-[#6C5599] shadow-[0_5px_18px_rgba(130,104,176,0.18)]">
-                  {avatarPreviewUrl && !avatarLoadFailed ? (
-                    <img src={avatarPreviewUrl} alt="Your profile" className="h-full w-full object-cover" onError={() => setAvatarLoadFailed(true)} />
-                  ) : (
-                    <span className="text-[27px] font-semibold tracking-tight">
-                      {(usernameInput.trim() || userEmail || 'M').charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => avatarInputRef.current?.click()}
-                  disabled={profileBusy}
-                  aria-label="Upload profile photo"
-                  className="absolute -bottom-1 -right-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-white text-[#8067B5] shadow-md transition-transform hover:scale-105 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A99ACD]"
-                >
-                  {avatarLoading ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Camera className="h-4 w-4" strokeWidth={1.9} />}
-                </button>
-                <input ref={avatarInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarUpload} className="hidden" />
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[16px] font-semibold tracking-tight text-slate-900">
-                  {savedUsername || 'Your display name'}
-                </p>
-                <p className="mt-1 truncate text-[11px] text-slate-500">{userEmail || 'No email available'}</p>
-                <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-200/70 bg-emerald-50/90 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Account connected
-                </div>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[#9A8BB6]" aria-hidden="true" />
-            </div>
-
-            {profileMessage && !showProfileDetails && (
-              <p role="status" aria-live="polite" className={`rounded-xl px-3 py-2 text-[11px] ${profileMessage.isError ? 'bg-rose-50 text-rose-700' : 'bg-sky-50 text-sky-700'}`}>
-                {profileMessage.text}
-              </p>
-            )}
-
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/90 bg-white/60 px-3.5 py-3 backdrop-blur-xl">
-              <div className="min-w-0">
-                <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500">Profile settings</p>
-                <p className="mt-0.5 text-xs font-medium text-slate-800">Manage your account details</p>
-                <p className="mt-1 text-[11px] text-slate-500">Member since {createdAt ? new Date(createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '—'}</p>
-              </div>
+            <section aria-label="User profile" className={`${surfaceClass} overflow-hidden`}>
               <button
                 type="button"
                 onClick={() => setShowProfileDetails((previous) => !previous)}
                 aria-expanded={showProfileDetails}
                 aria-controls="profile-details-panel"
-                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#29233D] px-3.5 text-[11px] font-semibold text-white shadow-[0_4px_12px_rgba(41,35,61,0.16)] transition active:scale-[0.97]"
+                className="flex min-h-[80px] w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-white/45 active:bg-white/65"
               >
-                {showProfileDetails ? 'Done' : 'Manage'}
-                <ChevronRight className={`h-3.5 w-3.5 transition-transform ${showProfileDetails ? 'rotate-90' : ''}`} />
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-gradient-to-br from-[#F7CDE8] via-[#DCCCF8] to-[#CDE2FA] text-[#6C5599] shadow-[0_3px_10px_rgba(130,104,176,0.12)]">
+                  {avatarPreviewUrl && !avatarLoadFailed ? (
+                    <img src={avatarPreviewUrl} alt="Your profile" className="h-full w-full object-cover" onError={() => setAvatarLoadFailed(true)} />
+                  ) : (
+                    <span className="text-xl font-semibold tracking-tight">
+                      {(usernameInput.trim() || userEmail || 'M').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold tracking-tight text-slate-900">
+                    {savedUsername || 'Your display name'}
+                  </span>
+                  <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="max-w-full truncate text-[11px] text-slate-600">{userEmail || 'No email available'}</span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                      Connected
+                    </span>
+                  </span>
+                </span>
+                <ChevronRight className={`h-4 w-4 shrink-0 text-[#9A8BB6] transition-transform ${showProfileDetails ? 'rotate-90' : ''}`} aria-hidden="true" />
               </button>
-            </div>
-            {avatarPreviewUrl && (
-              <div className="flex justify-end -mt-1">
-                <button type="button" onClick={handleRemoveAvatar} disabled={profileBusy} className="min-h-11 px-2 py-1 text-[11px] font-medium text-rose-600 transition hover:text-rose-700 disabled:opacity-50">
-                  Remove profile photo
-                </button>
-              </div>
-            )}
 
-            <AnimatePresence initial={false}>
-              {showProfileDetails && (
-                <motion.div
-                  id="profile-details-panel"
-                  key="profile-details"
-                  initial={{ opacity: 0, height: 0, y: -6 }}
-                  animate={{ opacity: 1, height: 'auto', y: 0 }}
-                  exit={{ opacity: 0, height: 0, y: -6 }}
-                  transition={{ duration: 0.22 }}
-                  className="overflow-hidden"
-                >
-                  <div className="space-y-4 border-t border-white/80 pt-4">
+              {profileMessage && !showProfileDetails && (
+                <p role="status" aria-live="polite" className={`mx-3 mb-3 rounded-xl px-3 py-2 text-[11px] ${profileMessage.isError ? 'bg-rose-50 text-rose-700' : 'bg-sky-50 text-sky-700'}`}>
+                  {profileMessage.text}
+                </p>
+              )}
+
+              <AnimatePresence initial={false}>
+                {showProfileDetails && (
+                  <motion.div
+                    id="profile-details-panel"
+                    key="profile-details"
+                    initial={{ opacity: 0, height: 0, y: -6 }}
+                    animate={{ opacity: 1, height: 'auto', y: 0 }}
+                    exit={{ opacity: 0, height: 0, y: -6 }}
+                    transition={{ duration: 0.22 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="space-y-3 border-t border-slate-900/[0.06] px-3 pb-3 pt-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => avatarInputRef.current?.click()}
+                          disabled={profileBusy}
+                          className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#EEE9FA] px-3 text-[11px] font-semibold text-[#5E4B8A] disabled:opacity-50"
+                        >
+                          {avatarLoading ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Camera className="h-3.5 w-3.5" />}
+                          Change photo
+                        </button>
+                        {avatarPreviewUrl && !avatarLoadFailed && (
+                          <button type="button" onClick={handleRemoveAvatar} disabled={profileBusy} className="min-h-10 rounded-xl px-3 text-[11px] font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50">
+                            Remove photo
+                          </button>
+                        )}
+                        <input ref={avatarInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarUpload} className="hidden" />
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Member since {createdAt ? new Date(createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '—'}
+                      </p>
+                      <div className="space-y-4">
           {/* Display name editor row */}
           <button
             type="button"
@@ -1369,7 +1367,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       <button
                         type="submit"
                         disabled={profileBusy}
-                        className="min-h-11 rounded-lg bg-[#EEE9FA] px-4 text-xs font-semibold text-[#4B3B78] disabled:opacity-50  "
+                        className="mino-primary-action min-h-11 rounded-lg px-4 text-xs font-semibold disabled:opacity-50"
                       >
                         {profileLoading ? 'Updating...' : 'Update email'}
                       </button>
@@ -1466,7 +1464,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       <button
                         type="submit"
                         disabled={profileBusy}
-                        className="min-h-11 rounded-lg bg-[#EEE9FA] px-4 text-xs font-semibold text-[#4B3B78] disabled:opacity-50  "
+                        className="mino-primary-action min-h-11 rounded-lg px-4 text-xs font-semibold disabled:opacity-50"
                       >
                         {profileLoading ? 'Updating...' : 'Update password'}
                       </button>
@@ -1573,19 +1571,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               aria-live="polite"
               className={`rounded-xl px-3 py-2 text-xs ${
                 profileMessage.isError
-                  ? 'bg-[#FCE8F0] text-[#9B3B5E]  '
-                  : 'bg-[#E5F0FC] text-[#386396]  '
+                  ? 'bg-[#FCE8F0] text-[#9B3B5E]'
+                  : 'bg-[#E5F0FC] text-[#386396]'
               }`}
             >
               {profileMessage.text}
             </p>
           )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </section>
           </div>
 
@@ -1666,18 +1663,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </span>
           </button>
 
+      {/* Budget history lives inside the same Money & Budget card. */}
+      <div className="-mx-4">
 
-        </div>
-      </section>
-
-      {/* ==================================================
-          BUDGET HISTORY
-      ================================================== */}
-
-      <section
-        aria-label="Budget history"
-        className={`${surfaceClass} overflow-hidden`}
-      >
         <button
           type="button"
           onClick={() =>
@@ -1891,7 +1879,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </motion.div>
           )}
         </AnimatePresence>
-            </section>
+            </div>
+          </div>
+        </section>
           </div>
 
           <div id="settings-categories" className="scroll-mt-8 space-y-2">
@@ -2048,7 +2038,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     <button
                       type="submit"
                       disabled={!newCatName.trim()}
-                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[#EABFD0]/75 bg-[#FCE8F0] px-3.5 text-xs font-semibold text-[#7A3B56] transition-colors hover:bg-[#F9DDE8] disabled:opacity-45   "
+                      className="mino-primary-action inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition-colors disabled:opacity-45"
                     >
                       <Plus className="h-4 w-4" />
                       Add
@@ -2398,7 +2388,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                                     <button
                                       type="submit"
                                       disabled={!newSubName.trim()}
-                                      className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-[#C9B9E8]/70 bg-[#EEE9FA] px-3 text-xs font-semibold text-[#3F3163] transition-colors hover:bg-[#E4DCF7] disabled:opacity-45  "
+                                      className="mino-primary-action inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-3 text-xs font-semibold transition-colors disabled:opacity-45"
                                     >
                                       <Plus className="h-3.5 w-3.5" />
                                       Add
@@ -2648,13 +2638,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         aria-label="Danger zone"
         className="overflow-hidden rounded-2xl border border-[#EABFD0]/55 bg-[#FCE8F0]/35 shadow-[0_6px_20px_-8px_rgba(155,59,94,0.08)]  "
       >
-        <div className="px-4 pb-2 pt-4">
-          <p className="text-[11px] text-[#987E87] ">
-            Account and data actions
-          </p>
-        </div>
-
-        <div className="px-3 pb-3">
+        <div className="px-3 py-1">
 
           {/* Sign out */}
           <div className="rounded-xl px-1">
@@ -2662,7 +2646,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmSignOut(true)}
-                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-[#8E4865] transition-colors hover:bg-[#FCE8F0]  "
+                className="flex min-h-[48px] w-full items-center justify-start gap-3 rounded-xl px-3 text-sm font-medium text-[#8E4865] transition-colors hover:bg-[#FCE8F0]  "
               >
                 <LogOut className="h-4 w-4" strokeWidth={1.8} />
                 Sign out
@@ -2702,7 +2686,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <button
               type="button"
               onClick={() => { setClearConfirmText(''); setConfirmClear(true); }}
-              className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-[#9B3B5E] transition-colors hover:bg-[#FCE8F0]  "
+              className="flex min-h-[48px] w-full items-center justify-start gap-3 rounded-xl px-3 text-sm font-medium text-[#9B3B5E] transition-colors hover:bg-[#FCE8F0]  "
             >
               <Trash2 className="h-4 w-4" strokeWidth={1.8} />
               Clear all local data
@@ -2755,10 +2739,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </section>
           </div>
         </div>
-        <footer className="flex flex-col items-center gap-1 pb-2 pt-1 text-center">
+        <footer className="flex flex-col items-center gap-1 pb-5 pt-2 text-center">
           <span className="text-sm font-semibold tracking-[0.12em] text-[#8A77B7]">mino.</span>
-          <span className="text-[11px] text-slate-500">Less clutter. More clarity.</span>
-          <span className="text-[11px] text-slate-400">Your money, in better focus.</span>
+          <span className="text-[11px] text-slate-500">Less clutter, more clarity.</span>
         </footer>
       </div>
     {activeEditSheet && createPortal(
@@ -2831,7 +2814,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               <button
                 type="submit"
                 disabled={activeEditSheet === 'name' ? profileBusy : false}
-                className="min-h-12 w-full rounded-xl bg-[#29252B] px-4 text-sm font-semibold text-white shadow-sm transition-transform active:scale-[0.99] disabled:opacity-50  "
+                className="mino-primary-action min-h-12 w-full rounded-xl px-4 text-sm font-semibold transition-transform active:scale-[0.99] disabled:opacity-50"
               >
                 {activeEditSheet === 'name' && profileBusy ? 'Saving...' : 'Save'}
               </button>

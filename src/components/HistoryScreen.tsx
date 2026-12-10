@@ -25,6 +25,7 @@ interface HistoryScreenProps {
   currency: CurrencyCode;
   onEditTransaction: (tx: Transaction) => void;
   onAddTransaction: () => void;
+  initialFilter?: { categoryId: string; start: string; end: string } | null;
 }
 
 type TypeFilter = 'all' | TransactionType;
@@ -36,8 +37,11 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   currency,
   onEditTransaction,
   onAddTransaction,
+  initialFilter = null,
 }) => {
-  const [monthFilter, setMonthFilter] = useState<string>(getCurrentLocalMonth());
+  const [monthFilter, setMonthFilter] = useState<string>(initialFilter ? 'all' : getCurrentLocalMonth());
+  const [categoryFilterId, setCategoryFilterId] = useState<string | null>(initialFilter?.categoryId ?? null);
+  const [dateRangeFilter, setDateRangeFilter] = useState<{ start: string; end: string } | null>(initialFilter ? { start: initialFilter.start, end: initialFilter.end } : null);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -54,7 +58,9 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return transactions.filter((tx) => {
-      if (monthFilter !== 'all' && !tx.date.startsWith(monthFilter)) return false;
+      if (dateRangeFilter && (tx.date < dateRangeFilter.start || tx.date > dateRangeFilter.end)) return false;
+      if (!dateRangeFilter && monthFilter !== 'all' && !tx.date.startsWith(monthFilter)) return false;
+      if (categoryFilterId && tx.categoryId !== categoryFilterId) return false;
       if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
       if (q) {
         const catName = categoryMap.get(tx.categoryId)?.name.toLowerCase() ?? '';
@@ -78,7 +84,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
       }
       return true;
     });
-  }, [transactions, monthFilter, typeFilter, searchQuery, categoryMap, subcategoryMap]);
+  }, [transactions, monthFilter, typeFilter, searchQuery, categoryMap, subcategoryMap, categoryFilterId, dateRangeFilter]);
 
   const grouped = useMemo(() => {
     const groups: { date: string; items: Transaction[]; net: number }[] = [];
@@ -148,7 +154,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
           <div className="flex items-center gap-1 min-w-0">
             <button
               type="button"
-              onClick={() => setMonthFilter(shiftMonth(activeMonth, -1))}
+              onClick={() => { setDateRangeFilter(null); setCategoryFilterId(null); setMonthFilter(shiftMonth(activeMonth, -1)); }}
               aria-label="Previous month"
               className="btn-tactile min-h-11 min-w-11 flex items-center justify-center rounded-xl text-slate-500  hover:text-slate-900  hover:bg-white/65  focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
             >
@@ -168,7 +174,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
             </AnimatePresence>
             <button
               type="button"
-              onClick={() => setMonthFilter(shiftMonth(activeMonth, 1))}
+              onClick={() => { setDateRangeFilter(null); setCategoryFilterId(null); setMonthFilter(shiftMonth(activeMonth, 1)); }}
               aria-label="Next month"
               className="btn-tactile min-h-11 min-w-11 flex items-center justify-center rounded-xl text-slate-500  hover:text-slate-900  hover:bg-white/65  focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
             >
@@ -178,7 +184,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
 
           <button
             type="button"
-            onClick={() => setMonthFilter(isAllMonths ? getCurrentLocalMonth() : 'all')}
+            onClick={() => { setDateRangeFilter(null); setCategoryFilterId(null); setMonthFilter(isAllMonths ? getCurrentLocalMonth() : 'all'); }}
             className={`btn-tactile min-h-11 px-3.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 border focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
               isAllMonths
                 ? 'bg-[#EEE9FA]  border-[#C9B9E8]  text-[#4B3B78] '
@@ -277,6 +283,16 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
         </div>
       </div>
 
+      {categoryFilterId && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#C9B9E8]/60 bg-[#EEE9FA]/55 px-3 py-2">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-[#4B3B78]">{categoryMap.get(categoryFilterId)?.name ?? 'Selected category'}</p>
+            <p className="text-[10px] text-slate-600">{dateRangeFilter ? `${dateRangeFilter.start} – ${dateRangeFilter.end}` : 'Category filter'}</p>
+          </div>
+          <button type="button" onClick={() => { setCategoryFilterId(null); setDateRangeFilter(null); setTypeFilter('all'); }} className="min-h-9 shrink-0 rounded-lg px-2 text-xs font-semibold text-[#5E4B8A]">Clear filter</button>
+        </div>
+      )}
+
       {/* Grouped Transaction List */}
       <AnimatePresence mode="wait" initial={false}>
         {grouped.length === 0 ? (
@@ -300,7 +316,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
               <button
                 type="button"
                 onClick={onAddTransaction}
-                className="btn-tactile mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-slate-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8D78BA]"
+                className="btn-tactile mino-primary-action mt-5 inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8D78BA]"
               >
                 Add transaction
               </button>

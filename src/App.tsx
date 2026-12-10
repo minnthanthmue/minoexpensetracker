@@ -6,7 +6,6 @@ import {
   Home,
   Landmark,
   PieChart,
-  Settings as SettingsIcon,
 } from 'lucide-react';
 
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
@@ -29,7 +28,7 @@ import {
   useMinoStore,
 } from './hooks/useMinoStore';
 
-import type { TabId, Transaction } from './types/mino';
+import type { TabId, Transaction, TransactionType } from './types/mino';
 
 import { setStorageUser } from './utils/storage';
 import { getCurrencyMeta } from './utils/format';
@@ -118,8 +117,11 @@ function MinoApp({
   --------------------------------------------- */
 
   const [activeTab, setActiveTab] = useState<TabId>('home');
+  const [historyFilter, setHistoryFilter] = useState<{ categoryId: string; start: string; end: string } | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [newTransactionType, setNewTransactionType] = useState<TransactionType>('expense');
+  const [debtOverlayOpen, setDebtOverlayOpen] = useState(false);
 
   const [editingTx, setEditingTx] =
     useState<Transaction | null>(null);
@@ -165,21 +167,24 @@ function MinoApp({
      Transaction modal handlers
   --------------------------------------------- */
 
-  const openAddModal = useCallback(() => {
+  const openAddModal = useCallback((initialType?: TransactionType) => {
     setEditingTx(null);
     setPrefillTransaction(null);
+    setNewTransactionType(initialType ?? 'expense');
     setModalOpen(true);
   }, []);
 
   const openEditModal = useCallback((tx: Transaction) => {
     setEditingTx(tx);
     setPrefillTransaction(null);
+    setNewTransactionType(tx.type);
     setModalOpen(true);
   }, []);
 
   const openDuplicateDraft = useCallback((tx: Transaction) => {
     setEditingTx(null);
     setPrefillTransaction(tx);
+    setNewTransactionType(tx.type);
     setModalOpen(true);
   }, []);
 
@@ -249,7 +254,6 @@ function MinoApp({
     { id: 'history', label: 'History', icon: <History strokeWidth={1.85} /> },
     { id: 'insights', label: 'Insights', icon: <PieChart strokeWidth={1.85} /> },
     { id: 'debts', label: 'Debts', icon: <Landmark strokeWidth={1.85} /> },
-    { id: 'settings', label: 'Settings', icon: <SettingsIcon strokeWidth={1.85} /> },
   ], []);
 
   /* ---------------------------------------------
@@ -337,14 +341,14 @@ function MinoApp({
         {/* Main content */}
         <main
           id="mino-main"
-          className="mx-auto min-h-0 w-full max-w-[430px] flex-1 px-5 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))]"
+          className="mx-auto min-h-0 w-full max-w-[430px] flex-1 px-5 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(7.75rem+env(safe-area-inset-bottom,0px))]"
         >
           <OfflineIndicator />
 
           <div
             id="mino-active-panel"
-            role="tabpanel"
-            aria-labelledby={`mino-tab-${activeTab}`}
+            role="region"
+            aria-label={`${activeTab[0]?.toUpperCase() ?? ''}${activeTab.slice(1)} screen`}
             tabIndex={-1}
           >
             <AnimatePresence mode="wait" initial={false}>
@@ -380,6 +384,7 @@ function MinoApp({
                     currency={settings.currency}
                     onEditTransaction={openEditModal}
                     onAddTransaction={openAddModal}
+                    initialFilter={historyFilter}
                   />
                 )}
 
@@ -395,6 +400,10 @@ function MinoApp({
                     debts={debts}
                     debtsLoading={debtsLoading}
                     onNavigate={() => setActiveTab('debts')}
+                    onNavigateToHistory={(filter) => {
+                      setHistoryFilter(filter);
+                      setActiveTab('history');
+                    }}
                   />
                 )}
 
@@ -412,6 +421,7 @@ function MinoApp({
                     onUpdateDebt={updateDebt}
                     onDeleteDebt={deleteDebt}
                     onAddPayment={addPayment}
+                    onOverlayOpenChange={setDebtOverlayOpen}
                   />
                 )}
 
@@ -428,6 +438,7 @@ function MinoApp({
                     username={username}
                     avatarUrl={avatarUrl}
                     createdAt={createdAt}
+                    onBack={() => setActiveTab('home')}
                     onUpdateSettings={updateSettings}
                     onAddCategory={addCategory}
                     onDeleteCategory={deleteCategory}
@@ -448,17 +459,23 @@ function MinoApp({
             Floating mobile navigation
         --------------------------------------------- */}
 
-        <nav
-          aria-label="Main navigation"
-          className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-40 mx-auto w-[calc(100%-1.5rem)] max-w-[430px] px-1"
-        >
-          <LiquidGlassTabBar
-            items={navItems}
-            value={activeTab}
-            onChange={(id) => setActiveTab(id as TabId)}
-            className="drop-shadow-[0_10px_28px_rgba(105,82,145,0.14)]"
-          />
-        </nav>
+        {!modalOpen && !debtOverlayOpen && (
+          <nav
+            aria-label="Main navigation"
+            className="fixed inset-x-3 bottom-[calc(0.625rem+env(safe-area-inset-bottom,0px))] z-40 mx-auto w-[calc(100%-1.5rem)] max-w-[430px] px-1"
+          >
+            <LiquidGlassTabBar
+              items={navItems}
+              value={activeTab}
+              onChange={(id) => {
+                if (id === 'history') setHistoryFilter(null);
+                setActiveTab(id as TabId);
+              }}
+              centerAction={() => openAddModal()}
+              className="mino-tabbar-surface"
+            />
+          </nav>
+        )}
 
         {/* ---------------------------------------------
             Transaction modal
@@ -471,6 +488,8 @@ function MinoApp({
           categories={categories}
           subcategories={subcategories}
           currency={settings.currency}
+          transactions={transactions}
+          initialType={newTransactionType}
           onClose={closeTransactionModal}
           onSave={handleSaveTransaction}
           onDuplicate={openDuplicateDraft}
@@ -533,10 +552,16 @@ function AuthenticatedGate({
 --------------------------------------------- */
 
 export default function App() {
-  const { user, loading } = useAuth();
+  const { user, loading, authEvent } = useAuth();
+
 
   if (loading) {
     return <MinoLoadingScreen />;
+  }
+
+  // Supabase emits PASSWORD_RECOVERY after the email link is opened.
+  if (authEvent === 'PASSWORD_RECOVERY') {
+    return <AuthScreen passwordRecovery />;
   }
 
   // The authentication screen handles sign-in/sign-up.

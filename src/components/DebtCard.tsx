@@ -96,17 +96,28 @@ export function DebtCard({
           <Percent size={10} aria-hidden="true" /> {interest > 0 ? `${interest}%` : 'Not set'}
         </span>
         <span className="inline-flex items-center gap-1 rounded-full bg-[#F6F2FA] px-2 py-1 text-[11px] text-slate-600  ">
-          <Wallet size={10} aria-hidden="true" /> {minimum > 0 ? money(minimum) : 'Not set'}
+          <Wallet size={10} aria-hidden="true" /> Min. payment {minimum > 0 ? money(minimum) : 'Not set'}
         </span>
-        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] ${dueWarning ? 'bg-[#FCE8F0] text-rose-700  ' : 'bg-[#F6F2FA] text-slate-600  '}`}>
-          <CalendarDays size={10} aria-hidden="true" /> {dueLabel}
-        </span>
+        {!debt.due_date ? (
+          <button
+            type="button"
+            onClick={() => onClick?.(debt)}
+            aria-label={`Set due date for ${debt.name}`}
+            className="inline-flex min-h-8 items-center gap-1 rounded-full bg-[#F6F2FA] px-2 py-1 text-[11px] text-slate-600 transition hover:bg-[#EEE9F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+          >
+            <CalendarDays size={10} aria-hidden="true" /> {dueLabel}
+          </button>
+        ) : (
+          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] ${dueWarning ? 'bg-[#FCE8F0] text-rose-700  ' : 'bg-[#F6F2FA] text-slate-600  '}`}>
+            <CalendarDays size={10} aria-hidden="true" /> {dueLabel}
+          </span>
+        )}
       </div>
 
       <button
         type="button"
         onClick={() => onLogPayment?.(debt)}
-        className="mt-3 min-h-11 w-full rounded-xl border border-[#C9B9E8]/65 bg-[#EEE9FA]/70 text-xs font-semibold text-[#4B3B78] transition hover:bg-[#EEE9FA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]   "
+        className="mino-primary-action mt-3 min-h-11 w-full rounded-xl text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
       >
         Log payment
       </button>

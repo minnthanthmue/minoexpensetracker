@@ -216,3 +216,22 @@ textarea {
     outline: 2px solid Highlight;
   }
 }
+
+/* A single, consistent primary action treatment across Mino. */
+.mino-primary-action {
+  color: #FFFFFF !important;
+  background: linear-gradient(112deg, #9B83D5 0%, #8D91DA 52%, #83A9E8 100%) !important;
+  border: 1px solid rgba(255,255,255,0.30) !important;
+  box-shadow: 0 7px 18px -8px rgba(112, 91, 170, 0.48), inset 0 1px 0 rgba(255,255,255,0.22);
+  transition: filter 160ms ease, transform 170ms cubic-bezier(0.22,1,0.36,1), box-shadow 180ms ease;
+}
+.mino-primary-action:hover:not(:disabled) { filter: brightness(1.045); box-shadow: 0 9px 22px -8px rgba(112,91,170,0.54), inset 0 1px 0 rgba(255,255,255,0.24); }
+.mino-primary-action:active:not(:disabled) { transform: scale(0.97); }
+.mino-primary-action:disabled { opacity: 0.48; box-shadow: none; }
+
+/* Keep muted copy readable on the pastel surfaces. */
+.text-slate-500 { color: #334155 !important; }
+.text-slate-400 { color: #475569 !important; }
+[class~="text-[#89818F]"],
+[class~="text-[#827990]"],
+[class~="text-[#8F879B]"] { color: #5B5367 !important; }

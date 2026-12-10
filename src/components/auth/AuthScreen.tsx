@@ -13,6 +13,7 @@ import { supabase } from '../../lib/supabase';
 
 interface AuthScreenProps {
   onAuthenticated?: () => void;
+  passwordRecovery?: boolean;
 }
 
 function isValidPassword(password: string): boolean {
@@ -24,10 +25,11 @@ function isValidPassword(password: string): boolean {
   );
 }
 
-export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
+export function AuthScreen({ onAuthenticated, passwordRecovery = false }: AuthScreenProps = {}) {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -59,7 +61,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
     setError('');
     setSuccess('');
 
-    if (!email.trim()) {
+    if (!passwordRecovery && !email.trim()) {
       setError('Please enter your email address.');
       return;
     }
@@ -69,7 +71,17 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
       return;
     }
 
-    if (!isLogin && !isValidPassword(password)) {
+    if (passwordRecovery && password.length < 8) {
+      setError('Your password must be at least 8 characters long.');
+      return;
+    }
+
+    if (passwordRecovery && password !== confirmPassword) {
+      setError('Your passwords do not match.');
+      return;
+    }
+
+    if (!passwordRecovery && !isLogin && !isValidPassword(password)) {
       setError(
         'Your password must meet all four requirements below.'
       );
@@ -79,7 +91,12 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
     setLoading(true);
 
     try {
-      if (isLogin) {
+      if (passwordRecovery) {
+        const { error: updateError } = await supabase.auth.updateUser({ password });
+        if (updateError) throw updateError;
+        setSuccess('Your password has been updated. You can continue to Mino.');
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else if (isLogin) {
         const { error: authError } =
           await supabase.auth.signInWithPassword({
             email: email.trim(),
@@ -119,6 +136,30 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
     }
   };
 
+  const handleForgotPassword = async () => {
+    setError('');
+    setSuccess('');
+
+    if (!email.trim()) {
+      setError('Enter your email address first, then choose Forgot password?');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        { redirectTo: window.location.origin }
+      );
+      if (resetError) throw resetError;
+      setSuccess('Password reset email sent. Follow the link in your inbox to choose a new password.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send a password reset email.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const switchMode = (login: boolean) => {
     setIsLogin(login);
     setError('');
@@ -145,17 +186,18 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
           </div>
 
           <h1 className="text-3xl font-semibold tracking-tight text-[#292536]">
-            Welcome to Mino
+            {passwordRecovery ? 'Reset your password' : 'Welcome to Mino'}
           </h1>
 
           <p className="mt-2 text-sm text-[#817b91]">
-            Your money, beautifully organized.
+            Track spending, debts and savings — less clutter, more clarity.
           </p>
         </div>
 
         {/* Auth card */}
         <div className="glass-panel rounded-[2rem] p-6 shadow-[0_20px_70px_rgba(91,75,130,0.12)] sm:p-8">
           {/* Login / Signup tabs */}
+          {!passwordRecovery && (
           <div className="mb-7 grid grid-cols-2 rounded-2xl bg-[#f2eff8] p-1">
             <button
               type="button"
@@ -181,21 +223,25 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
               Sign up
             </button>
           </div>
+          )}
 
           <div className="mb-6">
             <h2 className="text-xl font-semibold text-[#292536]">
-              {isLogin ? 'Welcome back' : 'Create your account'}
+              {passwordRecovery ? 'Choose a new password' : isLogin ? 'Welcome back' : 'Create your account'}
             </h2>
 
             <p className="mt-1 text-sm text-[#928ba0]">
-              {isLogin
-                ? 'Log in to continue managing your money.'
-                : 'Start your personal finance journey with Mino.'}
+              {passwordRecovery
+                ? 'Enter and confirm your new password.'
+                : isLogin
+                  ? 'Log in to continue managing your money.'
+                  : 'Start your personal finance journey with Mino.'}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Email */}
+            {!passwordRecovery && (
             <div>
               <label
                 htmlFor="mino-email"
@@ -219,6 +265,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
                 />
               </div>
             </div>
+            )}
 
             {/* Password */}
             <div>
@@ -241,11 +288,11 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
                   id="mino-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete={
-                    isLogin ? 'current-password' : 'new-password'
+                    isLogin && !passwordRecovery ? 'current-password' : 'new-password'
                   }
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Enter your password"
+                  placeholder={passwordRecovery ? "New password" : "Enter your password"}
                   required
                   className="w-full bg-transparent py-4 text-sm text-[#393346] outline-none placeholder:text-[#b8b2c2]"
                 />
@@ -266,8 +313,37 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
                 </button>
               </div>
 
+              {isLogin && !passwordRecovery && (
+                <div className="mt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    disabled={loading}
+                    className="min-h-10 px-1 text-xs font-semibold text-[#7963b5] hover:underline disabled:opacity-50"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
+
+              {passwordRecovery && (
+                <div className="mt-4">
+                  <label htmlFor="mino-confirm-password" className="mb-2 block text-sm font-medium text-[#514b60]">Confirm new password</label>
+                  <input
+                    id="mino-confirm-password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    placeholder="Re-enter your new password"
+                    required
+                    className="w-full rounded-2xl border border-[#e9e4f1] bg-white/80 px-4 py-4 text-sm text-[#393346] outline-none transition focus:border-[#b8a8e8] focus:ring-4 focus:ring-purple-100"
+                  />
+                </div>
+              )}
+
               {/* Live password requirements - signup only */}
-              {!isLogin && (
+              {!passwordRecovery && !isLogin && (
                 <div className="mt-4 rounded-2xl bg-[#f8f6fc] p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <p className="text-xs font-semibold text-[#625b70]">
@@ -351,14 +427,14 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
             {/* Submit */}
             <button
               type="submit"
-              disabled={loading || (!isLogin && !isValidPassword(password))}
-              className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#9b83d5] to-[#83a9e8] py-4 text-sm font-semibold text-white shadow-lg shadow-purple-200/50 transition-all hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+              disabled={loading || (passwordRecovery ? password.length < 8 || password !== confirmPassword : !isLogin && !isValidPassword(password))}
+              className="mino-primary-action group flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? (
                 <span>Processing...</span>
               ) : (
                 <>
-                  {isLogin ? 'Log in to Mino' : 'Create account'}
+                  {passwordRecovery ? 'Update password' : isLogin ? 'Log in to Mino' : 'Create account'}
                   <ArrowRight
                     size={17}
                     className="transition-transform group-hover:translate-x-1"
@@ -368,6 +444,8 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
             </button>
           </form>
 
+          {!passwordRecovery && (
+          <>
           <div className="my-6 flex items-center gap-3">
             <div className="h-px flex-1 bg-[#eeeaf3]" />
             <Sparkles size={14} className="text-[#b4a4d9]" />
@@ -387,10 +465,12 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps = {}) {
               {isLogin ? 'Sign up' : 'Log in'}
             </button>
           </p>
+          </>
+          )}
         </div>
 
         <p className="mt-6 text-center text-xs text-[#a59eb1]">
-          Made for a clearer view of your money.
+          {passwordRecovery ? 'Your account security matters.' : 'Made for a clearer view of your money.'}
         </p>
       </div>
     </main>

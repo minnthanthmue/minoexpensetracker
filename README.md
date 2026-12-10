@@ -1,198 +1,338 @@
 # mino.
 
 <p align="center">
-  <img src="public/mino-logo.png" width="88" alt="mino logo" />
+  <img src="public/mino-logo.png" width="100" alt="mino logo" />
 </p>
 
 <h3 align="center">Less clutter. More clarity.</h3>
 
 <p align="center">
-  A personal expense tracker for keeping everyday money organized.
+  A personal expense tracker built to make everyday money management simpler.
   <br />
-  Built as an independent student project.
+  Designed and developed as an independent student project.
 </p>
 
 <p align="center">
-  <a href="https://minoexpensetracker.vercel.app"><strong>Explore Mino ↗</strong></a>
+  <a href="https://minoexpensetracker.vercel.app"><strong>✦ EXPLORE MINO LIVE ↗</strong></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=20232A" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
-  <img src="https://img.shields.io/badge/Supabase-Backend-3FCF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
+  <img src="https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=20232A" />
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" />
+  <img src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white" />
+  <img src="https://img.shields.io/badge/Progress-Active%20Development-E8BFD0?style=flat-square" />
 </p>
 
 ---
 
-## About
+## 01 — The Concept
 
-**mino** is a personal expense tracker designed to make everyday money management feel clear and approachable. It brings transactions, budgets, spending insights, and debt tracking into one mobile-first experience.
+### Your money, your clarity.
 
-The goal is simple: make it easy to record money activity, understand spending patterns, and keep personal financial information organized without an overcrowded interface.
+Managing personal finances doesn't have to be complicated.
 
-## Features
+I started developing **mino** with a simple idea: create a personal expense tracker that makes it easier to understand where money goes, keep everyday spending organized, and stay aware of monthly finances.
 
-| Area | What you can do |
+Many finance applications come with complicated interfaces and features that aren't always necessary for everyday use. I wanted to approach this differently.
+
+mino focuses on the essentials: recording transactions, organizing expenses, monitoring budgets, and understanding spending habits.
+
+It's a project where I'm bringing together my interests in frontend development, interface design, and practical problem-solving.
+
+## 02 — What Can You Do With mino?
+
+### The essentials, thoughtfully organized.
+
+| Feature | Description |
 |---|---|
-| **Home** | See your balance, income and expenses for the month, budget progress, and recent activity. |
-| **History** | Search transactions and filter by month or transaction type. Edit, duplicate, and remove records. |
-| **Insights** | Review cash-flow trends, spending by category, monthly comparisons, and savings summaries. |
-| **Debts** | Keep track of debts and record repayments. |
-| **Settings** | Manage your profile, currency, monthly budget, categories, and account preferences. |
-| **Data tools** | Export transactions as CSV, import CSV records, and create or restore a JSON backup. |
-| **Account & sync** | Sign in with Supabase and synchronize transaction and debt data with your account. |
+| **Home Dashboard** | View your balance, monthly income, expenses, budget progress, and recent transactions. |
+| **Transaction Management** | Record income and expenses with categories, subcategories, payment methods, dates, and notes. |
+| **Transaction History** | Search, filter, review, edit, delete, and duplicate previous transactions. |
+| **Financial Insights** | Explore spending trends, category breakdowns, monthly comparisons, and savings information. |
+| **Personal Settings** | Manage your profile, currency, budget, categories, and payment methods. |
+| **Data Management** | Export transaction records and create or restore data backups. |
+| **Account & Sync** | Sign in securely and synchronize transactions and debt records through Supabase. |
 
-### Transaction details
+### A little more about the experience
 
-Transactions support:
+**01. Home — Your financial overview**
 
-- Income and expense types
+The home dashboard brings important financial information together in one place.
+
+- Current balance
+- Monthly income and expenses
+- Budget progress
+- Recent transactions
+- Quick access to adding a transaction
+
+**02. Transactions — Every detail matters**
+
+Recording a transaction should be quick and straightforward.
+
+- Income and expense selection
 - Categories and optional subcategories
-- Date and payment method
-- Optional descriptions and notes
-- Editing, duplication, deletion, and undo after supported actions
+- Transaction dates
+- Payment methods
+- Optional notes
+- Editing, deleting, and duplicating transactions
 
-### Supported currencies
+**03. History — Keep track of everything**
 
-JPY, USD, EUR, GBP, MMK, SGD, AUD, and CAD. Amount formatting follows the selected currency's decimal rules.
+The history section helps make previous financial activity easier to understand.
 
-## Design & experience
+- Organized transaction history
+- Search and filtering
+- Date and category filters
+- Income and expense filters
+- Transaction management
 
-Mino uses a soft pink, lavender, and blue color palette with translucent glass-inspired surfaces. The interface is designed mobile-first, with a floating Liquid Glass navigation bar for the five main sections: Home, History, Insights, Debts, and Settings.
+**04. Insights — Understand your spending**
 
-The design aims to balance visual character with everyday usability:
+Numbers become more useful when they are easy to understand.
 
-- Clear visual hierarchy for balances and transaction amounts
-- Consistent cards, spacing, and typography across screens
-- Distinct colors for income and expenses
-- Helpful empty states and confirmation feedback
-- Undo feedback for supported transaction actions
-- Keyboard-accessible navigation and visible focus states
-- Reduced-motion support for users who prefer less animation
-- Layout spacing that accounts for mobile safe areas
+- Daily and monthly trends
+- Category and subcategory breakdowns
+- Income and expense comparisons
+- Monthly financial summaries
+- Net savings and savings rate
 
-## Built with
+**05. Settings — Make it personal**
 
-| Technology | Role |
+Everyone manages money differently, so mino includes customization options.
+
+- Profile and account settings
+- Currency preferences
+- Monthly budget
+- Opening balance
+- Custom categories and subcategories
+- Payment method management
+- Data export and backup
+
+---
+
+## 03 — Design Philosophy
+
+### A softer approach to personal finance.
+
+I wanted mino to feel different from a traditional financial dashboard.
+
+The interface uses a soft pastel palette, translucent surfaces, and a glass-inspired visual style. The intention is to create an experience that feels calm and modern without sacrificing readability or usability.
+
+**The visual language**
+
+| Design Element | Direction |
 |---|---|
-| React 19 | Application UI and reusable components |
-| TypeScript | Typed application logic and data models |
-| Vite | Development server and production build |
-| Tailwind CSS v4 | Styling and responsive layout |
-| Motion | Interface transitions and interaction animations |
-| Lucide React | Icons |
-| Supabase | Authentication, database, and cloud storage integrations |
-| Vite PWA | Installable app experience and cached app assets |
+| Primary palette | Soft pink and powder blue |
+| Supporting colors | Pale lavender and warm white |
+| UI style | Glassmorphism |
+| Navigation | Floating Liquid Glass navigation |
+| Typography | Clean and readable |
+| Iconography | Lucide React |
+| Layout | Responsive and mobile-first |
+| Motion | Subtle transitions and animations |
 
-The reusable tab bar lives in `src/components/ui`. The project includes a `components.json` shadcn configuration and uses the `@/` alias for imports from `src/`.
+**What guided my design decisions**
 
-## Project structure
+- **Simplicity:** Keep the interface focused on useful information.
+- **Consistency:** Maintain a recognizable visual style across every section.
+- **Readability:** Make financial information easy to scan and understand.
+- **Usability:** Keep important actions accessible.
+- **Responsiveness:** Create a comfortable experience on different screen sizes.
+
+I believe a good interface isn't just about looking attractive. It should also make everyday tasks feel easier.
+
+---
+
+## 04 — Built With
+
+### The technology behind the project.
+
+I used a modern frontend development stack to build mino and practice the technologies I'm learning.
+
+| Technology | How I use it |
+|---|---|
+| React | Building the application interface and reusable components |
+| TypeScript | Writing structured, type-safe code |
+| Vite | Development server and production builds |
+| Tailwind CSS | Styling and responsive layouts |
+| Lucide React | Consistent interface icons |
+| Motion | Page transitions and interaction feedback |
+| Supabase | Authentication and cloud data persistence |
+| Vite PWA | Progressive Web App functionality |
+
+### Project structure
 
 ```text
 mino/
-├── public/                 # App logo, icons, and PWA assets
+│
+├── public/
+│   ├── apple-touch-icon.png
+│   ├── pwa-192.png
+│   ├── pwa-512.png
+│   └── mino-logo.png
+│
 ├── src/
 │   ├── components/
-│   │   ├── auth/            # Authentication screen
-│   │   ├── ui/              # Reusable UI components
+│   │   ├── ui/
+│   │   │   └── liquid-glass-tab-bar.tsx
 │   │   ├── HomeScreen.tsx
 │   │   ├── HistoryScreen.tsx
 │   │   ├── InsightsScreen.tsx
-│   │   ├── DebtsScreen.tsx
 │   │   ├── SettingsScreen.tsx
 │   │   └── TransactionModal.tsx
-│   ├── data/                # Default categories and app data
-│   ├── hooks/               # Auth and data stores
-│   ├── lib/                 # Supabase client and shared utilities
-│   ├── services/            # Transaction data services
-│   ├── types/               # TypeScript types
-│   ├── utils/               # Formatting, calculations, and storage
+│   │
+│   ├── hooks/
+│   ├── types/
+│   ├── utils/
 │   ├── App.tsx
 │   ├── index.css
 │   └── main.tsx
+│
 ├── components.json
 ├── index.html
 ├── package.json
-├── tsconfig.json
 └── vite.config.ts
 ```
 
-## Run locally
 
-### Requirements
+Reusable UI components live in `src/components/ui`, following the shadcn/ui directory convention. The `@/` import alias points to `src/`, and global design tokens and styles are maintained in `src/index.css`. The project uses Tailwind CSS v4, so the stylesheet is configured directly rather than through a legacy Tailwind config file.
 
-- Node.js and npm
-- A Supabase project for authentication and cloud-backed features
+---
 
-### 1. Clone the repository
+## 05 — Getting Started
+
+### Run mino locally.
+
+1. Install the project dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Copy `.env.example` to `.env.local`.
+
+3. Add your Supabase project URL and publishable/anon key to `.env.local`:
+
+   ```env
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-supabase-anon-or-publishable-key
+   ```
+
+4. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+The app uses Supabase Auth, with transaction and debt records stored in the connected Supabase project. Categories, subcategories, preferences, and budget history are cached in browser storage and are scoped to the signed-in user. Configure the required Supabase tables, policies, and RPC used by the app before using cloud-backed features.
+
+## 06 — Data & Privacy
+
+### Your account, your financial records.
+
+mino uses Supabase for authentication and cloud persistence of transactions and debt records. Access to those records is scoped to the signed-in user and depends on correctly configured Row Level Security policies in the Supabase project.
+
+Some app preferences, categories, subcategories, and budget history are stored in browser local storage. Export a backup before clearing browser data or moving to another device. Never commit `.env.local` or private service-role keys to source control.
+
+---
+
+## 07 — My Development Journey
+
+### Learning by building something useful.
+
+As a university student studying Digital Business & Innovation, I wanted to work on a project that connects what I learn in class with practical development.
+
+mino has given me an opportunity to explore more than just writing code. I've been learning how different parts of an application work together, from the interface and user interactions to data management and responsive design.
+
+Some of the areas I've been developing my skills in include:
+
+- Building reusable components with React.
+- Using TypeScript to structure application data.
+- Managing application state and transactions.
+- Designing interfaces with usability in mind.
+- Creating charts and visual financial summaries.
+- Improving responsive layouts for mobile devices.
+- Exploring Progressive Web App functionality.
+- Refining UI/UX through testing and iteration.
+
+One important lesson I've learned is that a working feature doesn't automatically make a good user experience. The details — layout, feedback, accessibility, and consistency — matter just as much.
+
+mino is an ongoing personal project, and I see it as a practical way to keep improving my development skills.
+
+---
+
+## 07 — Getting Started
+
+### Run mino locally.
+
+**Requirements**
+
+- Node.js
+- npm
+- Git
+
+**1. Clone the repository**
 
 ```bash
 git clone https://github.com/minnthanthmue/minoexpensetracker.git
+```
+
+**2. Navigate into the project**
+
+```bash
 cd minoexpensetracker
 ```
 
-### 2. Install dependencies
+**3. Install dependencies**
 
 ```bash
 npm install
 ```
 
-### 3. Configure environment variables
-
-Copy `.env.example` to `.env.local` and add your Supabase project values:
-
-```env
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-or-publishable-key
-```
-
-Configure the database tables, Row Level Security policies, authentication settings, and storage permissions required by your Supabase project. Use only a public anon/publishable key in the frontend. **Never expose a Supabase service-role key or commit `.env.local`.**
-
-### 4. Start the development server
+**4. Start the development server**
 
 ```bash
 npm run dev
 ```
 
-Open the local URL printed by Vite (the configured development port is `3000`).
-
-### 5. Check and build the app
+**5. Create a production build**
 
 ```bash
-npm run lint
 npm run build
 ```
 
-`npm run lint` runs the TypeScript compiler in no-emit mode. To preview a production build locally:
+---
 
-```bash
-npm run preview
-```
+## 08 — What's Next?
 
-## Data & privacy
+### Still learning. Still improving.
 
-Mino uses Supabase Auth for account access. Transaction records are cached in browser storage and synchronized with Supabase when cloud access is available. Debt and repayment records are stored in Supabase. Categories, subcategories, currency preferences, monthly budget settings, and budget history are maintained in user-scoped browser storage.
+I want to continue developing mino while keeping the original idea intact: a useful expense tracker that doesn't feel unnecessarily complicated.
 
-The Settings screen provides CSV export/import and a JSON backup/restore workflow. Keep a backup before clearing browser data or moving to another device. Access to cloud records depends on correctly configured Row Level Security policies in Supabase.
+My ongoing priorities are:
 
-## Development notes
-
-Mino is an ongoing learning project. Its interface and features continue to evolve through implementation, testing, and usability improvements. The focus is on keeping the app practical, readable, and comfortable to use while exploring frontend development, data persistence, and product design.
+- Improving the overall user experience.
+- Refining financial charts and summaries.
+- Maintaining consistent responsive layouts.
+- Improving application performance and reliability.
+- Continuing to polish the visual design.
 
 ---
 
 <p align="center">
-  <img src="public/mino-logo.png" width="56" alt="mino logo" />
+  <img src="public/mino-logo.png" width="64" alt="mino logo" />
 </p>
 
-<h3 align="center">mino.</h3>
+<h2 align="center">mino.</h2>
 
 <p align="center">
-  Less clutter. More clarity.
+  Your money. Your clarity.
   <br /><br />
-  <a href="https://minoexpensetracker.vercel.app"><strong>Visit the live app ↗</strong></a>
+  <a href="https://minoexpensetracker.vercel.app"><strong>VISIT LIVE DEMO ↗</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/minnthanthmue/minoexpensetracker">View the source ↗</a>
+  <a href="https://github.com/minnthanthmue/minoexpensetracker">VIEW SOURCE CODE ↗</a>
+</p>
+
+<p align="center">
+  <sub>Designed and developed with curiosity, creativity, and a lot of learning.</sub>
 </p>

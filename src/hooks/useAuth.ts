@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
+  const [authEvent, setAuthEvent] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -30,7 +31,8 @@ export function useAuth() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      setAuthEvent(event);
       setSession(session);
       setLoading(false);
     });
@@ -44,6 +46,7 @@ export function useAuth() {
   return {
     session,
     user: session?.user ?? null,
+    authEvent,
     loading,
     signOut: () => supabase.auth.signOut(),
   };

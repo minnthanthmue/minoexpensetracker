@@ -47,6 +47,7 @@ interface InsightsScreenProps {
   debts?: Debt[];
   debtsLoading?: boolean;
   onNavigate: (tab: 'debts') => void;
+  onNavigateToHistory: (filter: { categoryId: string; start: string; end: string }) => void;
 }
 
 interface DateRange {
@@ -550,15 +551,18 @@ const TrendChart: React.FC<TrendChartProps> = ({
 
   const baseline = plot.top + plot.height;
 
-  const maxAmount = Math.max(
-    0,
-    ...points.flatMap((point) => [
-      point.income,
-      point.expense,
-    ])
-  );
+  const maxIncome = Math.max(0, ...points.map((point) => point.income));
+  const maxExpense = Math.max(0, ...points.map((point) => point.expense));
+  const combinedMax = Math.max(maxIncome, maxExpense);
 
-  const scaleMax = getChartScaleMaximum(maxAmount);
+  // The left axis represents income; expense bars use their own clearly
+  // identified scale so smaller daily spending remains visible beside salary days.
+  const scaleMax = showLegend
+    ? getChartScaleMaximum(maxIncome > 0 ? maxIncome : maxExpense)
+    : getChartScaleMaximum(combinedMax);
+  const expenseScaleMax = showLegend && maxIncome > 0 && maxExpense > 0
+    ? getChartScaleMaximum(maxExpense)
+    : scaleMax;
   const slot = plot.width / Math.max(points.length, 1);
 
   const barWidth = Math.max(
@@ -592,13 +596,13 @@ const TrendChart: React.FC<TrendChartProps> = ({
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 tabular-nums">
             {selectedPoint.income > 0 && (
               <span className="text-emerald-600 tabular-nums">
-                Income {formatMoney(selectedPoint.income, currency)}
+                Income +{formatMoney(selectedPoint.income, currency)}
               </span>
             )}
 
             {selectedPoint.expense > 0 && (
               <span className="text-slate-900 tabular-nums">
-                Expenses {formatMoney(selectedPoint.expense, currency)}
+                Expenses −{formatMoney(selectedPoint.expense, currency)}
               </span>
             )}
 
@@ -657,7 +661,7 @@ const TrendChart: React.FC<TrendChartProps> = ({
             (point.income / scaleMax) * plot.height;
 
           const expenseHeight =
-            (point.expense / scaleMax) * plot.height;
+            (point.expense / expenseScaleMax) * plot.height;
 
           return (
             <g
@@ -726,7 +730,7 @@ const TrendChart: React.FC<TrendChartProps> = ({
                 opacity={activeIndex === index ? 1 : 0.82}
               />
 
-              {index % labelStep === 0 && (
+              {(index === 0 || index === Math.floor((points.length - 1) / 2) || index === points.length - 1 || index % labelStep === 0) && (
                 <text
                   x={center}
                   y={baseline + 20}
@@ -747,12 +751,12 @@ const TrendChart: React.FC<TrendChartProps> = ({
         <div className="mt-1 flex justify-center gap-5 text-xs text-slate-600 ">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-[3px] bg-[#80A9D7]" />
-            Income
+            Income · left scale
           </span>
 
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-[3px] bg-[#D88EAA]" />
-            Expenses
+            Expenses · separate scale
           </span>
         </div>
       )}
@@ -828,7 +832,7 @@ const SummaryPanel: React.FC<SummaryPanelProps> = ({
             : 'mt-3'
         }`}
       >
-        {formatMoney(amount, currency)}
+        {tone === 'income' && amount > 0 ? '+' : tone === 'expense' && amount > 0 ? '−' : ''}{formatMoney(amount, currency)}
       </div>
 
       <div
@@ -859,6 +863,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   debts: debtsProp = [],
   debtsLoading = false,
   onNavigate,
+  onNavigateToHistory,
 }) => {
   const transactions = transactionsProp ?? [];
   const categories = categoriesProp ?? [];
@@ -1285,6 +1290,31 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       currentDaysByType[category.type].size >= 2
   );
 
+  const insightSentence = (() => {
+    const topCategory = expenseCategoryTotals[0];
+    const biggestExpenseChange = categoryChanges.find(
+      (change) => change.category.type === 'expense'
+    );
+
+    if (currentTransactions.length >= 2 && biggestExpenseChange) {
+      const percent = Math.abs(Math.round(biggestExpenseChange.change));
+      const direction = biggestExpenseChange.change > 0 ? 'more' : 'less';
+      return `You spent ${percent}% ${direction} on ${biggestExpenseChange.category.name} than in the previous period.`;
+    }
+
+    if (currentTransactions.length < 2 || totalExpenses <= 0 || !topCategory) {
+      return 'More activity is needed for an insight.';
+    }
+
+    const share = (topCategory.amount / totalExpenses) * 100;
+    const periodName = period === '1D' ? 'today' : period === '1W' ? 'this week' : period === '1M' ? 'this month' : 'in this period';
+    return `${topCategory.category.name} is your biggest cost ${periodName} — ${formatMoney(topCategory.amount, currency)} (${Math.round(share)}% of spending).`;
+  })();
+
+  const navigateToCategoryHistory = (categoryId: string) => {
+    onNavigateToHistory({ categoryId, start: range.start, end: range.end });
+  };
+
   return (
     <div className="space-y-5">
       {/* Header and timeframe */}
@@ -1332,6 +1362,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
           </span>
         </div>
       </header>
+
+      <section className={`${INSIGHT_CARD_CLASS} rounded-2xl px-4 py-3`} aria-live="polite" aria-label="Personalized insight">
+        <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7A689F]">Your insight</p>
+        <p className="text-[13px] font-medium leading-relaxed text-slate-800">{insightSentence}</p>
+      </section>
 
       {/* Financial summary */}
       <section className="space-y-3">
@@ -1438,15 +1473,20 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
               </p>
 
               <p className="mt-0.5 text-[11px] leading-snug text-slate-500 ">
-                {savingsRate === null
-                  ? 'Income is needed to calculate this.'
-                  : 'Net savings divided by income'}
+                Net savings divided by income
               </p>
             </div>
 
-            <p className="shrink-0 text-lg font-semibold tabular-nums text-[#4B3B78] ">
-              {formatSavingsRate(savingsRate)}
-            </p>
+            <div className="shrink-0 text-right">
+              <p className="text-lg font-semibold tabular-nums text-[#4B3B78] ">
+                {formatSavingsRate(savingsRate)}
+              </p>
+              {expenseActivityDays < 7 && (
+                <p className="mt-1 max-w-[150px] text-right text-[10px] leading-snug text-slate-500">
+                  Early days — this rate will settle as you log more.
+                </p>
+              )}
+            </div>
           </div>
           )}
 
@@ -1653,7 +1693,18 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                           strokeDasharray={`${segment} ${427.26 - segment}`}
                           strokeDashoffset={-result.offset}
                           transform="rotate(-90 90 90)"
-                          className="transition-all duration-200"
+                          className="cursor-pointer transition-all duration-200 focus-visible:outline-none"
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`View ${entry.category.name} transactions in History`}
+                          style={{ pointerEvents: 'stroke' }}
+                          onClick={() => navigateToCategoryHistory(entry.category.id)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              navigateToCategoryHistory(entry.category.id);
+                            }
+                          }}
                         />
                       );
 
@@ -1709,12 +1760,8 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
                         <button
                           key={entry.category.id}
                           type="button"
-                          onClick={() => {
-                            setSelectedType('expense');
-                            setSelectedCategoryId(entry.category.id);
-                            setShowAllTransactions(false);
-                          }}
-                          aria-pressed={active}
+                          onClick={() => navigateToCategoryHistory(entry.category.id)}
+                          aria-label={`Open ${entry.category.name} transactions in History`}
                           className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#C9B9E8] ${
                             active
                               ? 'bg-[#FCE8F0]/70 '

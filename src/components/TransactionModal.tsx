@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Plus, Trash2, X } from 'lucide-react';
+import { Check, Delete, Plus, Trash2, X } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { PAYMENT_METHODS } from '../data/defaults';
 import type {
@@ -26,6 +26,8 @@ interface TransactionModalProps {
   categories: Category[];
   subcategories: Subcategory[];
   currency: CurrencyCode;
+  transactions?: Transaction[];
+  initialType?: TransactionType;
   onClose: () => void;
   onSave: (data: {
     type: TransactionType;
@@ -54,6 +56,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   categories,
   subcategories,
   currency,
+  transactions = [],
+  initialType = 'expense',
   onClose,
   onSave,
   onDuplicate,
@@ -71,6 +75,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [date, setDate] = useState(getTodayLocalDate());
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showQuickDetails, setShowQuickDetails] = useState(false);
 
   const [showNewCat, setShowNewCat] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -89,6 +94,20 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     () => categories.filter((c) => c.type === type),
     [categories, type]
   );
+
+  const quickAddCategories = useMemo(() => {
+    const usage = new Map<string, number>();
+    for (const transaction of transactions) {
+      if (transaction.type !== type) continue;
+      usage.set(transaction.categoryId, (usage.get(transaction.categoryId) ?? 0) + 1);
+    }
+    return [...filteredCategories].sort((a, b) => {
+      const difference = (usage.get(b.id) ?? 0) - (usage.get(a.id) ?? 0);
+      return difference || a.name.localeCompare(b.name);
+    });
+  }, [filteredCategories, transactions, type]);
+
+  const isQuickAdd = !editingTransaction && !prefillTransaction;
 
   const relevantSubcategories = useMemo(
     () => subcategories.filter((s) => s.categoryId === categoryId),
@@ -142,7 +161,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setNotes(prefillTransaction.notes ?? '');
       setDate(prefillTransaction.date);
     } else {
-      setType('expense');
+      setType(initialType);
       setAmountInput('');
       setCategoryId('');
       setSubcategoryId('');
@@ -150,8 +169,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setDescription('');
       setNotes('');
       setDate(getTodayLocalDate());
+      setShowQuickDetails(false);
     }
-  }, [isOpen, editingTransaction, prefillTransaction]);
+  }, [isOpen, editingTransaction, prefillTransaction, initialType]);
 
   // Keep categoryId valid when type changes, and clear incompatible subcategoryId
   useEffect(() => {
@@ -279,6 +299,20 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     setAmountInput(sanitized);
   };
 
+  const appendAmountKey = (key: string) => {
+    setError(null);
+    setAmountInput((current) => {
+      if (key === 'backspace') return current.slice(0, -1);
+      if (key === 'clear') return '';
+      if (key === '.' && (currencyMeta.decimals === 0 || current.includes('.'))) return current;
+      const next = `${current}${key}`;
+      const [whole, fraction] = next.split('.');
+      if (fraction && fraction.length > 2) return current;
+      if (whole.length > 12) return current;
+      return next;
+    });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const numeric = Number.parseFloat(amountInput.replace(/,/g, ''));
@@ -308,7 +342,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       amount: rounded,
       categoryId,
       ...(subcategoryId ? { subcategoryId } : {}),
-      description,
+      description: description.trim() || filteredCategories.find((category) => category.id === categoryId)?.name || 'Transaction',
       ...(trimmedNotes ? { notes: trimmedNotes } : {}),
       ...(paymentMethod ? { paymentMethod } : {}),
       date,
@@ -395,6 +429,111 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               </button>
             </div>
 
+            {isQuickAdd ? (
+              <form id="transaction-form" onSubmit={handleSubmit} className="transaction-modal-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain touch-pan-y">
+                <div className="px-5 pb-5 pt-1 space-y-4">
+                  <LayoutGroup id="quick-add-type-switch">
+                    <div role="group" aria-label="Transaction type" className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/85 bg-white/75 p-1">
+                      {(['expense', 'income'] as const).map((option) => (
+                        <button key={option} type="button" onClick={() => setType(option)} aria-pressed={type === option} className={`relative min-h-11 rounded-lg text-sm font-semibold capitalize ${type === option ? (option === 'expense' ? 'text-[#7A3B56]' : 'text-[#2F5787]') : 'text-slate-600'}`}>
+                          {type === option && <motion.span layoutId="quick-add-type-pill" className={`absolute inset-0 rounded-lg border ${option === 'expense' ? 'border-[#EABFD0]/75 bg-[#FCE8F0]' : 'border-[#BBD3F0]/75 bg-[#E5F0FC]'}`} />}
+                          <span className="relative z-10">{option}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </LayoutGroup>
+
+                  <section className="glass-subtle rounded-3xl px-4 py-4 text-center" aria-label="Transaction amount">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-600">Amount</p>
+                    <div className="mt-2 flex min-h-[64px] items-center justify-center gap-2 tabular-nums">
+                      <span className="text-2xl font-medium text-slate-500">{currencyMeta.symbol}</span>
+                      <output aria-live="polite" aria-label={`Amount ${amountInput || '0'}`} className="max-w-full break-all text-[42px] font-semibold leading-none tracking-tight text-slate-900">
+                        {amountInput ? amountInput.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '0'}
+                      </output>
+                    </div>
+                    <input type="hidden" name="amount" value={amountInput} />
+                    {error && <p id="transaction-form-error" role="alert" className="mt-2 text-xs text-[#9B3B5E]">{error}</p>}
+                  </section>
+
+                  <div className="grid grid-cols-3 gap-2" role="group" aria-label="Number pad">
+                    {['1','2','3','4','5','6','7','8','9','00','0', ...(currencyMeta.decimals > 0 ? ['.'] : []), 'backspace'].map((key) => (
+                      <button key={key} type="button" onClick={() => appendAmountKey(key === 'backspace' ? 'backspace' : key)} aria-label={key === 'backspace' ? 'Backspace' : key === '00' ? 'Double zero' : key === '.' ? 'Decimal point' : key} className="btn-tactile flex min-h-[48px] items-center justify-center rounded-2xl border border-white/85 bg-white/70 text-lg font-semibold text-slate-900 shadow-sm transition active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-[#C9B9E8]">
+                        {key === 'backspace' ? <Delete className="h-5 w-5" aria-hidden="true" /> : key}
+                      </button>
+                    ))}
+                  </div>
+
+                  <section className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] font-semibold text-slate-700">Choose a category</span>
+                      <button type="button" onClick={() => setShowNewCat((current) => !current)} className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-[#5E4B8A] hover:bg-[#EEE9FA]/60">
+                        <Plus className="h-3.5 w-3.5" /> {showNewCat ? 'Close' : 'New category'}
+                      </button>
+                    </div>
+                    {showNewCat && (
+                      <div className="flex gap-2">
+                        <input value={newCatName} onChange={(event) => setNewCatName(event.target.value)} maxLength={28} placeholder="Category name" className="min-h-11 min-w-0 flex-1 rounded-xl border border-white/90 bg-white/80 px-3 text-sm text-slate-900" />
+                        <button type="button" disabled={!newCatName.trim()} onClick={() => {
+                          const created = onAddCategory({ name: newCatName.trim(), type, icon: newCatIcon });
+                          if (created) { setCategoryId(created.id); setNewCatName(''); setShowNewCat(false); }
+                        }} className="mino-primary-action min-h-11 rounded-xl px-4 text-xs font-semibold disabled:opacity-50">Add</button>
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {quickAddCategories.map((cat) => {
+                        const selected = categoryId === cat.id;
+                        return (
+                          <button key={cat.id} type="button" aria-pressed={selected} onClick={() => handleSelectCategory(cat.id)} className={`btn-tactile inline-flex min-h-10 items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition ${selected ? 'border-[#A99AD8] bg-[#EEE9FA] text-[#49366F] shadow-sm' : 'border-white/90 bg-white/75 text-slate-700 hover:bg-[#EEE9FA]/50'}`}>
+                            <CategoryBadge icon={cat.icon} type={cat.type} isCustom={cat.type === 'expense' && !cat.isDefault} selected={selected} size="sm" />
+                            {cat.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {categoryId && relevantSubcategories.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {relevantSubcategories.map((sub) => (
+                          <button key={sub.id} type="button" aria-pressed={subcategoryId === sub.id} onClick={() => setSubcategoryId(subcategoryId === sub.id ? '' : sub.id)} className={`min-h-9 rounded-full border px-3 text-[11px] ${subcategoryId === sub.id ? 'border-[#A99AD8] bg-[#EEE9FA] text-[#49366F]' : 'border-white/85 bg-white/60 text-slate-600'}`}>{sub.name}</button>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  <div className="border-t border-[#29252B]/[0.06] pt-2">
+                    <button type="button" aria-expanded={showQuickDetails} onClick={() => setShowQuickDetails((current) => !current)} className="flex min-h-10 w-full items-center justify-between text-xs font-medium text-slate-600">
+                      More details <span className="text-[#6B579A]">{showQuickDetails ? 'Hide' : 'Optional'}</span>
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {showQuickDetails && (
+                        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden space-y-3 pb-2">
+                          <div>
+                            <label htmlFor="tx-description" className="mb-1.5 block text-[11px] font-medium text-slate-600">Description</label>
+                            <input id="tx-description" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Coffee, groceries..." maxLength={80} className="min-h-11 w-full rounded-xl border border-white/90 bg-white/80 px-3.5 text-sm text-slate-900" />
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label htmlFor="tx-payment-method" className="mb-1.5 block text-[11px] font-medium text-slate-600">Payment method</label>
+                              <select id="tx-payment-method" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value as PaymentMethod | '')} className="min-h-11 w-full rounded-xl border border-white/90 bg-white/80 px-2 text-xs text-slate-900">
+                                <option value="">Not specified</option>
+                                {PAYMENT_METHODS.map((method) => <option key={method.id} value={method.id}>{method.label}</option>)}
+                              </select>
+                            </div>
+                            <div>
+                              <label htmlFor="tx-date" className="mb-1.5 block text-[11px] font-medium text-slate-600">Date</label>
+                              <input id="tx-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} className="min-h-11 w-full min-w-0 rounded-xl border border-white/90 bg-white/80 px-2 text-xs text-slate-900" />
+                            </div>
+                          </div>
+                          <div>
+                            <label htmlFor="tx-notes" className="mb-1.5 block text-[11px] font-medium text-slate-600">Notes</label>
+                            <textarea id="tx-notes" rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Add a note..." maxLength={300} className="w-full rounded-xl border border-white/90 bg-white/80 px-3.5 py-2.5 text-sm text-slate-900" />
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
+              </form>
+            ) : (
             <form
               id="transaction-form"
               onSubmit={handleSubmit}
@@ -787,6 +926,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               </div>
 
             </form>
+            )}
 
             {/* Fixed Bottom Save / Delete Bar */}
             <div className="shrink-0 px-5 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+16px)] border-t border-[#29252B]/[0.06]  transaction-modal-footer space-y-2.5">
@@ -794,7 +934,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   form="transaction-form"
                   type="submit"
                   disabled={!categoryId || !(Number.parseFloat(amountInput.replace(/,/g, '')) > 0)}
-                  className="btn-tactile w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC]    border border-[#C9B9E8]/75  hover:brightness-[0.98] text-slate-900  text-[15px] font-semibold shadow-[0_6px_18px_-8px_rgba(94,75,138,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+                  className="btn-tactile mino-primary-action w-full min-h-[48px] rounded-xl text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
                 >
                   Save transaction
                 </button>

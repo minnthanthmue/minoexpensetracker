@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Plus,
   ArrowLeft,
@@ -35,6 +35,7 @@ interface DebtsScreenProps {
   onAddPayment: (
     payment: Omit<DebtPayment, 'id' | 'user_id' | 'created_at'>
   ) => Promise<boolean>;
+  onOverlayOpenChange?: (open: boolean) => void;
 }
 
 export function DebtsScreen({
@@ -49,6 +50,7 @@ export function DebtsScreen({
   onUpdateDebt,
   onDeleteDebt,
   onAddPayment,
+  onOverlayOpenChange,
 }: DebtsScreenProps) {
   const [showDebtModal, setShowDebtModal] = useState(false);
   const [editingDebt, setEditingDebt] = useState<Debt | null>(null);
@@ -68,6 +70,10 @@ export function DebtsScreen({
   const [actionError, setActionError] = useState('');
   const [savingAction, setSavingAction] = useState(false);
   const [sortBy, setSortBy] = useState<'interest' | 'balance' | 'due'>('interest');
+
+  useEffect(() => {
+    onOverlayOpenChange?.(showDebtModal || Boolean(selectedDebt));
+  }, [showDebtModal, selectedDebt, onOverlayOpenChange]);
 
   const activeDebts = debts.filter(
     (debt) => Number(debt.outstanding_balance) > 0
@@ -102,6 +108,65 @@ export function DebtsScreen({
     if (!monthlyBudget || Number(monthlyBudget) <= 0) return null;
 
     return calculateCombinedDebtPlan(debts, Number(monthlyBudget));
+  }, [debts, monthlyBudget]);
+
+  const payoffProjection = useMemo(() => {
+    const active = debts
+      .filter((debt) => Number(debt.outstanding_balance) > 0)
+      .map((debt) => ({
+        debt,
+        balance: Math.max(0, Number(debt.outstanding_balance) || 0),
+        annualRate: Math.max(0, Number(debt.interest_rate) || 0),
+        payment: Number(debt.minimum_payment) > 0 ? Number(debt.minimum_payment) : Number(monthlyBudget) || 0,
+        usedDefault: !(Number(debt.minimum_payment) > 0),
+      }));
+    const excluded: string[] = [];
+    const included = active.filter((item) => {
+      if (!Number.isFinite(item.payment) || item.payment <= 0) {
+        excluded.push(`${item.debt.name} — no minimum payment set`);
+        return false;
+      }
+      const monthlyInterest = item.balance * (item.annualRate / 100 / 12);
+      if (item.payment <= monthlyInterest) {
+        excluded.push(`${item.debt.name} — payment does not cover monthly interest`);
+        return false;
+      }
+      return true;
+    });
+
+    const initialBalance = included.reduce((sum, item) => sum + item.balance, 0);
+    if (!included.length) {
+      return { payoffDate: null as Date | null, points: [] as number[], excluded, initialBalance, defaultCount: 0, months: 0 };
+    }
+
+    const balances = included.map((item) => ({ ...item }));
+    const points = [initialBalance];
+    let months = 0;
+    while (balances.some((item) => item.balance > 0.01) && months < 1200) {
+      for (const item of balances) {
+        if (item.balance <= 0.01) continue;
+        const interest = item.balance * (item.annualRate / 100 / 12);
+        item.balance = Math.max(0, item.balance + interest - item.payment);
+      }
+      months += 1;
+      points.push(balances.reduce((sum, item) => sum + item.balance, 0));
+    }
+    if (balances.some((item) => item.balance > 0.01)) {
+      included.forEach((item) => excluded.push(`${item.debt.name} — payoff exceeds the 100-year estimate`));
+      return { payoffDate: null as Date | null, points: [], excluded, initialBalance, defaultCount: included.filter((item) => item.usedDefault).length, months };
+    }
+
+    const payoffDate = new Date();
+    payoffDate.setDate(1);
+    payoffDate.setMonth(payoffDate.getMonth() + months);
+    return {
+      payoffDate,
+      points,
+      excluded,
+      initialBalance,
+      defaultCount: included.filter((item) => item.usedDefault).length,
+      months,
+    };
   }, [debts, monthlyBudget]);
 
   const handleSaveDebt = async (
@@ -279,7 +344,7 @@ export function DebtsScreen({
             >
               <div className="mt-5 border-t border-black/[0.06] pt-5 ">
                 <label className="mb-2 block text-xs font-medium text-slate-500 ">
-                  How much can you pay every month?
+                  Default monthly amount per debt without a minimum payment
                 </label>
 
                 <div className="flex items-center rounded-2xl border border-black/[0.06] bg-white/70 px-4  ">
@@ -358,6 +423,59 @@ export function DebtsScreen({
         </AnimatePresence>
       </section>
 
+      {/* Debt payoff projection based on each minimum payment */}
+      <section className="glass-panel rounded-3xl p-4 space-y-3" aria-label="Debt payoff projection">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold">Payoff projection</h2>
+            <p className="mt-1 text-xs text-slate-500">Estimated from minimum payments and your default amount</p>
+          </div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E9DDFB] text-[#8065AE]"><TrendingDown size={17} aria-hidden="true" /></div>
+        </div>
+        {activeDebts.length === 0 ? (
+          <p className="rounded-2xl bg-white/55 px-3 py-4 text-xs text-slate-600">Add an active debt to see your estimated payoff timeline.</p>
+        ) : payoffProjection.payoffDate ? (
+          <>
+            <div className="rounded-2xl bg-gradient-to-br from-[#EEE9FA]/90 to-[#E5F0FC]/85 p-4">
+              <p className="text-[11px] font-medium text-slate-600">{payoffProjection.excluded.length > 0 ? 'Included debts debt-free by' : 'Debt-free by'}</p>
+              <p className="mt-1 text-[25px] font-semibold tracking-tight text-[#514178]">
+                {payoffProjection.payoffDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-600">
+                {payoffProjection.months} {payoffProjection.months === 1 ? 'month' : 'months'} · starting balance {formatMoney(payoffProjection.initialBalance)}
+              </p>
+            </div>
+            <svg viewBox="0 0 320 116" role="img" aria-label="Projected total debt balance declining to zero" className="block w-full overflow-visible">
+              {[0, 0.5, 1].map((fraction) => <line key={fraction} x1="10" x2="310" y1={12 + fraction * 80} y2={12 + fraction * 80} stroke="currentColor" strokeOpacity="0.12" strokeDasharray="3 5" />)}
+              <polyline
+                fill="none"
+                stroke="#9B83D5"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points={payoffProjection.points.map((balance, index) => {
+                  const x = 10 + (index / Math.max(1, payoffProjection.points.length - 1)) * 300;
+                  const y = 12 + (1 - balance / Math.max(1, payoffProjection.initialBalance)) * 80;
+                  return `${x},${y}`;
+                }).filter((_, index) => index === 0 || index === payoffProjection.points.length - 1 || index % Math.max(1, Math.floor(payoffProjection.points.length / 12)) === 0).join(' ')}
+              />
+              <text x="10" y="108" fill="currentColor" opacity="0.62" fontSize="10">Today</text>
+              <text x="310" y="108" textAnchor="end" fill="currentColor" opacity="0.62" fontSize="10">Debt-free</text>
+            </svg>
+            {payoffProjection.defaultCount > 0 && <p className="text-[11px] text-slate-600">Default monthly amount applied separately to {payoffProjection.defaultCount} debt{payoffProjection.defaultCount === 1 ? '' : 's'} without a minimum payment.</p>}
+          </>
+        ) : (
+          <div className="rounded-2xl bg-amber-500/10 p-3 text-xs text-amber-800">
+            Set a default monthly amount in Debt-free planner, or add minimum payments to your debts, to calculate a payoff date.
+          </div>
+        )}
+        {payoffProjection.excluded.length > 0 && (
+          <div className="space-y-1 border-t border-black/[0.06] pt-2">
+            {payoffProjection.excluded.map((note) => <p key={note} className="text-[11px] leading-relaxed text-slate-600">{note}</p>)}
+          </div>
+        )}
+      </section>
+
       {/* Debt list */}
       <section>
         <div className="mb-4 flex items-center justify-between">
@@ -372,7 +490,7 @@ export function DebtsScreen({
             type="button"
             onClick={openAddDebt}
             aria-label="Add debt"
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#A58BD6] to-[#8E9FD8] text-white shadow-md transition active:scale-95"
+            className="mino-primary-action flex min-h-11 min-w-11 items-center justify-center rounded-xl transition active:scale-95"
           >
             <Plus size={20} />
           </button>
@@ -427,7 +545,7 @@ export function DebtsScreen({
             <button
               type="button"
               onClick={openAddDebt}
-              className="mt-5 rounded-2xl bg-gradient-to-r from-[#A58BD6] to-[#8E9FD8] px-5 py-3 text-xs font-semibold text-white"
+              className="mino-primary-action mt-5 rounded-2xl px-5 py-3 text-xs font-semibold"
             >
               Add your first debt
             </button>
@@ -460,7 +578,7 @@ export function DebtsScreen({
       <AnimatePresence>
         {selectedDebt && (
           <motion.div
-            className="fixed inset-0 z-40 flex items-end justify-center bg-[#29252B]/35 px-0 backdrop-blur-[5px] sm:items-center sm:px-4"
+            className="fixed inset-0 z-[60] flex items-end justify-center bg-[#29252B]/35 px-0 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-[5px] sm:items-center sm:px-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -476,7 +594,7 @@ export function DebtsScreen({
               initial={{ opacity: 0, y: 25 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 20 }}
-              className="glass-modal max-h-[88dvh] w-full max-w-107.5 overflow-y-auto rounded-t-4xl p-5 text-slate-900 sm:rounded-4xl"
+              className="glass-modal max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-12px)] w-full max-w-107.5 overflow-y-auto overscroll-contain rounded-t-4xl px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] pt-5 text-slate-900 sm:rounded-4xl"
             >
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#D8D2DA]  sm:hidden" />
 
@@ -588,7 +706,7 @@ export function DebtsScreen({
                     <button
                       type="submit"
                       disabled={savingPayment}
-                      className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#A58BD6] to-[#8E9FD8] py-3 text-sm font-semibold text-white disabled:opacity-50"
+                      className="mino-primary-action flex flex-1 items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold disabled:opacity-50"
                     >
                       <Check size={16} />
                       {savingPayment ? 'Saving...' : 'Save payment'}
@@ -681,7 +799,7 @@ export function DebtsScreen({
                         setPaymentError('');
                       }}
                       disabled={Number(selectedDebt.outstanding_balance) <= 0}
-                      className="col-span-2 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#A58BD6] to-[#8E9FD8] py-3.5 text-sm font-semibold text-white disabled:opacity-50"
+                      className="mino-primary-action col-span-2 flex items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-semibold disabled:opacity-50"
                     >
                       <TrendingDown size={17} />
                       Record repayment
