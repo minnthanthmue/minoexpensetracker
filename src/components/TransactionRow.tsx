@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import type { Category, CurrencyCode, Subcategory, Transaction } from '../types/mino';
-import { formatMoney, formatShortDate, getPaymentMethodLabel } from '../utils/format';
+import { formatMoney, formatShortDate, getPaymentMethodLabel, getTodayLocalDate } from '../utils/format';
 import { CategoryBadge } from './CategoryIcon';
 
 interface TransactionRowProps {
@@ -27,17 +27,26 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
     ? transaction.description
     : subcategory?.name || category?.name || 'Transaction';
 
-  const subtitleParts = [category?.name || 'Other'];
-  if (hasDescription && subcategory) {
-    subtitleParts.push(subcategory.name);
+  const subtitleParts: string[] = [];
+  if (hasDescription) {
+    if (category?.name) subtitleParts.push(category.name);
+    if (subcategory?.name && subcategory.name !== category?.name) subtitleParts.push(subcategory.name);
+  } else if (category?.name && category.name !== title) {
+    subtitleParts.push(category.name);
   }
   const paymentLabel = getPaymentMethodLabel(transaction.paymentMethod);
-  if (paymentLabel) {
-    subtitleParts.push(paymentLabel);
-  }
-  if (showDate) {
-    subtitleParts.push(formatShortDate(transaction.date));
-  }
+  if (paymentLabel) subtitleParts.push(paymentLabel);
+
+  const relativeDate = () => {
+    const today = new Date(`${getTodayLocalDate()}T00:00:00`);
+    const date = new Date(`${transaction.date}T00:00:00`);
+    const days = Math.round((today.getTime() - date.getTime()) / 86400000);
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    if (days > 1 && days < 7) return `${days} days ago`;
+    return formatShortDate(transaction.date);
+  };
+  if (showDate) subtitleParts.push(relativeDate());
 
   const trimmedNotes = transaction.notes?.trim() ?? '';
   const isCustomSecondary = !isIncome && Boolean(category && !category.isDefault);
