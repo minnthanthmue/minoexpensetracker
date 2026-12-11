@@ -1,15 +1,24 @@
 import React from 'react';
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { MinoRepeatIcon } from './MinoIcons';
 import { motion } from 'motion/react';
-import type { Category, CurrencyCode, Subcategory, Transaction } from '../types/mino';
-import { formatMoney, formatShortDate, getPaymentMethodLabel, getTodayLocalDate } from '../utils/format';
+import type {
+  Category,
+  CurrencyCode,
+  DateFormatPreference,
+  PaymentMethodItem,
+  Subcategory,
+  Transaction,
+} from '../types/mino';
+import { formatMoney, formatShortDate, getPaymentMethodLabel } from '../utils/format';
 import { CategoryBadge } from './CategoryIcon';
+import { PaymentMethodLogo } from './PaymentMethodLogo';
 
 interface TransactionRowProps {
   transaction: Transaction;
   category: Category | undefined;
-  categories?: Category[];
   subcategory?: Subcategory;
+  paymentMethods?: PaymentMethodItem[];
+  dateFormat?: DateFormatPreference;
   currency: CurrencyCode;
   showDate?: boolean;
   onSelect: (transaction: Transaction) => void;
@@ -18,8 +27,9 @@ interface TransactionRowProps {
 export const TransactionRow: React.FC<TransactionRowProps> = ({
   transaction,
   category,
-  categories = [],
   subcategory,
+  paymentMethods,
+  dateFormat = 'auto',
   currency,
   showDate = true,
   onSelect,
@@ -30,29 +40,16 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
     ? transaction.description
     : subcategory?.name || category?.name || 'Transaction';
 
-  const subtitleParts: string[] = [];
-  if (hasDescription) {
-    if (category?.name) subtitleParts.push(category.name);
-    if (subcategory?.name && subcategory.name !== category?.name) subtitleParts.push(subcategory.name);
-  } else if (category?.name && category.name !== title) {
-    subtitleParts.push(category.name);
+  const categoryParts = [category?.name || 'Other'];
+  if (hasDescription && subcategory) {
+    categoryParts.push(subcategory.name);
   }
-  const paymentLabel = getPaymentMethodLabel(transaction.paymentMethod);
-  if (paymentLabel) subtitleParts.push(paymentLabel);
-
-  const relativeDate = () => {
-    const today = new Date(`${getTodayLocalDate()}T00:00:00`);
-    const date = new Date(`${transaction.date}T00:00:00`);
-    const days = Math.round((today.getTime() - date.getTime()) / 86400000);
-    if (days === 0) return 'Today';
-    if (days === 1) return 'Yesterday';
-    if (days > 1 && days < 7) return `${days} days ago`;
-    return formatShortDate(transaction.date);
-  };
-  if (showDate) subtitleParts.push(relativeDate());
+  const paymentLabel = getPaymentMethodLabel(transaction.paymentMethod, paymentMethods);
+  const dateLabel = showDate ? formatShortDate(transaction.date, dateFormat, currency) : null;
 
   const trimmedNotes = transaction.notes?.trim() ?? '';
   const isCustomSecondary = !isIncome && Boolean(category && !category.isDefault);
+  const isAutoRecurring = Boolean(transaction.recurringId);
 
   return (
     <motion.button
@@ -64,26 +61,53 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       transition={{ duration: 0.19, ease: [0.22, 1, 0.36, 1] }}
       whileTap={{ scale: 0.985 }}
       onClick={() => onSelect(transaction)}
-      className="w-full min-h-[60px] py-3 px-2 -mx-2 flex items-center justify-between gap-3.5 text-left transition-colors duration-150 hover:bg-white/60  active:bg-white/80  rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mino-accent)]"
+      className="w-full min-h-[60px] py-3 px-2 -mx-2 flex items-center justify-between gap-3.5 text-left transition-colors duration-150 hover:bg-white/60 dark:hover:bg-white/[0.04] active:bg-white/80 dark:active:bg-white/[0.06] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
     >
       <div className="flex items-center gap-3.5 min-w-0">
         <CategoryBadge
           icon={category?.icon ?? 'tag'}
           type={transaction.type}
-          category={category}
-          categories={categories}
           isCustom={isCustomSecondary}
           size="md"
         />
         <div className="min-w-0">
-          <div className="text-[15px] font-medium leading-snug text-slate-900  truncate">
-            {title}
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="text-[15px] font-medium leading-snug text-[#29252B] dark:text-[#F5F2F8] truncate">
+              {title}
+            </span>
           </div>
-          <div className="mt-0.5 text-[12.5px] leading-snug text-slate-500  truncate">
-            {subtitleParts.join(' · ')}
+          <div className="mt-0.5 flex items-center gap-1.5 text-[12.5px] leading-snug text-[#6D6771] dark:text-[#A29CA8] min-w-0">
+            <span className="truncate">{categoryParts.join(' · ')}</span>
+            {paymentLabel && (
+              <span className="inline-flex items-center gap-1 shrink-0 min-w-0">
+                <span aria-hidden="true">·</span>
+                <PaymentMethodLogo
+                  methodId={transaction.paymentMethod}
+                  label={paymentLabel}
+                  size="xs"
+                />
+                <span className="truncate max-w-[100px]">{paymentLabel}</span>
+              </span>
+            )}
+            {dateLabel && (
+              <span className="inline-flex items-center gap-1.5 shrink-0">
+                <span aria-hidden="true">·</span>
+                <span>{dateLabel}</span>
+              </span>
+            )}
+            {isAutoRecurring && (
+              <span
+                className="inline-flex items-center gap-1 shrink-0 text-[11.5px] text-[#5E4B8A] dark:text-[#CBBBF0]"
+                title="Automatically generated recurring transaction"
+              >
+                <span aria-hidden="true">·</span>
+                <MinoRepeatIcon className="w-3 h-3" strokeWidth={1.75} />
+                <span>Auto</span>
+              </span>
+            )}
           </div>
           {trimmedNotes && (
-            <p className="mt-0.5 text-[12px] leading-snug text-slate-500  truncate">
+            <p className="mt-0.5 text-[12px] leading-snug text-[#89838D] dark:text-[#98929E] truncate">
               {trimmedNotes}
             </p>
           )}
@@ -91,16 +115,14 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       </div>
 
       <div
-        className={`inline-flex items-center gap-1 text-[15px] font-semibold tabular-nums shrink-0 transition-colors duration-200 ${
-          isIncome ? 'text-[var(--mino-income)]' : 'text-[var(--mino-expense)]'
+        className={`text-[15px] font-semibold tabular-nums shrink-0 transition-colors duration-200 ${
+          isIncome
+            ? 'text-[#386396] dark:text-[#A9CEF7]'
+            : 'text-[#8E4865] dark:text-[#F1B8CE]'
         }`}
       >
-        {isIncome ? (
-          <ArrowDownLeft className="h-[9px] w-[9px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
-        ) : (
-          <ArrowUpRight className="h-[9px] w-[9px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
-        )}
-        <span>{isIncome ? '+' : '−'}{formatMoney(transaction.amount, currency)}</span>
+        {isIncome ? '+' : '−'}
+        {formatMoney(transaction.amount, currency)}
       </div>
     </motion.button>
   );

@@ -1,122 +1,125 @@
-
 import React, { useMemo } from 'react';
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, Settings as SettingsIcon, Wallet } from 'lucide-react';
+import {
+  MinoArrowRightIcon,
+  MinoExpenseIcon,
+  MinoIncomeIcon,
+  MinoPlusIcon,
+  MinoSettingsIcon,
+} from './MinoIcons';
 import { AnimatePresence, motion } from 'motion/react';
-import type { Category, CurrencyCode, MinoSettings, Subcategory, Transaction } from '../types/mino';
-import type { Debt } from '../types/debt';
-import { formatHeaderDate, formatMoney, getGreeting } from '../utils/format';
+import type {
+  Category,
+  CurrencyCode,
+  MinoSettings,
+  PaymentMethodItem,
+  Subcategory,
+  TabId,
+  Transaction,
+} from '../types/mino';
+import {
+  formatHeaderDate,
+  formatMoney,
+  getGreeting,
+} from '../utils/format';
+import type { MonthlyBudgetSnapshot } from '../utils/recurring';
 import { TransactionRow } from './TransactionRow';
 
 interface HomeScreenProps {
   transactions: Transaction[];
   categories: Category[];
   subcategories: Subcategory[];
+  paymentMethods: PaymentMethodItem[];
+  currentMonthBudget: MonthlyBudgetSnapshot;
   settings: MinoSettings;
   summary: {
     totalBalance: number;
     monthIncome: number;
     monthExpense: number;
   };
-  debts: Debt[];
-  username?: string;
+  onOpenAdd: () => void;
   onEditTransaction: (tx: Transaction) => void;
-  onAddTransaction: () => void;
-  onNavigate: (tab: 'home' | 'history' | 'settings' | 'debts') => void;
+  onNavigate: (tab: TabId) => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   transactions,
   categories,
   subcategories,
+  paymentMethods,
+  currentMonthBudget,
   settings,
   summary,
-  debts,
-  username = '',
+  onOpenAdd,
   onEditTransaction,
-  onAddTransaction,
   onNavigate,
 }) => {
   const categoryMap = useMemo(
     () => new Map(categories.map((c) => [c.id, c])),
     [categories]
   );
-
   const subcategoryMap = useMemo(
     () => new Map(subcategories.map((s) => [s.id, s])),
     [subcategories]
   );
-
   const recent = useMemo(() => transactions.slice(0, 5), [transactions]);
   const currency: CurrencyCode = settings.currency;
 
-  const budget = settings.monthlyBudget;
-  const spent = summary.monthExpense;
-  const remaining = budget !== null ? budget - spent : null;
+  const budget = currentMonthBudget.overallLimit;
+  const spent = currentMonthBudget.totalSpent;
+  const remaining = currentMonthBudget.remaining;
   const progressRatio = budget && budget > 0 ? Math.min(1, spent / budget) : 0;
-  const isOverBudget = remaining !== null && remaining < 0;
-  const totalDebt = debts.reduce((total, debt) => total + Math.max(0, Number(debt.outstanding_balance) || 0), 0);
+  const isOverBudget = currentMonthBudget.status === 'exceeded';
+  const isApproaching = currentMonthBudget.status === 'approaching';
+
+  const firstName = settings.profile?.name.trim().split(/\s+/)[0];
+  const greetingText = firstName ? `${getGreeting()}, ${firstName}` : getGreeting();
 
   return (
-    <div data-screen="home" className="mino-screen">
-      <div className="space-y-3">
-
-        {/* Top Greeting Row with App Logo */}
-        <header className="flex items-center justify-between gap-2 px-1">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <img
-              src="/mino-logo.png"
-              alt="mino"
-              className="h-10 w-10 shrink-0 object-contain"
-            />
-            <div className="min-w-0 flex-1">
-              <h1 className="whitespace-nowrap text-[11px] min-[390px]:text-[13px] leading-tight font-semibold tracking-[-0.045em] text-[var(--mino-ink)]">
-                {getGreeting()}{username ? `, ${username}` : ''}
-              </h1>
-              <p className="mt-0.5 text-[13px] text-slate-500">
-                {formatHeaderDate()}
-              </p>
-            </div>
+    <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-10">
+      {/* Left Column: Balance & Budget */}
+      <div className="lg:col-span-5 space-y-4">
+        <header className="flex items-start justify-between gap-4 px-1">
+          <div className="min-w-0">
+            <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8] truncate">
+              {greetingText}
+            </h1>
+            <p className="mt-0.5 text-[13px] text-[#89838D] dark:text-[#A29CA8]">
+              {formatHeaderDate(new Date(), settings.dateFormat, currency)}
+            </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('settings')}
-            aria-label="Open settings"
-            title="Settings"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--mino-border)] bg-white text-[var(--mino-ink)] shadow-[0_1px_2px_rgba(20,22,31,.04),0_8px_20px_rgba(20,22,31,.05)] transition hover:bg-[var(--mino-field)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mino-accent)]"
+            aria-label="Settings"
+            className="btn-tactile min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-full text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8] hover:bg-white/60 dark:hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
           >
-            <SettingsIcon className="h-[18px] w-[18px]" strokeWidth={1.9} aria-hidden="true" />
+            <MinoSettingsIcon className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </header>
 
-        {/* Tier 1 Hero Balance Glass Surface */}
-        <section
-          aria-label="Balance overview"
-          className="glass-hero rounded-3xl p-5 space-y-4 text-[var(--mino-ink)]"
-        >
+        {/* Balance */}
+        <section aria-label="Balance" className="glass-hero rounded-[28px] p-6 space-y-5">
           <div>
-            <p className="text-[13px] font-medium text-slate-500 ">
-              Total balance
+            <p className="text-[13px] font-medium text-[#6D6771] dark:text-[#A29CA8]">
+              Balance
             </p>
-            <p className="mt-1.5 text-[38px] font-bold tracking-[-0.04em] leading-[1.06] tabular-nums text-[var(--mino-ink)]">
+            <p className="mt-1.5 text-[42px] sm:text-[46px] font-semibold tracking-[-0.03em] leading-[1.06] tabular-nums text-[#29252B] dark:text-[#F5F2F8]">
               {formatMoney(summary.totalBalance, currency)}
             </p>
           </div>
 
-          <div className="pt-4 border-t border-[var(--mino-border)] grid grid-cols-2 gap-4">
+          <div className="pt-4 border-t border-[#29252B]/[0.06] dark:border-white/[0.08] grid grid-cols-2 gap-4">
             <div className="flex items-center gap-2.5 min-w-0">
               <span
                 aria-hidden="true"
-                className="w-7 h-7 rounded-[10px] bg-[var(--mino-subtle)] flex items-center justify-center shrink-0 text-[var(--mino-income)]"
+                className="w-7 h-7 rounded-[10px] bg-[#E5F0FC] dark:bg-[#BBD3F0]/18 border border-[#BBD3F0]/75 dark:border-[#BBD3F0]/30 flex items-center justify-center shrink-0 text-[#386396] dark:text-[#A9CEF7]"
               >
-                <ArrowDownLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <MinoIncomeIcon className="w-3.5 h-3.5" strokeWidth={1.85} />
               </span>
               <div className="min-w-0">
-                <div>
-                  <p className="text-[11.5px] text-[var(--mino-secondary)]">Income</p>
-                  <p className="text-[11px] text-[var(--mino-muted)]">This month</p>
-                </div>
-                <p className="text-[16px] font-semibold tabular-nums text-[var(--mino-income)] truncate">
-                  +
+                <p className="text-[11.5px] text-[#89838D] dark:text-[#A29CA8]">Income</p>
+                <p className="text-[16px] font-semibold tabular-nums text-[#386396] dark:text-[#A9CEF7] truncate">
+                  {summary.monthIncome > 0 ? '+' : ''}
                   {formatMoney(summary.monthIncome, currency)}
                 </p>
               </div>
@@ -125,77 +128,102 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <div className="flex items-center gap-2.5 min-w-0">
               <span
                 aria-hidden="true"
-                className="w-7 h-7 rounded-[10px] bg-[var(--mino-subtle)] flex items-center justify-center shrink-0 text-[var(--mino-expense)]"
+                className="w-7 h-7 rounded-[10px] bg-[#FCE8F0] dark:bg-[#EABFD0]/18 border border-[#EABFD0]/75 dark:border-[#EABFD0]/30 flex items-center justify-center shrink-0 text-[#8E4865] dark:text-[#F1B8CE]"
               >
-                <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <MinoExpenseIcon className="w-3.5 h-3.5" strokeWidth={1.85} />
               </span>
               <div className="min-w-0">
-                <div>
-                  <p className="text-[11.5px] text-[var(--mino-secondary)]">Expenses</p>
-                  <p className="text-[11px] text-[var(--mino-muted)]">This month</p>
-                </div>
-                <p className="text-[16px] font-semibold tabular-nums text-[var(--mino-expense)] truncate">
-                  −{formatMoney(summary.monthExpense, currency)}
+                <p className="text-[11.5px] text-[#89838D] dark:text-[#A29CA8]">Expenses</p>
+                <p className="text-[16px] font-semibold tabular-nums text-[#8E4865] dark:text-[#F1B8CE] truncate">
+                  {formatMoney(summary.monthExpense, currency)}
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="glass-surface space-y-4 rounded-[20px] p-5" aria-label="This month">
-          <p className="mino-section-label">THIS MONTH</p>
-          <div aria-label="Monthly budget">
-            {budget !== null && remaining !== null ? (
-              <div className="space-y-2.5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[13px] font-semibold text-[var(--mino-ink)]">Monthly budget</span>
-                  <span className={`text-[12px] font-semibold tabular-nums ${isOverBudget ? 'text-[var(--mino-expense)]' : 'text-[var(--mino-secondary)]'}`}>
-                    {Math.round((spent / Math.max(budget, 1)) * 100)}%
-                  </span>
-                </div>
-                <div role="progressbar" aria-valuenow={Math.round(progressRatio * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Monthly spending against budget" className="h-2 w-full overflow-hidden rounded-full bg-[var(--mino-border)]">
-                  <motion.div initial={false} animate={{ scaleX: progressRatio }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} style={{ transformOrigin: 'left center' }} className="h-full w-full rounded-full bg-gradient-to-r from-[var(--mino-accent)] to-[var(--mino-accent)]" />
-                </div>
-                <div className="flex items-baseline justify-between gap-3 text-[11px] text-[var(--mino-secondary)] tabular-nums">
-                  <span>{formatMoney(spent, currency)} of {formatMoney(budget, currency)} spent</span>
-                  <span className="shrink-0">{isOverBudget ? `${formatMoney(Math.abs(remaining), currency)} over` : `${formatMoney(remaining, currency)} left`}</span>
-                </div>
+        {/* Budget */}
+        <section aria-label="Monthly budget" className="glass-subtle rounded-2xl px-5 py-4">
+          {budget !== null && remaining !== null ? (
+            <button
+              type="button"
+              onClick={() => onNavigate('settings')}
+              className="w-full text-left space-y-2.5 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] rounded-xl"
+            >
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="text-[13px] font-medium text-[#6D6771] dark:text-[#A29CA8]">
+                  Budget
+                </span>
+                <span
+                  className={`text-[13px] font-semibold tabular-nums ${
+                    isOverBudget
+                      ? 'text-[#9B3B5E] dark:text-[#F1A3BE]'
+                      : isApproaching
+                        ? 'text-[#7A3B56] dark:text-[#F5C2D5]'
+                        : 'text-[#4B3B78] dark:text-[#D5C7F2]'
+                  }`}
+                >
+                  {isOverBudget
+                    ? `${formatMoney(Math.abs(remaining), currency)} over`
+                    : `${formatMoney(remaining, currency)} left`}
+                </span>
               </div>
-            ) : (
-              <button type="button" onClick={() => onNavigate('settings')} className="btn-tactile flex min-h-10 w-full items-center justify-between gap-3 rounded-xl border border-dashed border-[var(--mino-border)] bg-[var(--mino-bg)] px-3 text-left text-[12px] font-medium text-[var(--mino-secondary)] hover:bg-[var(--mino-field)] focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)]">
-                <span>Set a monthly spending budget</span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-[var(--mino-muted)]" strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-          <button type="button" onClick={() => onNavigate('debts')} className="flex min-h-[52px] w-full items-center justify-between gap-3 border-t border-[var(--mino-border)] pt-3 text-left transition hover:bg-[var(--mino-bg)] focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)]">
-            <span className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--mino-field)] text-[var(--mino-ink)]">
-                <Wallet className="h-[17px] w-[17px]" aria-hidden="true" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[12px] font-medium text-[var(--mino-secondary)]">Debt remaining</span>
-                <span className="mt-0.5 block truncate text-[15px] font-semibold tabular-nums text-[var(--mino-ink)]">{formatMoney(totalDebt, currency)}</span>
-              </span>
-            </span>
-            <ArrowRight className="h-4 w-4 shrink-0 text-[var(--mino-muted)]" aria-hidden="true" />
-          </button>
+
+              <div
+                role="progressbar"
+                aria-valuenow={Math.round(progressRatio * 100)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Monthly budget"
+                className="h-2 w-full rounded-full bg-[#EEE9FA]/80 dark:bg-white/[0.08] overflow-hidden"
+              >
+                <motion.div
+                  initial={false}
+                  animate={{ scaleX: progressRatio }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ transformOrigin: 'left center' }}
+                  className={`h-full w-full rounded-full ${
+                    isOverBudget
+                      ? 'bg-[#D47B9C]'
+                      : isApproaching
+                        ? 'bg-gradient-to-r from-[#EABFD0] to-[#D47B9C]'
+                        : 'bg-gradient-to-r from-[#EABFD0] via-[#C9B9E8] to-[#BBD3F0]'
+                  }`}
+                />
+              </div>
+
+              <div className="flex items-baseline justify-between gap-4 text-[12px] text-[#89838D] dark:text-[#A29CA8] tabular-nums">
+                <span>{formatMoney(spent, currency)} spent</span>
+                <span>{formatMoney(budget, currency)}</span>
+              </div>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onNavigate('settings')}
+              className="btn-tactile w-full min-h-[40px] flex items-center justify-between text-[13.5px] text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8] focus-visible:outline-2 focus-visible:outline-[#C9B9E8] rounded-xl"
+            >
+              <span>Set monthly budget</span>
+              <MinoArrowRightIcon className="w-4 h-4 shrink-0 text-[#89838D]" strokeWidth={1.75} />
+            </button>
+          )}
         </section>
       </div>
 
-      <section aria-label="Recent transactions" className="space-y-3">
+      {/* Right Column: Recent Transactions */}
+      <section aria-label="Recent transactions" className="lg:col-span-7 space-y-3">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-[14px] font-semibold tracking-tight text-slate-900 ">
-            Recent transactions
+          <h2 className="text-[14px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
+            Recent
           </h2>
           {transactions.length > 0 && (
             <button
               type="button"
               onClick={() => onNavigate('history')}
-              className="btn-tactile min-h-11 px-2 -mr-2 inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--mino-accent)] hover:opacity-80 focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)] rounded-lg whitespace-nowrap"
+              className="btn-tactile min-h-[40px] px-2 -mr-2 inline-flex items-center gap-1 text-[12.5px] font-medium text-[#5E4B8A] dark:text-[#CBBBF0] hover:opacity-80 focus-visible:outline-2 focus-visible:outline-[#C9B9E8] rounded-lg whitespace-nowrap"
             >
               See all
-              <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <MinoArrowRightIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           )}
         </div>
@@ -208,10 +236,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="flex min-h-12 items-center justify-between gap-3 rounded-xl px-1 py-2"
+              className="glass-surface rounded-[26px] py-12 px-5 text-center space-y-4"
             >
-              <p className="text-[12px] text-[var(--mino-secondary)]">Nothing here yet</p>
-              <button type="button" onClick={onAddTransaction} className="btn-tactile min-h-9 shrink-0 px-1 text-[12px] font-semibold text-[var(--mino-accent)]">Add a transaction <span aria-hidden="true">›</span></button>
+              <p className="text-[15px] font-medium text-[#29252B] dark:text-[#F5F2F8]">
+                No transactions yet
+              </p>
+              <button
+                type="button"
+                onClick={onOpenAdd}
+                className="btn-tactile inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] dark:from-[#EABFD0]/25 dark:via-[#C9B9E8]/25 dark:to-[#BBD3F0]/25 border border-[#C9B9E8]/70 dark:border-[#C9B9E8]/35 text-[#29252B] dark:text-[#F5F2F8] text-sm font-medium hover:brightness-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+              >
+                <MinoPlusIcon className="w-4 h-4" strokeWidth={2} />
+                Add transaction
+              </button>
             </motion.div>
           ) : (
             <motion.div
@@ -220,7 +257,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
-              className="glass-surface rounded-2xl px-4 py-1.5 divide-y divide-[#111111]/[0.06] "
+              className="glass-surface rounded-[26px] px-4 py-1.5 divide-y divide-[#29252B]/[0.06] dark:divide-white/[0.08]"
             >
               <AnimatePresence initial={false}>
                 {recent.map((tx) => (
@@ -228,8 +265,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     key={tx.id}
                     transaction={tx}
                     category={categoryMap.get(tx.categoryId)}
-                    categories={categories}
                     subcategory={tx.subcategoryId ? subcategoryMap.get(tx.subcategoryId) : undefined}
+                    paymentMethods={paymentMethods}
+                    dateFormat={settings.dateFormat}
                     currency={currency}
                     onSelect={onEditTransaction}
                   />
@@ -241,4 +279,4 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </section>
     </div>
   );
-}
+};

@@ -2,52 +2,44 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
-    />
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Mino — Personal Expense Tracker</title>
-
-    <meta
-      name="description"
-      content="Minimal, local-first personal expense tracker."
-    />
-
-    <!-- App Icons -->
-    <link rel="icon" type="image/png" href="/pwa-192.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-
-    <!-- Google Fonts -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-
-    <!-- App Metadata -->
-    <meta name="theme-color" content="#FAFAFA" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Minimal, local-first personal expense tracker." />
+    <meta property="og:title" content="Mino — Personal Expense Tracker" />
+    <meta property="og:description" content="Minimal, local-first personal expense tracker." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#FFFAF8" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Mino" />
-
-    <!-- Social Sharing -->
-    <meta property="og:title" content="Mino — Personal Expense Tracker" />
-    <meta
-      property="og:description"
-      content="Minimal, local-first personal expense tracker."
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
     />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('mino_settings_v1');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.darkMode) {
+              document.documentElement.classList.add('dark');
+              var meta = document.querySelector('meta[name="theme-color"]');
+              if (meta) meta.setAttribute('content', '#15141A');
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-
-  <body class="text-slate-900 antialiased selection:bg-zinc-200">
+  <body class="bg-[#FFFAF8] text-[#29252B] dark:bg-[#15141A] dark:text-[#F5F2F8] antialiased selection:bg-[#C9B9E8]/30">
     <div id="root"></div>
-
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-```

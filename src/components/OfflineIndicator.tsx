@@ -1,5 +1,5 @@
 import React from 'react';
-import { WifiOff } from 'lucide-react';
+import { MinoOfflineIcon } from './MinoIcons';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
 export const OfflineIndicator: React.FC = () => {
@@ -11,9 +11,9 @@ export const OfflineIndicator: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="mb-4 px-3.5 py-2.5 rounded-2xl glass-surface flex items-center gap-2 text-xs text-slate-600 "
+      className="mb-4 px-3.5 py-2.5 rounded-2xl glass-surface flex items-center gap-2 text-xs text-[#6D6771] dark:text-[#C5BFCC]"
     >
-      <WifiOff className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+      <MinoOfflineIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
       <span>Offline mode — changes are saved locally on this device.</span>
     </div>
   );

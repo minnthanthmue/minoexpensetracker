@@ -2,60 +2,51 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
-import { VitePWA } from 'vite-plugin-pwa';
-
-const projectRoot = path.dirname(fileURLToPath(import.meta.url));
+import {defineConfig} from 'vite';
+import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
-
       VitePWA({
         registerType: 'autoUpdate',
-
-        includeAssets: [
-          'icon.svg',
-          'apple-touch-icon.png',
-          'pwa-192.png',
-          'pwa-512.png',
-        ],
-
+        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
           name: 'Mino',
           short_name: 'Mino',
-          description: 'A calm, personal space to track income, expenses, budgets, and debts.',
-          theme_color: '#FAFAFA',
-          background_color: '#FAFAFA',
+          description: 'Minimal, local-first personal expense tracker.',
+          theme_color: '#FFFAF8',
+          background_color: '#FFFAF8',
           display: 'standalone',
           start_url: '/',
           scope: '/',
-
           icons: [
             {
-              src: '/pwa-192.png',
+              src: '/pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512.png',
+              src: '/pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
+            {
+              src: '/pwa-maskable-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
           ],
         },
-
         workbox: {
-          globPatterns: [
-            '**/*.{js,css,html,ico,png,svg,woff,woff2}',
-          ],
-
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -87,43 +78,35 @@ export default defineConfig(() => {
             },
           ],
         },
-
         devOptions: {
-          enabled: true,
+          enabled: false,
           type: 'module',
         },
       }),
-
-      // Keep this plugin: existing app assets depend on it.
+      // Copies src/assets into dist/ so root-relative URLs like
+      // "/src/assets/images/..." (e.g. generate_image output) still resolve
+      // in production builds. Do not remove.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
-
         closeBundle(error?: Error): void {
           if (error) {
             return;
           }
-
-          const distDir = path.resolve(projectRoot, 'dist');
-          const srcAssets = path.resolve(projectRoot, 'src/assets');
+          const distDir = path.resolve(__dirname, 'dist');
+          const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
-
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {
-              recursive: true,
-              force: true,
-            });
+            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
         },
       },
     ],
-
     resolve: {
       alias: {
-        '@': path.resolve(projectRoot, 'src'),
+        '@': path.resolve(__dirname, '.'),
       },
     },
-
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
       watch: process.env.DISABLE_HMR === 'true' ? null : {},

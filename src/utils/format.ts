@@ -1,8 +1,10 @@
-import { CURRENCIES, PAYMENT_METHODS } from '../data/defaults';
+import { CURRENCIES, DEFAULT_PAYMENT_METHODS } from '../data/defaults';
 import type {
   Category,
   CurrencyCode,
-  PaymentMethod,
+  DateFormatPreference,
+  PaymentMethodItem,
+  SavingsGoal,
   Subcategory,
   Transaction,
   TransactionType,
@@ -12,9 +14,25 @@ export function getCurrencyMeta(code: CurrencyCode) {
   return CURRENCIES.find((c) => c.code === code) ?? CURRENCIES[0];
 }
 
-export function getPaymentMethodLabel(method?: PaymentMethod): string | undefined {
+export function roundCurrencyAmount(amount: number, currencyCode: CurrencyCode): number {
+  const meta = getCurrencyMeta(currencyCode);
+  return meta.decimals === 0 ? Math.round(amount) : Math.round(amount * 100) / 100;
+}
+
+const LEGACY_PAYMENT_LABELS: Record<string, string> = {
+  wallet: 'Digital Wallet',
+};
+
+export function getPaymentMethodLabel(
+  method?: string,
+  paymentMethods: PaymentMethodItem[] = DEFAULT_PAYMENT_METHODS
+): string | undefined {
   if (!method) return undefined;
-  return PAYMENT_METHODS.find((m) => m.id === method)?.label;
+  return (
+    paymentMethods.find((m) => m.id === method)?.label ??
+    DEFAULT_PAYMENT_METHODS.find((m) => m.id === method)?.label ??
+    LEGACY_PAYMENT_LABELS[method]
+  );
 }
 
 export function formatMoney(amount: number, currencyCode: CurrencyCode): string {
@@ -38,12 +56,6 @@ export function getTodayLocalDate(): string {
   return `${y}-${m}-${d}`;
 }
 
-export function isValidLocalDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
 export function getCurrentLocalMonth(): string {
   return getTodayLocalDate().slice(0, 7);
 }
@@ -53,6 +65,23 @@ export function parseLocalDate(dateStr: string): Date {
   return new Date(y, (m || 1) - 1, d || 1);
 }
 
+export function formatLocalDateObj(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function getEffectiveDateFormat(
+  preference: DateFormatPreference = 'auto',
+  currency: CurrencyCode = 'JPY'
+): 'jp' | 'us' | 'iso' {
+  if (preference === 'jp' || preference === 'us' || preference === 'iso') {
+    return preference;
+  }
+  return currency === 'JPY' ? 'jp' : 'us';
+}
+
 export function getGreeting(now = new Date()): string {
   const hour = now.getHours();
   if (hour >= 5 && hour < 12) return 'Good morning';
@@ -60,7 +89,20 @@ export function getGreeting(now = new Date()): string {
   return 'Good evening';
 }
 
-export function formatHeaderDate(now = new Date()): string {
+export function formatHeaderDate(
+  now = new Date(),
+  preference: DateFormatPreference = 'auto',
+  currency: CurrencyCode = 'JPY'
+): string {
+  const fmt = getEffectiveDateFormat(preference, currency);
+  if (fmt === 'iso') {
+    const weekday = now.toLocaleDateString('en-US', { weekday: 'short' });
+    return `${formatLocalDateObj(now)} · ${weekday}`;
+  }
+  if (fmt === 'jp') {
+    const weekday = now.toLocaleDateString('en-US', { weekday: 'short' });
+    return `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 (${weekday})`;
+  }
   return now.toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'short',
@@ -68,17 +110,31 @@ export function formatHeaderDate(now = new Date()): string {
   });
 }
 
-export function formatShortDate(dateStr: string): string {
+export function formatShortDate(
+  dateStr: string,
+  preference: DateFormatPreference = 'auto',
+  currency: CurrencyCode = 'JPY'
+): string {
   const today = getTodayLocalDate();
   if (dateStr === today) return 'Today';
 
   const yesterdayDate = new Date();
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
+  const yesterday = formatLocalDateObj(yesterdayDate);
   if (dateStr === yesterday) return 'Yesterday';
+
+  const fmt = getEffectiveDateFormat(preference, currency);
+  if (fmt === 'iso') return dateStr;
 
   const d = parseLocalDate(dateStr);
   const sameYear = d.getFullYear() === new Date().getFullYear();
+
+  if (fmt === 'jp') {
+    return sameYear
+      ? `${d.getMonth() + 1}月${d.getDate()}日`
+      : `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+  }
+
   return d.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -86,29 +142,56 @@ export function formatShortDate(dateStr: string): string {
   });
 }
 
-export function formatGroupDate(dateStr: string): string {
+export function formatGroupDate(
+  dateStr: string,
+  preference: DateFormatPreference = 'auto',
+  currency: CurrencyCode = 'JPY'
+): string {
   const today = getTodayLocalDate();
   const d = parseLocalDate(dateStr);
-  const base = d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
-  });
+  const fmt = getEffectiveDateFormat(preference, currency);
+
+  let base: string;
+  if (fmt === 'iso') {
+    base = dateStr;
+  } else if (fmt === 'jp') {
+    const sameYear = d.getFullYear() === new Date().getFullYear();
+    base = sameYear
+      ? `${d.getMonth() + 1}月${d.getDate()}日`
+      : `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+  } else {
+    base = d.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
+    });
+  }
 
   if (dateStr === today) return `Today · ${base}`;
 
   const yesterdayDate = new Date();
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
+  const yesterday = formatLocalDateObj(yesterdayDate);
   if (dateStr === yesterday) return `Yesterday · ${base}`;
 
   const weekday = d.toLocaleDateString('en-US', { weekday: 'short' });
   return `${weekday} · ${base}`;
 }
 
-export function formatMonthLabel(monthKey: string): string {
+export function formatMonthLabel(
+  monthKey: string,
+  preference: DateFormatPreference = 'auto',
+  currency: CurrencyCode = 'JPY'
+): string {
   if (monthKey === 'all') return 'All months';
   const [y, m] = monthKey.split('-').map(Number);
+  const fmt = getEffectiveDateFormat(preference, currency);
+  if (fmt === 'jp') {
+    return `${y}年${m}月`;
+  }
+  if (fmt === 'iso') {
+    return monthKey;
+  }
   const d = new Date(y, (m || 1) - 1, 1);
   return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 }
@@ -119,21 +202,28 @@ export function shiftMonth(monthKey: string, delta: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
+export function getDaysInMonth(monthKey: string): number {
+  const [y, m] = monthKey.split('-').map(Number);
+  return new Date(y, m || 1, 0).getDate();
+}
+
+function escapeCsvCell(val: string): string {
+  const str = String(val ?? '');
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
 export function buildTransactionsCsv(
   transactions: Transaction[],
   categories: Category[],
   subcategories: Subcategory[],
-  currency: CurrencyCode
+  currency: CurrencyCode,
+  paymentMethods: PaymentMethodItem[] = DEFAULT_PAYMENT_METHODS
 ): string {
   const catMap = new Map(categories.map((c) => [c.id, c.name]));
   const subMap = new Map(subcategories.map((s) => [s.id, s.name]));
-  const escape = (val: string) => {
-    const str = String(val ?? '');
-    if (/[",\n\r]/.test(str)) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  };
 
   const header = [
     'Date',
@@ -154,13 +244,95 @@ export function buildTransactionsCsv(
       catMap.get(tx.categoryId) ?? 'Other',
       tx.subcategoryId ? subMap.get(tx.subcategoryId) ?? '' : '',
       tx.description,
-      getPaymentMethodLabel(tx.paymentMethod) ?? '',
+      getPaymentMethodLabel(tx.paymentMethod, paymentMethods) ?? '',
       String(tx.amount),
       currency,
       tx.notes ?? '',
     ]);
 
-  return '\uFEFF' + [header, ...rows].map((row) => row.map(escape).join(',')).join('\r\n');
+  return '\uFEFF' + [header, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
+}
+
+export function buildFinancialSummaryCsv(params: {
+  transactions: Transaction[];
+  categories: Category[];
+  savingsGoals: SavingsGoal[];
+  currency: CurrencyCode;
+  monthKey?: string;
+  monthlyBudgetLimit: number | null;
+}): string {
+  const {
+    transactions,
+    categories,
+    savingsGoals,
+    currency,
+    monthKey = getCurrentLocalMonth(),
+    monthlyBudgetLimit,
+  } = params;
+
+  const catMap = new Map(categories.map((c) => [c.id, c]));
+  const monthTxs = transactions.filter((t) => t.date.startsWith(monthKey));
+
+  let monthIncome = 0;
+  let monthExpense = 0;
+  const byCategory = new Map<string, number>();
+
+  for (const tx of monthTxs) {
+    if (tx.type === 'income') {
+      monthIncome += tx.amount;
+    } else {
+      monthExpense += tx.amount;
+      byCategory.set(tx.categoryId, (byCategory.get(tx.categoryId) ?? 0) + tx.amount);
+    }
+  }
+
+  let allIncome = 0;
+  let allExpense = 0;
+  for (const tx of transactions) {
+    if (tx.type === 'income') allIncome += tx.amount;
+    else allExpense += tx.amount;
+  }
+
+  const totalGoalSaved = savingsGoals.reduce((sum, g) => sum + g.currentAmount, 0);
+
+  const lines: string[][] = [
+    ['Mino Financial Summary', monthKey, currency],
+    [],
+    ['Overview Metric', 'Value', 'Formatted'],
+    ['All-time Net Balance', String(allIncome - allExpense), formatMoney(allIncome - allExpense, currency)],
+    ['Selected Month Income', String(monthIncome), formatMoney(monthIncome, currency)],
+    ['Selected Month Expenses', String(monthExpense), formatMoney(monthExpense, currency)],
+    ['Selected Month Net Savings', String(monthIncome - monthExpense), formatMoney(monthIncome - monthExpense, currency)],
+    [
+      'Monthly Budget Limit',
+      monthlyBudgetLimit !== null ? String(monthlyBudgetLimit) : '',
+      monthlyBudgetLimit !== null ? formatMoney(monthlyBudgetLimit, currency) : 'Not set',
+    ],
+    [
+      'Total Saved Across Goals',
+      String(totalGoalSaved),
+      formatMoney(totalGoalSaved, currency),
+    ],
+    [],
+    ['Expense Category', 'Spent', 'Share (%)'],
+  ];
+
+  const sortedCats = Array.from(byCategory.entries()).sort((a, b) => b[1] - a[1]);
+  for (const [catId, amount] of sortedCats) {
+    const name = catMap.get(catId)?.name ?? 'Other';
+    const share = monthExpense > 0 ? ((amount / monthExpense) * 100).toFixed(1) : '0';
+    lines.push([name, String(amount), `${share}%`]);
+  }
+
+  if (savingsGoals.length > 0) {
+    lines.push([], ['Savings Goal', 'Current', 'Target', 'Progress (%)']);
+    for (const g of savingsGoals) {
+      const pct = g.targetAmount > 0 ? Math.round((g.currentAmount / g.targetAmount) * 100) : 0;
+      lines.push([g.name, String(g.currentAmount), String(g.targetAmount), `${pct}%`]);
+    }
+  }
+
+  return '\uFEFF' + lines.map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
 }
 
 function parseCsvRows(raw: string): string[][] {
@@ -212,11 +384,17 @@ function parseCsvRows(raw: string): string[][] {
   return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
 }
 
-function parsePaymentMethodFromCsv(raw: string | undefined): PaymentMethod | undefined {
+function parsePaymentMethodFromCsv(
+  raw: string | undefined,
+  paymentMethods: PaymentMethodItem[]
+): string | undefined {
   if (!raw) return undefined;
   const normalized = raw.trim().toLowerCase();
   if (!normalized) return undefined;
-  if (normalized === 'cash') return 'cash';
+  const matched = paymentMethods.find(
+    (m) => m.label.toLowerCase() === normalized || m.id.toLowerCase() === normalized
+  );
+  if (matched) return matched.id;
   if (normalized === 'card') return 'card';
   if (normalized === 'bank' || normalized === 'bank transfer') return 'bank';
   if (normalized === 'wallet' || normalized === 'digital wallet') return 'wallet';
@@ -239,7 +417,8 @@ export interface CsvImportResult {
 export function parseTransactionsCsv(
   rawCsv: string,
   existingCategories: Category[],
-  existingSubcategories: Subcategory[]
+  existingSubcategories: Subcategory[],
+  paymentMethods: PaymentMethodItem[] = DEFAULT_PAYMENT_METHODS
 ): CsvImportResult | null {
   const rows = parseCsvRows(rawCsv);
   if (rows.length < 2) return null;
@@ -274,9 +453,9 @@ export function parseTransactionsCsv(
     const typeRaw = (cells[idx.type] ?? '').trim().toLowerCase();
     const amountRaw = (cells[idx.amount] ?? '').trim().replace(/,/g, '');
 
-    if (!isValidLocalDate(dateVal)) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) continue;
     if (typeRaw !== 'expense' && typeRaw !== 'income') continue;
-    const amount = Number(amountRaw);
+    const amount = Number.parseFloat(amountRaw);
     if (!Number.isFinite(amount) || amount <= 0) continue;
 
     const txType: TransactionType = typeRaw;
@@ -326,7 +505,9 @@ export function parseTransactionsCsv(
     const description = idx.description !== -1 ? (cells[idx.description] ?? '').trim() : '';
     const notesRaw = idx.notes !== -1 ? (cells[idx.notes] ?? '').trim() : '';
     const paymentMethod =
-      idx.paymentMethod !== -1 ? parsePaymentMethodFromCsv(cells[idx.paymentMethod]) : undefined;
+      idx.paymentMethod !== -1
+        ? parsePaymentMethodFromCsv(cells[idx.paymentMethod], paymentMethods)
+        : undefined;
 
     imported.push({
       id: makeCsvId('tx', r),

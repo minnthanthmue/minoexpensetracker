@@ -1,14 +1,24 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Search, X, SlidersHorizontal } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  MinoArrowLeftIcon,
+  MinoChevronLeftIcon,
+  MinoChevronRightIcon,
+  MinoCloseIcon,
+  MinoFilterIcon,
+  MinoSearchIcon,
+} from './MinoIcons';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import type {
   Category,
   CurrencyCode,
+  DateFormatPreference,
+  PaymentMethodItem,
   Subcategory,
   Transaction,
   TransactionType,
 } from '../types/mino';
 import {
+  formatGroupDate,
   formatMoney,
   formatMonthLabel,
   getCurrentLocalMonth,
@@ -16,219 +26,444 @@ import {
   shiftMonth,
 } from '../utils/format';
 import { TransactionRow } from './TransactionRow';
+import { PaymentMethodLogo } from './PaymentMethodLogo';
 
 interface HistoryScreenProps {
   transactions: Transaction[];
   categories: Category[];
   subcategories: Subcategory[];
+  paymentMethods: PaymentMethodItem[];
+  dateFormat: DateFormatPreference;
   currency: CurrencyCode;
   onEditTransaction: (tx: Transaction) => void;
-  onAddTransaction: () => void;
-  initialFilter?: { categoryId: string; start: string; end: string } | null;
+  onAddOnDate?: (date: string) => void;
+  onBack?: () => void;
 }
 
 type TypeFilter = 'all' | TransactionType;
-
-const dateParts = (dateKey: string) => {
-  const date = new Date(`${dateKey}T00:00:00`);
-  return {
-    weekday: date.toLocaleDateString('en-US', { weekday: 'short' }),
-    day: date.toLocaleDateString('en-US', { day: '2-digit' }),
-    full: date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }),
-  };
-};
 
 export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   transactions,
   categories,
   subcategories,
+  paymentMethods,
+  dateFormat,
   currency,
   onEditTransaction,
-  onAddTransaction,
-  initialFilter = null,
+  onBack,
 }) => {
-  const [monthFilter, setMonthFilter] = useState<string>(initialFilter ? 'all' : getCurrentLocalMonth());
-  const [categoryFilterId, setCategoryFilterId] = useState<string | null>(initialFilter?.categoryId ?? null);
-  const [dateRangeFilter, setDateRangeFilter] = useState<{ start: string; end: string } | null>(initialFilter ? { start: initialFilter.start, end: initialFilter.end } : null);
+  const [monthFilter, setMonthFilter] = useState<string>(getCurrentLocalMonth());
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
 
-  const categoryMap = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories]);
-  const subcategoryMap = useMemo(() => new Map(subcategories.map((subcategory) => [subcategory.id, subcategory])), [subcategories]);
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [paymentFilter, setPaymentFilter] = useState<string>('all');
+
+  const categoryMap = useMemo(
+    () => new Map(categories.map((c) => [c.id, c])),
+    [categories]
+  );
+
+  const subcategoryMap = useMemo(
+    () => new Map(subcategories.map((s) => [s.id, s])),
+    [subcategories]
+  );
+
+  const availableCategories = useMemo(
+    () =>
+      typeFilter === 'all'
+        ? categories
+        : categories.filter((c) => c.type === typeFilter),
+    [categories, typeFilter]
+  );
+
+  useEffect(() => {
+    if (
+      categoryFilter !== 'all' &&
+      !availableCategories.some((c) => c.id === categoryFilter)
+    ) {
+      setCategoryFilter('all');
+    }
+  }, [availableCategories, categoryFilter]);
+
+  const activeFilterCount =
+    (categoryFilter !== 'all' ? 1 : 0) + (paymentFilter !== 'all' ? 1 : 0);
 
   const filtered = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return transactions.filter((transaction) => {
-      if (dateRangeFilter && (transaction.date < dateRangeFilter.start || transaction.date > dateRangeFilter.end)) return false;
-      if (!dateRangeFilter && monthFilter !== 'all' && !transaction.date.startsWith(monthFilter)) return false;
-      if (categoryFilterId && transaction.categoryId !== categoryFilterId) return false;
-      if (typeFilter !== 'all' && transaction.type !== typeFilter) return false;
-      if (query) {
-        const categoryName = categoryMap.get(transaction.categoryId)?.name.toLowerCase() ?? '';
-        const subcategoryName = transaction.subcategoryId ? subcategoryMap.get(transaction.subcategoryId)?.name.toLowerCase() ?? '' : '';
-        const payment = (getPaymentMethodLabel(transaction.paymentMethod) ?? '').toLowerCase();
-        const searchable = [categoryName, subcategoryName, transaction.description, transaction.notes ?? '', payment, String(transaction.amount)].join(' ').toLowerCase();
-        if (!searchable.includes(query)) return false;
+    const q = searchQuery.trim().toLowerCase();
+    return transactions.filter((tx) => {
+      if (monthFilter !== 'all' && !tx.date.startsWith(monthFilter)) return false;
+      if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
+      if (categoryFilter !== 'all' && tx.categoryId !== categoryFilter) return false;
+      if (paymentFilter !== 'all' && tx.paymentMethod !== paymentFilter) return false;
+      if (q) {
+        const catName = categoryMap.get(tx.categoryId)?.name.toLowerCase() ?? '';
+        const subName = tx.subcategoryId
+          ? subcategoryMap.get(tx.subcategoryId)?.name.toLowerCase() ?? ''
+          : '';
+        const desc = tx.description.toLowerCase();
+        const notes = (tx.notes ?? '').toLowerCase();
+        const payment = (
+          getPaymentMethodLabel(tx.paymentMethod, paymentMethods) ?? ''
+        ).toLowerCase();
+        const amt = String(tx.amount);
+        if (
+          !catName.includes(q) &&
+          !subName.includes(q) &&
+          !desc.includes(q) &&
+          !notes.includes(q) &&
+          !payment.includes(q) &&
+          !amt.includes(q)
+        ) {
+          return false;
+        }
       }
       return true;
     });
-  }, [transactions, monthFilter, typeFilter, searchQuery, categoryMap, subcategoryMap, categoryFilterId, dateRangeFilter]);
+  }, [
+    transactions,
+    monthFilter,
+    typeFilter,
+    categoryFilter,
+    paymentFilter,
+    searchQuery,
+    categoryMap,
+    subcategoryMap,
+    paymentMethods,
+  ]);
 
   const grouped = useMemo(() => {
-    const map = new Map<string, Transaction[]>();
-    filtered.forEach((transaction) => {
-      const existing = map.get(transaction.date) ?? [];
-      existing.push(transaction);
-      map.set(transaction.date, existing);
-    });
-    return [...map.entries()].map(([date, items]) => ({
-      date,
-      items: items.sort((a, b) => b.createdAt - a.createdAt),
-      income: items.reduce((sum, item) => sum + (item.type === 'income' ? item.amount : 0), 0),
-      expense: items.reduce((sum, item) => sum + (item.type === 'expense' ? item.amount : 0), 0),
-    })).sort((a, b) => b.date.localeCompare(a.date)).map((group) => ({ ...group, net: group.income - group.expense }));
+    const groups: {
+      date: string;
+      items: Transaction[];
+      income: number;
+      expense: number;
+    }[] = [];
+    const byDate = new Map<string, Transaction[]>();
+
+    for (const tx of filtered) {
+      const list = byDate.get(tx.date);
+      if (list) list.push(tx);
+      else byDate.set(tx.date, [tx]);
+    }
+
+    for (const [date, items] of byDate.entries()) {
+      let income = 0;
+      let expense = 0;
+      for (const item of items) {
+        if (item.type === 'income') income += item.amount;
+        else expense += item.amount;
+      }
+      groups.push({ date, items, income, expense });
+    }
+
+    return groups;
   }, [filtered]);
 
-  const totals = useMemo(() => filtered.reduce((sum, transaction) => {
-    if (transaction.type === 'income') sum.income += transaction.amount;
-    else sum.expense += transaction.amount;
-    return sum;
-  }, { income: 0, expense: 0 }), [filtered]);
+  const periodTotals = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    for (const tx of filtered) {
+      if (tx.type === 'income') income += tx.amount;
+      else expense += tx.amount;
+    }
+    return { income, expense };
+  }, [filtered]);
 
   const isAllMonths = monthFilter === 'all';
   const activeMonth = isAllMonths ? getCurrentLocalMonth() : monthFilter;
-  const net = totals.income - totals.expense;
-  const flow = totals.income + totals.expense;
-  const incomeShare = flow > 0 ? totals.income / flow * 100 : 0;
-  const expenseShare = flow > 0 ? totals.expense / flow * 100 : 0;
-  const touchStartX = useRef<number | null>(null);
-
-  const shiftSelectedMonth = (direction: -1 | 1) => {
-    setDateRangeFilter(null);
-    setCategoryFilterId(null);
-    setMonthFilter(shiftMonth(activeMonth, direction));
-  };
-
-  const resetFilters = () => {
-    setDateRangeFilter(null);
-    setCategoryFilterId(null);
-    setTypeFilter('all');
-    setSearchQuery('');
-    setSearchOpen(false);
-    setMonthFilter(getCurrentLocalMonth());
-  };
-
-  const monthLabel = dateRangeFilter ? 'Selected period' : isAllMonths ? 'All activity' : formatMonthLabel(monthFilter);
 
   return (
-    <div data-screen="history" className="mino-screen min-w-0">
-      <header className="flex items-center px-1">
-        <h1 className="text-[24px] font-semibold tracking-[-.02em] text-[var(--mino-ink)]">History</h1>
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="flex items-center gap-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back"
+              className="btn-tactile min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-full text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8] hover:bg-white/60 dark:hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[#C9B9E8]"
+            >
+              <MinoArrowLeftIcon className="w-5 h-5" strokeWidth={1.75} />
+            </button>
+          )}
+          <h1 className="text-[22px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8]">
+            History
+          </h1>
+        </div>
+
+        {filtered.length > 0 && (
+          <div className="flex items-center gap-2 text-[13px] tabular-nums">
+            <span className="font-semibold text-[#386396] dark:text-[#A9CEF7]">
+              +{formatMoney(periodTotals.income, currency)}
+            </span>
+            <span className="text-[#89838D]" aria-hidden="true">
+              ·
+            </span>
+            <span className="font-semibold text-[#8E4865] dark:text-[#F1B8CE]">
+              −{formatMoney(periodTotals.expense, currency)}
+            </span>
+          </div>
+        )}
       </header>
 
-      <motion.section
-        aria-label="Selected period summary"
-        className="glass-hero overflow-hidden rounded-[24px] p-5"
-        onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }}
-        onTouchEnd={(event) => {
-          if (touchStartX.current === null || dateRangeFilter) return;
-          const delta = event.changedTouches[0].clientX - touchStartX.current;
-          if (Math.abs(delta) > 48) shiftSelectedMonth(delta < 0 ? 1 : -1);
-          touchStartX.current = null;
-        }}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <button type="button" onClick={() => shiftSelectedMonth(-1)} aria-label="Previous month" className="btn-tactile flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[var(--mino-secondary)] shadow-sm"><ChevronLeft size={17} /></button>
-          <div className="min-w-0 flex-1 text-center">
-            <h2 className="truncate text-[17px] font-semibold tracking-[-.02em] text-[var(--mino-ink)]">{monthLabel}</h2>
+      {/* Filter Bar */}
+      <div className="glass-subtle rounded-2xl p-3.5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMonthFilter(shiftMonth(activeMonth, -1))}
+              aria-label="Previous month"
+              className="btn-tactile min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8]"
+            >
+              <MinoChevronLeftIcon className="w-4 h-4" strokeWidth={1.85} />
+            </button>
+            <span className="min-w-[116px] text-center text-sm font-medium text-[#29252B] dark:text-[#F5F2F8] truncate">
+              {formatMonthLabel(monthFilter, dateFormat, currency)}
+            </span>
+            <button
+              type="button"
+              onClick={() => setMonthFilter(shiftMonth(activeMonth, 1))}
+              aria-label="Next month"
+              className="btn-tactile min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#6D6771] dark:text-[#A29CA8] hover:text-[#29252B] dark:hover:text-[#F5F2F8]"
+            >
+              <MinoChevronRightIcon className="w-4 h-4" strokeWidth={1.85} />
+            </button>
           </div>
-          <button type="button" onClick={() => shiftSelectedMonth(1)} aria-label="Next month" className="btn-tactile flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[var(--mino-secondary)] shadow-sm"><ChevronRight size={17} /></button>
-          <button type="button" onClick={() => { setDateRangeFilter(null); setCategoryFilterId(null); setMonthFilter(isAllMonths ? getCurrentLocalMonth() : 'all'); }} className="btn-tactile rounded-full px-2 py-2 text-[10px] font-semibold text-[var(--mino-accent)]">{isAllMonths ? 'Month' : 'All'}</button>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMonthFilter(isAllMonths ? getCurrentLocalMonth() : 'all')}
+              className={`btn-tactile min-h-[38px] px-3 rounded-xl text-xs font-medium whitespace-nowrap border ${
+                isAllMonths
+                  ? 'bg-[#EEE9FA] dark:bg-[#C9B9E8]/25 border-[#C9B9E8] text-[#4B3B78] dark:text-[#F5F2F8]'
+                  : 'text-[#6D6771] dark:text-[#A29CA8] bg-white/75 dark:bg-white/[0.05] border-white/80 dark:border-white/[0.08]'
+              }`}
+            >
+              All
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowFilters((v) => !v)}
+              aria-expanded={showFilters}
+              aria-label="Filter transactions"
+              className={`btn-tactile min-h-[38px] px-3 rounded-xl text-xs font-medium whitespace-nowrap inline-flex items-center gap-1.5 border ${
+                showFilters || activeFilterCount > 0
+                  ? 'bg-[#EEE9FA] dark:bg-[#C9B9E8]/25 border-[#C9B9E8] text-[#4B3B78] dark:text-[#F5F2F8]'
+                  : 'text-[#6D6771] dark:text-[#A29CA8] bg-white/75 dark:bg-white/[0.05] border-white/80 dark:border-white/[0.08]'
+              }`}
+            >
+              <MinoFilterIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>{activeFilterCount > 0 ? `Filter (${activeFilterCount})` : 'Filter'}</span>
+            </button>
+          </div>
         </div>
 
-        <div className="mt-5 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[var(--mino-muted)]">Net balance</p>
-          <p className={`mt-1 text-[34px] font-bold tracking-[-.045em] tabular-nums ${net > 0 ? 'text-[var(--mino-income)]' : net < 0 ? 'text-[var(--mino-expense)]' : 'text-[var(--mino-ink)]'}`}>{net > 0 ? '+' : net < 0 ? '−' : ''}{formatMoney(Math.abs(net), currency)}</p>
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="relative flex-1 min-w-0">
+            <MinoSearchIcon
+              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#89838D] dark:text-[#A29CA8] pointer-events-none"
+              strokeWidth={1.75}
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search..."
+              aria-label="Search transactions"
+              className="w-full min-h-[42px] pl-10 pr-9 rounded-xl bg-white/80 dark:bg-white/[0.05] border border-white/85 dark:border-white/[0.1] text-sm text-[#29252B] dark:text-[#F5F2F8] placeholder:text-[#89838D] focus:outline-none focus:border-[#C9B9E8]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="btn-tactile absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-full text-[#6D6771]"
+              >
+                <MinoCloseIcon className="w-3.5 h-3.5" strokeWidth={1.85} />
+              </button>
+            )}
+          </div>
+
+          <LayoutGroup id="history-type-filter">
+            <div
+              role="group"
+              aria-label="Type"
+              className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/70 dark:bg-white/[0.05] border border-white/80 dark:border-white/[0.08] sm:w-[228px] shrink-0"
+            >
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'expense', label: 'Expenses' },
+                  { id: 'income', label: 'Income' },
+                ] as const
+              ).map((tab) => {
+                const active = typeFilter === tab.id;
+                const activeBg =
+                  tab.id === 'expense'
+                    ? 'bg-[#FCE8F0] dark:bg-[#EABFD0]/25'
+                    : tab.id === 'income'
+                      ? 'bg-[#E5F0FC] dark:bg-[#BBD3F0]/25'
+                      : 'bg-[#EEE9FA] dark:bg-[#C9B9E8]/25';
+                const activeText =
+                  tab.id === 'expense'
+                    ? 'text-[#7A3B56] dark:text-[#F5C2D5]'
+                    : tab.id === 'income'
+                      ? 'text-[#2F5787] dark:text-[#BCD9FA]'
+                      : 'text-[#4B3B78] dark:text-[#F5F2F8]';
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setTypeFilter(tab.id)}
+                    className={`relative btn-tactile min-h-[34px] px-2 rounded-lg text-xs font-medium whitespace-nowrap ${
+                      active ? activeText : 'text-[#6D6771] dark:text-[#A29CA8]'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="history-type-pill"
+                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                        className={`absolute inset-0 rounded-lg ${activeBg}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </LayoutGroup>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[var(--mino-border)] pt-3">
-          <div className="p-0">
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-[var(--mino-income)]"><ArrowDownLeft size={12} /> Money in</div>
-            <p className="mt-1.5 text-[17px] font-bold tabular-nums tracking-[-.025em] text-[var(--mino-income)]">+{formatMoney(totals.income, currency)}</p>
-          </div>
-          <div className="border-l border-[var(--mino-border)] pl-3">
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-[var(--mino-expense)]"><ArrowUpRight size={12} /> Money out</div>
-            <p className="mt-1.5 text-[17px] font-bold tabular-nums tracking-[-.025em] text-[var(--mino-expense)]">−{formatMoney(totals.expense, currency)}</p>
-          </div>
-        </div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/85" aria-label="Income compared with expenses">
-          <div className="flex h-full w-full"><span className="h-full bg-[var(--mino-income)] transition-[width] duration-500" style={{ width: `${incomeShare}%` }} /><span className="h-full bg-[var(--mino-expense)] transition-[width] duration-500" style={{ width: `${expenseShare}%` }} /></div>
-        </div>
-      </motion.section>
-
-      <section className="sticky top-0 z-30 -mx-1 space-y-2 rounded-[18px] bg-[var(--mino-bg)]/95 px-1 py-2 backdrop-blur-xl" aria-label="Transaction filters">
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setSearchOpen((open) => !open)} aria-expanded={searchOpen} aria-label={searchOpen ? 'Close search' : 'Search transactions'} className={`btn-tactile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${searchOpen ? 'border-[var(--mino-border)] bg-[var(--mino-subtle)] text-[var(--mino-accent)]' : 'border-[var(--mino-border)] bg-white text-[var(--mino-secondary)]'}`}>{searchOpen ? <X size={16} /> : <Search size={16} />}</button>
-          <div className="flex min-w-0 flex-1 items-center gap-1 rounded-xl border border-[var(--mino-border)] bg-white p-1">
-            {([
-              { id: 'all', label: 'All', dot: '' },
-              { id: 'expense', label: 'Expenses', dot: 'var(--mino-expense)' },
-              { id: 'income', label: 'Income', dot: 'var(--mino-income)' },
-            ] as const).map((tab) => {
-              const active = typeFilter === tab.id;
-              return <button key={tab.id} type="button" onClick={() => setTypeFilter(tab.id)} aria-pressed={active} className={`btn-tactile flex min-h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 text-[10px] font-semibold ${active ? 'bg-[var(--mino-field)] text-[var(--mino-ink)]' : 'text-[var(--mino-secondary)]'}`}>
-                {tab.dot && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: tab.dot }} />}{tab.label}
-              </button>;
-            })}
-          </div>
-          <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} aria-label="More filters" className={`btn-tactile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${categoryFilterId ? 'border-[var(--mino-border)] bg-[var(--mino-subtle)] text-[var(--mino-accent)]' : 'border-[var(--mino-border)] bg-white text-[var(--mino-secondary)]'}`}><SlidersHorizontal size={15} /></button>
-        </div>
         <AnimatePresence initial={false}>
-          {searchOpen && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden"><input type="search" autoFocus value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search name, category, note or amount" aria-label="Search transactions" className="min-h-10 w-full rounded-xl border border-[var(--mino-border)] bg-white px-3 text-[12px] text-[var(--mino-ink)] placeholder:text-[var(--mino-muted)]" /></motion.div>}
-          {filtersOpen && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden"><div className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2.5"><div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[.1em] text-[var(--mino-muted)]">Category filter</p><p className="mt-0.5 truncate text-xs font-medium text-[var(--mino-ink)]">{categoryFilterId ? categoryMap.get(categoryFilterId)?.name ?? 'Selected category' : 'All categories'}</p></div>{categoryFilterId ? <button type="button" onClick={() => setCategoryFilterId(null)} className="text-[11px] font-semibold text-[var(--mino-accent)]">Clear</button> : <span className="text-[10px] text-[var(--mino-muted)]">Use an Insights category link</span>}</div></motion.div>}
-        </AnimatePresence>
-        {dateRangeFilter && <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-[10px] text-[var(--mino-secondary)]"><span>{dateRangeFilter.start} – {dateRangeFilter.end}</span><button type="button" onClick={resetFilters} className="font-semibold text-[var(--mino-accent)]">Clear period</button></div>}
-      </section>
+          {showFilters && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.18 }}
+              className="overflow-hidden"
+            >
+              <div className="pt-2.5 border-t border-[#29252B]/[0.06] dark:border-white/[0.08] space-y-2.5">
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  aria-label="Category"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white/85 dark:bg-white/[0.05] border border-white/90 dark:border-white/[0.1] text-xs text-[#29252B] dark:text-[#F5F2F8] focus:outline-none focus:border-[#C9B9E8]"
+                >
+                  <option value="all" className="bg-[#FFFAF8] dark:bg-[#191820]">
+                    All categories
+                  </option>
+                  {availableCategories.map((c) => (
+                    <option key={c.id} value={c.id} className="bg-[#FFFAF8] dark:bg-[#191820]">
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
 
-      <div className="flex items-center justify-between px-1">
-        <div><p className="mino-section-label">THE LEDGER</p><h2 className="mt-0.5 text-[16px] font-semibold text-[var(--mino-ink)]">Daily activity</h2></div>
-        <span className="text-[10px] font-medium text-[var(--mino-muted)]">Newest first</span>
+                <div
+                  role="group"
+                  aria-label="Payment method"
+                  className="flex flex-wrap gap-1.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setPaymentFilter('all')}
+                    className={`btn-tactile min-h-[34px] px-3 rounded-xl text-xs transition-colors ${
+                      paymentFilter === 'all'
+                        ? 'bg-[#EEE9FA] border border-[#C9B9E8]/80 text-[#3F3163] font-medium'
+                        : 'bg-white/80 border border-white/90 text-[#6D6771] hover:bg-white'
+                    }`}
+                  >
+                    All payments
+                  </button>
+                  {paymentMethods.map((pm) => {
+                    const active = paymentFilter === pm.id;
+                    return (
+                      <button
+                        key={pm.id}
+                        type="button"
+                        onClick={() => setPaymentFilter(active ? 'all' : pm.id)}
+                        className={`btn-tactile min-h-[34px] px-2.5 rounded-xl text-xs inline-flex items-center gap-1.5 transition-colors ${
+                          active
+                            ? 'bg-[#EEE9FA] border border-[#C9B9E8]/80 text-[#3F3163] font-medium'
+                            : 'bg-white/80 border border-white/90 text-[#5C5562] hover:bg-white'
+                        }`}
+                      >
+                        <PaymentMethodLogo methodId={pm.id} label={pm.label} size="xs" />
+                        <span>{pm.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      <p className="sr-only" aria-live="polite" aria-atomic="true">{filtered.length} {filtered.length === 1 ? 'transaction' : 'transactions'} shown.</p>
-
+      {/* Daily Grouped List */}
       {grouped.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 px-4 py-8 text-center">
-          <p className="text-[13px] font-medium text-[var(--mino-secondary)]">{transactions.length === 0 ? 'No transactions yet.' : 'No matching transactions.'}</p>
-          {transactions.length === 0 ? <button type="button" onClick={onAddTransaction} className="text-[12px] font-semibold text-[var(--mino-accent)]">Add transaction <span aria-hidden="true">›</span></button> : <button type="button" onClick={resetFilters} className="text-[12px] font-semibold text-[var(--mino-accent)]">Reset filters <span aria-hidden="true">›</span></button>}
+        <div className="glass-surface rounded-[26px] py-14 px-5 text-center">
+          <p className="text-[15px] font-medium text-[#29252B] dark:text-[#F5F2F8]">
+            No transactions
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
-          <AnimatePresence initial={false}>
-            {grouped.map((group) => {
-              const date = dateParts(group.date);
-              return <motion.section key={group.date} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: .2 }} className="grid grid-cols-[48px_minmax(0,1fr)] items-start gap-3">
-                <div className="sticky top-[112px] flex flex-col items-center gap-1 bg-transparent px-1 pt-2">
-                  <span className="text-[9px] font-semibold uppercase tracking-[.08em] text-[var(--mino-secondary)]">{date.weekday}</span>
-                  <span className="text-[18px] font-semibold leading-none tabular-nums text-[var(--mino-ink)]">{date.day}</span>
-                  <span className="mt-1 h-1.5 w-1.5 rounded-full bg-[var(--mino-muted)]" />
+          {grouped.map((group) => (
+            <section
+              key={group.date}
+              aria-label={formatGroupDate(group.date, dateFormat, currency)}
+              className="glass-surface rounded-[26px] px-4 py-3"
+            >
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#29252B]/[0.06] dark:border-white/[0.08]">
+                <h2 className="text-[12px] font-medium text-[#6D6771] dark:text-[#A29CA8]">
+                  {formatGroupDate(group.date, dateFormat, currency)}
+                </h2>
+                <div className="flex items-center gap-2 text-[12px] font-semibold tabular-nums">
+                  {group.income > 0 && (
+                    <span className="text-[#386396] dark:text-[#A9CEF7]">
+                      +{formatMoney(group.income, currency)}
+                    </span>
+                  )}
+                  {group.income > 0 && group.expense > 0 && (
+                    <span className="text-[#89838D]" aria-hidden="true">
+                      ·
+                    </span>
+                  )}
+                  {group.expense > 0 && (
+                    <span className="text-[#8E4865] dark:text-[#F1B8CE]">
+                      −{formatMoney(group.expense, currency)}
+                    </span>
+                  )}
                 </div>
-                <div className="overflow-hidden rounded-[20px] border border-[var(--mino-border)] bg-white shadow-[0_1px_2px_rgba(20,22,31,.035),0_10px_24px_rgba(108,96,142,.055)]">
-                  <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--mino-subtle)] px-3.5 py-3">
-                    <div className="min-w-0"><p className="truncate text-[12px] font-semibold text-[var(--mino-ink)]">{date.full}</p><p className="mt-0.5 text-[9px] font-medium uppercase tracking-[.1em] text-[var(--mino-muted)]">{group.items.length} {group.items.length === 1 ? 'transaction' : 'transactions'}</p></div>
-                    <p className={`text-[11px] font-bold tabular-nums ${group.net > 0 ? 'text-[var(--mino-income)]' : group.net < 0 ? 'text-[var(--mino-expense)]' : 'text-[var(--mino-secondary)]'}`}>Net {group.net > 0 ? '+' : group.net < 0 ? '−' : ''}{formatMoney(Math.abs(group.net), currency)}</p>
-                  </div>
-                  <div className="px-3.5">
-                    {group.items.map((transaction, index) => <div key={transaction.id} className={index ? 'border-t border-[var(--mino-border)]' : ''}>
-                      <TransactionRow transaction={transaction} category={categoryMap.get(transaction.categoryId)} categories={categories} subcategory={transaction.subcategoryId ? subcategoryMap.get(transaction.subcategoryId) : undefined} currency={currency} showDate={false} onSelect={onEditTransaction} />
-                    </div>)}
-                  </div>
-                </div>
-              </motion.section>;
-            })}
-          </AnimatePresence>
+              </div>
+
+              <div className="divide-y divide-[#29252B]/[0.06] dark:divide-white/[0.08]">
+                {group.items.map((tx) => (
+                  <TransactionRow
+                    key={tx.id}
+                    transaction={tx}
+                    category={categoryMap.get(tx.categoryId)}
+                    subcategory={
+                      tx.subcategoryId ? subcategoryMap.get(tx.subcategoryId) : undefined
+                    }
+                    paymentMethods={paymentMethods}
+                    dateFormat={dateFormat}
+                    currency={currency}
+                    showDate={false}
+                    onSelect={onEditTransaction}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
       )}
     </div>

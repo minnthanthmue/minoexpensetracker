@@ -2,8 +2,9 @@ import type {
   Category,
   CurrencyOption,
   MinoSettings,
-  PaymentMethod,
+  PaymentMethodItem,
   Subcategory,
+  UserProfile,
 } from '../types/mino';
 
 export const CURRENCIES: CurrencyOption[] = [
@@ -17,12 +18,20 @@ export const CURRENCIES: CurrencyOption[] = [
   { code: 'CAD', symbol: 'C$', name: 'Canadian Dollar', decimals: 2 },
 ];
 
-export const PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
-  { id: 'cash', label: 'Cash' },
-  { id: 'card', label: 'Card' },
-  { id: 'bank', label: 'Bank transfer' },
-  { id: 'wallet', label: 'Digital wallet' },
+export const DEFAULT_PAYMENT_METHODS: PaymentMethodItem[] = [
+  { id: 'cash', label: 'Cash', isDefault: true },
+  { id: 'card', label: 'Credit Card', isDefault: true },
+  { id: 'debit', label: 'Debit Card', isDefault: true },
+  { id: 'bank', label: 'Bank Transfer', isDefault: true },
+  { id: 'paypay', label: 'PayPay', isDefault: true },
+  { id: 'suica', label: 'Suica', isDefault: true },
+  { id: 'pasmo', label: 'PASMO', isDefault: true },
+  { id: 'rakuten-pay', label: 'Rakuten Pay', isDefault: true },
+  { id: 'pm-other', label: 'Other', isDefault: true },
 ];
+
+// Backward-compatible alias for helpers referencing PAYMENT_METHODS
+export const PAYMENT_METHODS = DEFAULT_PAYMENT_METHODS;
 
 export const DEFAULT_CATEGORIES: Category[] = [
   { id: 'exp-food', name: 'Food', type: 'expense', icon: 'utensils', isDefault: true },
@@ -95,7 +104,17 @@ export const DEFAULT_SUBCATEGORIES: Subcategory[] = [
   { id: 'sub-other-misc', categoryId: 'exp-other', name: 'Miscellaneous', isDefault: true },
 ];
 
+export const DEFAULT_PROFILE: UserProfile = {
+  name: '',
+  email: '',
+  bio: '',
+  accent: 'lavender',
+};
+
 export const DEFAULT_SETTINGS: MinoSettings = {
   currency: 'JPY',
   monthlyBudget: null,
+  darkMode: false,
+  dateFormat: 'auto',
+  profile: DEFAULT_PROFILE,
 };

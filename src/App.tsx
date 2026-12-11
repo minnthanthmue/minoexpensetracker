@@ -1,167 +1,68 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Check,
-  History,
-  Home,
-  Landmark,
-  PieChart,
-} from 'lucide-react';
-
-import { AnimatePresence, motion, MotionConfig } from 'motion/react';
-import { LiquidGlassTabBar, type LiquidGlassTabItem } from '@/components/ui/liquid-glass-tab-bar';
-
-import { AuthScreen } from './components/auth/AuthScreen';
+  MinoCheckIcon,
+  MinoHomeIcon,
+  MinoInsightsIcon,
+  MinoPlusIcon,
+} from './components/MinoIcons';
+import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react';
 import { HistoryScreen } from './components/HistoryScreen';
 import { HomeScreen } from './components/HomeScreen';
 import { InsightsScreen } from './components/InsightsScreen';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { SettingsScreen } from './components/SettingsScreen';
-import { DebtsScreen } from './components/DebtsScreen';
 import { TransactionModal } from './components/TransactionModal';
+import { type TransactionInput, useMinoStore } from './hooks/useMinoStore';
+import type { TabId, Transaction } from './types/mino';
 
-import { useAuth } from './hooks/useAuth';
-import { useDebtStore } from './hooks/useDebtStore';
-
-import {
-  type TransactionInput,
-  useMinoStore,
-} from './hooks/useMinoStore';
-
-import type { TabId, Transaction, TransactionType } from './types/mino';
-
-import { setStorageUser } from './utils/storage';
-import { getCurrencyMeta } from './utils/format';
-
-
-function MinoLoadingScreen() {
-  return (
-    <div className="mino-canvas flex min-h-dvh items-center justify-center px-6 py-10">
-      <div className="glass-surface flex w-full max-w-[320px] flex-col items-center rounded-3xl px-7 py-9 text-center">
-        <img src="/mino-logo.png" alt="" className="mb-4 h-14 w-14 object-contain" />
-        <div aria-hidden="true" className="mb-5 w-full space-y-3">
-          <div className="mino-skeleton mx-auto h-3 w-28 rounded-full" />
-          <div className="mino-skeleton mx-auto h-8 w-48 rounded-xl" />
-          <div className="grid grid-cols-2 gap-3 pt-2">
-            <div className="mino-skeleton h-20 rounded-2xl" />
-            <div className="mino-skeleton h-20 rounded-2xl" />
-          </div>
-          <div className="mino-skeleton h-14 rounded-2xl" />
-        </div>
-        <p className="text-sm font-semibold text-slate-900">Getting Mino ready</p>
-        <p className="mt-1 text-xs text-slate-600">Loading your personal workspace…</p>
-        <p className="sr-only" role="status" aria-live="polite">Loading Mino.</p>
-      </div>
-    </div>
-  );
-}
-
-/* ---------------------------------------------
-   Main authenticated application
---------------------------------------------- */
-
-type ThemeMode = 'light' | 'dark' | 'system';
-
-interface MinoAppProps {
-  themeMode: ThemeMode;
-  onThemeModeChange: (mode: ThemeMode) => void;
-  userId: string;
-  userEmail: string;
-  username: string;
-  avatarUrl: string;
-  createdAt: string;
-}
-
-function MinoApp({
-  themeMode,
-  onThemeModeChange,
-  userId,
-  userEmail,
-  username,
-  avatarUrl,
-  createdAt,
-}: MinoAppProps) {
-  /* ---------------------------------------------
-     Transaction and settings store
-  --------------------------------------------- */
-
+export default function App() {
   const {
     transactions,
     categories,
     subcategories,
+    paymentMethods,
+    budgets,
+    recurringRules,
+    savingsGoals,
+    templates,
+    debts,
     settings,
-    budgetHistory,
     summary,
+    currentMonthBudget,
     addTransaction,
-    restoreTransaction,
     updateTransaction,
     deleteTransaction,
     addCategory,
-    deleteCategory,
     addSubcategory,
-    renameSubcategory,
-    deleteSubcategory,
+    addPaymentMethod,
+    renamePaymentMethod,
+    deletePaymentMethod,
+    upsertMonthlyBudget,
+    deleteMonthlyBudget,
+    addRecurringRule,
+    updateRecurringRule,
+    toggleRecurringRule,
+    deleteRecurringRule,
     importCsvTransactions,
     updateSettings,
     restoreBackup,
     clearAllData,
-  } = useMinoStore(userId);
-
-  /* ---------------------------------------------
-     Debt store
-  --------------------------------------------- */
-
-  const {
-    debts,
-    payments,
-    loading: debtsLoading,
-    loadError: debtsLoadError,
-    refreshDebts,
-    addDebt,
-    updateDebt,
-    deleteDebt,
-    addPayment,
-  } = useDebtStore(userId);
-
-  /* ---------------------------------------------
-     Navigation and modal state
-  --------------------------------------------- */
+  } = useMinoStore();
 
   const [activeTab, setActiveTab] = useState<TabId>('home');
-  const [historyFilter, setHistoryFilter] = useState<{ categoryId: string; start: string; end: string } | null>(null);
-
   const [modalOpen, setModalOpen] = useState(false);
-  const [newTransactionType, setNewTransactionType] = useState<TransactionType>('expense');
-  const [debtOverlayOpen, setDebtOverlayOpen] = useState(false);
-
-  const [editingTx, setEditingTx] =
-    useState<Transaction | null>(null);
-
-  const [prefillTransaction, setPrefillTransaction] =
-    useState<Transaction | null>(null);
-
-  /* ---------------------------------------------
-     Toast state
-  --------------------------------------------- */
-
-  const [toastMessage, setToastMessage] =
-    useState<string | null>(null);
-  const [toastAction, setToastAction] =
-    useState<(() => void) | null>(null);
-
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+  const [modalDefaultDate, setModalDefaultDate] = useState<string | undefined>(undefined);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  const showToast = useCallback((message: string, action?: () => void) => {
+  const showToast = useCallback((message: string) => {
     setToastMessage(message);
-    setToastAction(action ?? null);
-
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
-
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
-      setToastAction(null);
       toastTimerRef.current = null;
     }, 2000);
   }, []);
@@ -174,475 +75,301 @@ function MinoApp({
     };
   }, []);
 
-  /* ---------------------------------------------
-     Transaction modal handlers
-  --------------------------------------------- */
-
-  const openAddModal = useCallback((initialType?: TransactionType) => {
+  const openAddModal = useCallback((date?: string) => {
     setEditingTx(null);
-    setPrefillTransaction(null);
-    setNewTransactionType(initialType ?? 'expense');
+    setModalDefaultDate(typeof date === 'string' ? date : undefined);
     setModalOpen(true);
   }, []);
 
   const openEditModal = useCallback((tx: Transaction) => {
     setEditingTx(tx);
-    setPrefillTransaction(null);
-    setNewTransactionType(tx.type);
+    setModalDefaultDate(undefined);
     setModalOpen(true);
   }, []);
-
-  const openDuplicateDraft = useCallback((tx: Transaction) => {
-    setEditingTx(null);
-    setPrefillTransaction(tx);
-    setNewTransactionType(tx.type);
-    setModalOpen(true);
-  }, []);
-
-  const closeTransactionModal = useCallback(() => {
-    setModalOpen(false);
-    setEditingTx(null);
-    setPrefillTransaction(null);
-  }, []);
-
-  /* ---------------------------------------------
-     Save transaction
-  --------------------------------------------- */
 
   const handleSaveTransaction = useCallback(
-    (data: TransactionInput): boolean => {
+    (data: TransactionInput) => {
       if (editingTx) {
-        const updated = updateTransaction(editingTx.id, data);
-
-        if (!updated) return false;
-
+        updateTransaction(editingTx.id, data);
         showToast('Transaction updated');
       } else {
-        const added = addTransaction(data);
-
-        if (!added) return false;
-
-        showToast('Saved', () => {
-          deleteTransaction(added.id);
-          showToast('Transaction undone');
-        });
+        addTransaction(data);
+        showToast('Transaction saved');
       }
-
-      return true;
     },
-    [
-      editingTx,
-      updateTransaction,
-      addTransaction,
-      deleteTransaction,
-      showToast,
-    ]
+    [editingTx, updateTransaction, addTransaction, showToast]
   );
-
-  /* ---------------------------------------------
-     Delete transaction
-  --------------------------------------------- */
 
   const handleDeleteTransaction = useCallback(
     (id: string) => {
-      const deleted = transactions.find((item) => item.id === id);
-      if (!deleted) return;
       deleteTransaction(id);
-      showToast('Deleted', () => {
-        restoreTransaction(deleted);
-        showToast('Transaction restored');
-      });
+      showToast('Transaction deleted');
     },
-    [transactions, deleteTransaction, restoreTransaction, showToast]
+    [deleteTransaction, showToast]
   );
 
-  /* ---------------------------------------------
-     Navigation items
-  --------------------------------------------- */
-
-  const navItems = useMemo<LiquidGlassTabItem[]>(() => [
-    { id: 'home', label: 'Home', icon: <Home strokeWidth={1.85} /> },
-    { id: 'history', label: 'History', icon: <History strokeWidth={1.85} /> },
-    { id: 'insights', label: 'Insights', icon: <PieChart strokeWidth={1.85} /> },
-    { id: 'debts', label: 'Debts', icon: <Landmark strokeWidth={1.85} /> },
-  ], []);
-
-  /* ---------------------------------------------
-     Render application
-  --------------------------------------------- */
+  const navigateTo = useCallback((tab: TabId) => {
+    setActiveTab(tab);
+  }, []);
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative isolate flex min-h-dvh flex-col overflow-x-hidden bg-transparent text-slate-900">
+      <div className="relative min-h-dvh text-[#29252B] dark:text-[#F5F2F8] flex flex-col">
+        {/* Unified pastel gradient backdrop across Home, History, Insights, and Settings */}
+        <div aria-hidden="true" className="fixed inset-0 -z-10 pointer-events-none mino-canvas" />
 
-        {/* Background */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none fixed inset-0 -z-10 mino-canvas ${(activeTab === 'home' || activeTab === 'insights') ? 'mino-canvas--mesh' : ''}`}
-        />
-
-        {/* Toast notification */}
+        {/* Subtle Save / Delete Confirmation Toast */}
         <AnimatePresence>
           {toastMessage && (
             <motion.div
               key="mino-toast"
-              initial={{
-                opacity: 0,
-                y: -12,
-                scale: 0.96,
-              }}
-              animate={{
-                opacity: 1,
-                y: 0,
-                scale: 1,
-              }}
-              exit={{
-                opacity: 0,
-                y: -8,
-                scale: 0.96,
-              }}
-              transition={{
-                duration: 0.2,
-                ease: [0.22, 1, 0.36, 1],
-              }}
+              initial={{ opacity: 0, y: -12, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.96 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               role="status"
               aria-live="polite"
-              className="pointer-events-auto fixed left-1/2 top-[calc(env(safe-area-inset-top,0px)+12px)] z-50 flex -translate-x-1/2 items-center gap-3 rounded-full glass-surface px-4 py-2 text-xs font-medium text-slate-900 "
+              className="fixed top-[calc(14px+env(safe-area-inset-top,0px))] md:top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none glass-surface rounded-full px-4 py-2 flex items-center gap-2 text-xs font-medium text-[#29252B] dark:text-[#F5F2F8]"
             >
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--mino-field)] text-[var(--mino-accent)]  ">
-                <Check
-                  className="h-2.5 w-2.5"
-                  strokeWidth={2.5}
-                  aria-hidden="true"
-                />
+              <span className="w-4 h-4 rounded-full bg-[#EEE9FA] dark:bg-[#C9B9E8]/25 flex items-center justify-center text-[#5E4B8A] dark:text-[#D5C7F2]">
+                <MinoCheckIcon className="w-2.5 h-2.5" strokeWidth={2.5} />
               </span>
-
               <span>{toastMessage}</span>
-              {toastAction && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const action = toastAction;
-                    if (!action) return;
-                    setToastMessage(null);
-                    setToastAction(null);
-                    if (toastTimerRef.current !== null) {
-                      window.clearTimeout(toastTimerRef.current);
-                      toastTimerRef.current = null;
-                    }
-                    action();
-                  }}
-                  className="min-h-11 min-w-[44px] rounded-full px-2 font-semibold text-[var(--mino-secondary)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--mino-accent)] "
-                >
-                  Undo
-                </button>
-              )}
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Keyboard users can bypass persistent navigation and go straight to the active screen. */}
-        <a
-          href="#mino-main"
-          className="sr-only fixed left-4 top-4 z-[70] rounded-full bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-lg focus:not-sr-only focus:outline-2 focus:outline-offset-2 focus:outline-white"
-        >
-          Skip to content
-        </a>
+        {/* Desktop Top Header */}
+        <header className="hidden md:block sticky top-0 z-30 bg-[#FFFAF8]/72 dark:bg-[#16151B]/78 backdrop-blur-xl border-b border-white/75 dark:border-white/[0.08]">
+          <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
+            <a
+              href="#home"
+              onClick={(e) => {
+                e.preventDefault();
+                setActiveTab('home');
+              }}
+              className="text-[18px] font-semibold tracking-tight text-[#29252B] dark:text-[#F5F2F8] whitespace-nowrap shrink-0"
+            >
+              Mino
+            </a>
 
-        {/* Main content */}
-        <main
-          id="mino-main"
-          className="mx-auto min-h-0 w-full max-w-[430px] flex-1 px-4 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(7.75rem+env(safe-area-inset-bottom,0px))]"
-        >
+            <button
+              type="button"
+              onClick={() => openAddModal()}
+              className="btn-tactile min-h-[40px] px-4 rounded-xl bg-gradient-to-r from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] dark:from-[#EABFD0]/25 dark:via-[#C9B9E8]/25 dark:to-[#BBD3F0]/25 border border-[#C9B9E8]/65 dark:border-[#C9B9E8]/35 hover:brightness-[0.98] text-[#29252B] dark:text-[#F5F2F8] text-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+            >
+              <MinoPlusIcon className="w-4 h-4" strokeWidth={2} />
+              Add transaction
+            </button>
+          </div>
+        </header>
+
+        {/* Main Content with Smooth Page Transitions */}
+        <main className="flex-1 w-full max-w-4xl mx-auto px-5 sm:px-6 pt-6 sm:pt-10 pb-[calc(112px+env(safe-area-inset-bottom,0px))]">
           <OfflineIndicator />
 
-          <div
-            id="mino-active-panel"
-            role="region"
-            aria-label={`${activeTab[0]?.toUpperCase() ?? ''}${activeTab.slice(1)} screen`}
-            tabIndex={-1}
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={activeTab}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-              >
-                {/* Home */}
-                {activeTab === 'home' && (
-                  <HomeScreen
-                    transactions={transactions}
-                    categories={categories}
-                    subcategories={subcategories}
-                    settings={settings}
-                    summary={summary}
-                    debts={debts}
-                    username={username}
-                    onEditTransaction={openEditModal}
-                    onAddTransaction={openAddModal}
-                    onNavigate={setActiveTab}
-                  />
-                )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {activeTab === 'home' && (
+                <HomeScreen
+                  transactions={transactions}
+                  categories={categories}
+                  subcategories={subcategories}
+                  paymentMethods={paymentMethods}
+                  currentMonthBudget={currentMonthBudget}
+                  settings={settings}
+                  summary={summary}
+                  onOpenAdd={() => openAddModal()}
+                  onEditTransaction={openEditModal}
+                  onNavigate={navigateTo}
+                />
+              )}
 
-                {/* History */}
-                {activeTab === 'history' && (
-                  <HistoryScreen
-                    transactions={transactions}
-                    categories={categories}
-                    subcategories={subcategories}
-                    currency={settings.currency}
-                    onEditTransaction={openEditModal}
-                    onAddTransaction={openAddModal}
-                    initialFilter={historyFilter}
-                  />
-                )}
+              {activeTab === 'history' && (
+                <HistoryScreen
+                  transactions={transactions}
+                  categories={categories}
+                  subcategories={subcategories}
+                  paymentMethods={paymentMethods}
+                  dateFormat={settings.dateFormat}
+                  currency={settings.currency}
+                  onEditTransaction={openEditModal}
+                  onAddOnDate={(d) => openAddModal(d)}
+                  onBack={() => navigateTo('home')}
+                />
+              )}
 
-                {/* Insights */}
-                {activeTab === 'insights' && (
-                  <InsightsScreen
-                    transactions={transactions}
-                    categories={categories}
-                    subcategories={subcategories}
-                    currency={settings.currency}
-                    onEditTransaction={openEditModal}
-                    onAddTransaction={openAddModal}
-                    debts={debts}
-                    debtsLoading={debtsLoading}
-                    onNavigate={() => setActiveTab('debts')}
-                    onNavigateToHistory={(filter) => {
-                      setHistoryFilter(filter);
-                      setActiveTab('history');
-                    }}
-                  />
-                )}
+              {activeTab === 'insights' && (
+                <InsightsScreen
+                  transactions={transactions}
+                  categories={categories}
+                  subcategories={subcategories}
+                  budgets={budgets}
+                  fallbackMonthlyBudget={settings.monthlyBudget}
+                  dateFormat={settings.dateFormat}
+                  currency={settings.currency}
+                />
+              )}
 
-                {/* Debts */}
-                {activeTab === 'debts' && (
-                  <DebtsScreen
-                    debts={debts}
-                    payments={payments}
-                    currencySymbol={getCurrencyMeta(settings.currency).symbol}
-                    loading={debtsLoading}
-                    loadError={debtsLoadError}
-                    onRetry={refreshDebts}
-                    onAddDebt={addDebt}
-                    onUpdateDebt={updateDebt}
-                    onDeleteDebt={deleteDebt}
-                    onAddPayment={addPayment}
-                    onOverlayOpenChange={setDebtOverlayOpen}
-                  />
-                )}
-
-                {/* Settings */}
-                {activeTab === 'settings' && (
-                  <SettingsScreen
-                    themeMode={themeMode}
-                    onThemeModeChange={onThemeModeChange}
-                    transactions={transactions}
-                    budgetHistory={budgetHistory}
-                    categories={categories}
-                    subcategories={subcategories}
-                    settings={settings}
-                    userId={userId}
-                    userEmail={userEmail}
-                    username={username}
-                    avatarUrl={avatarUrl}
-                    createdAt={createdAt}
-                    onBack={() => setActiveTab('home')}
-                    onUpdateSettings={updateSettings}
-                    onAddCategory={addCategory}
-                    onDeleteCategory={deleteCategory}
-                    onAddSubcategory={addSubcategory}
-                    onRenameSubcategory={renameSubcategory}
-                    onDeleteSubcategory={deleteSubcategory}
-                    onImportCsv={importCsvTransactions}
-                    onRestoreBackup={restoreBackup}
-                    onClearAllData={clearAllData}
-                  />
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </div>
+              {activeTab === 'settings' && (
+                <SettingsScreen
+                  transactions={transactions}
+                  categories={categories}
+                  subcategories={subcategories}
+                  paymentMethods={paymentMethods}
+                  budgets={budgets}
+                  recurringRules={recurringRules}
+                  savingsGoals={savingsGoals}
+                  templates={templates}
+                  debts={debts}
+                  settings={settings}
+                  onUpdateSettings={updateSettings}
+                  onAddPaymentMethod={addPaymentMethod}
+                  onRenamePaymentMethod={renamePaymentMethod}
+                  onDeletePaymentMethod={deletePaymentMethod}
+                  onUpsertMonthlyBudget={upsertMonthlyBudget}
+                  onDeleteMonthlyBudget={deleteMonthlyBudget}
+                  onAddRecurringRule={addRecurringRule}
+                  onUpdateRecurringRule={updateRecurringRule}
+                  onToggleRecurringRule={toggleRecurringRule}
+                  onDeleteRecurringRule={deleteRecurringRule}
+                  onImportCsv={importCsvTransactions}
+                  onRestoreBackup={restoreBackup}
+                  onClearAllData={clearAllData}
+                  onBack={() => navigateTo('home')}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
         </main>
 
-        {/* ---------------------------------------------
-            Floating mobile navigation
-        --------------------------------------------- */}
+        {/* Floating Liquid Glass Bottom Navigation Bar (Home, Add, Insights) */}
+        <nav
+          aria-label="Main navigation"
+          className="fixed left-1/2 -translate-x-1/2 bottom-[calc(14px+env(safe-area-inset-bottom,0px))] z-40 rounded-full liquid-glass-nav p-1.5 max-w-[calc(100vw-24px)]"
+        >
+          <LayoutGroup id="mino-nav">
+            <div className="grid grid-cols-3 items-center gap-1 sm:gap-1.5 min-w-[234px] sm:min-w-[268px]">
+              {/* Home */}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.96 }}
+                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                onClick={() => navigateTo('home')}
+                aria-current={activeTab === 'home' ? 'page' : undefined}
+                className="relative min-h-[46px] px-3 sm:px-4 py-1.5 flex flex-col items-center justify-center gap-1 rounded-full select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+              >
+                {activeTab === 'home' && (
+                  <motion.span
+                    layoutId="mino-liquid-glass-pill"
+                    transition={{
+                      type: 'spring',
+                      stiffness: 420,
+                      damping: 36,
+                      mass: 0.85,
+                    }}
+                    className="absolute inset-0 rounded-full bg-gradient-to-br from-[#EEE9FA]/92 via-[#FCE8F0]/78 to-[#E5F0FC]/84 dark:from-[#C9B9E8]/[0.24] dark:via-[#EABFD0]/[0.15] dark:to-[#BBD3F0]/[0.2] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.9),0_1px_3px_rgba(68,52,92,0.06)] dark:shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.16)]"
+                    aria-hidden="true"
+                  />
+                )}
+                <MinoHomeIcon
+                  className={`relative z-10 w-[20px] h-[20px] transition-all duration-200 ease-out ${
+                    activeTab === 'home'
+                      ? 'scale-[1.03] text-[#4B3B78] dark:text-[#D5C7F2]'
+                      : 'scale-100 text-[#89838D] dark:text-[#9C99A3]'
+                  }`}
+                  strokeWidth={1.75}
+                />
+                <span
+                  className={`relative z-10 text-[10px] sm:text-[10.5px] leading-none tracking-tight whitespace-nowrap transition-colors duration-200 ease-out ${
+                    activeTab === 'home'
+                      ? 'font-semibold text-[#4B3B78] dark:text-[#D5C7F2]'
+                      : 'font-normal text-[#6D6771] dark:text-[#9C99A3]'
+                  }`}
+                >
+                  Home
+                </span>
+              </motion.button>
 
-        {!modalOpen && !debtOverlayOpen && (
-          <nav
-            aria-label="Main navigation"
-            className="fixed inset-x-3 bottom-[calc(0.625rem+env(safe-area-inset-bottom,0px))] z-40 mx-auto w-[calc(100%-1.5rem)] max-w-[430px] px-1"
-          >
-            <LiquidGlassTabBar
-              items={navItems}
-              value={activeTab}
-              onChange={(id) => {
-                if (id === 'history') setHistoryFilter(null);
-                setActiveTab(id as TabId);
-              }}
-              centerAction={() => openAddModal()}
-              className="mino-tabbar-surface"
-            />
-          </nav>
-        )}
+              {/* Center Plus / Add Action */}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.94 }}
+                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                onClick={() => openAddModal()}
+                aria-label="Add transaction"
+                className="min-h-[46px] px-3 sm:px-4 py-1.5 flex items-center justify-center rounded-full bg-gradient-to-br from-[#FCE8F0] via-[#EEE9FA] to-[#E5F0FC] dark:from-[#EABFD0]/28 dark:via-[#C9B9E8]/28 dark:to-[#BBD3F0]/28 border border-[#C9B9E8]/60 dark:border-[#C9B9E8]/35 text-[#4B3B78] dark:text-[#F5F2F8] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.9),0_1px_3px_rgba(68,52,92,0.08)] dark:shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.16)] select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+              >
+                <MinoPlusIcon className="w-[21px] h-[21px]" strokeWidth={2.1} />
+              </motion.button>
 
-        {/* ---------------------------------------------
-            Transaction modal
-        --------------------------------------------- */}
+              {/* Insights */}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.96 }}
+                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                onClick={() => navigateTo('insights')}
+                aria-current={activeTab === 'insights' ? 'page' : undefined}
+                className="relative min-h-[46px] px-3 sm:px-4 py-1.5 flex flex-col items-center justify-center gap-1 rounded-full select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9B9E8]"
+              >
+                {activeTab === 'insights' && (
+                  <motion.span
+                    layoutId="mino-liquid-glass-pill"
+                    transition={{
+                      type: 'spring',
+                      stiffness: 420,
+                      damping: 36,
+                      mass: 0.85,
+                    }}
+                    className="absolute inset-0 rounded-full bg-gradient-to-br from-[#EEE9FA]/92 via-[#FCE8F0]/78 to-[#E5F0FC]/84 dark:from-[#C9B9E8]/[0.24] dark:via-[#EABFD0]/[0.15] dark:to-[#BBD3F0]/[0.2] shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.9),0_1px_3px_rgba(68,52,92,0.06)] dark:shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.16)]"
+                    aria-hidden="true"
+                  />
+                )}
+                <MinoInsightsIcon
+                  className={`relative z-10 w-[20px] h-[20px] transition-all duration-200 ease-out ${
+                    activeTab === 'insights'
+                      ? 'scale-[1.03] text-[#4B3B78] dark:text-[#D5C7F2]'
+                      : 'scale-100 text-[#89838D] dark:text-[#9C99A3]'
+                  }`}
+                  strokeWidth={1.75}
+                />
+                <span
+                  className={`relative z-10 text-[10px] sm:text-[10.5px] leading-none tracking-tight whitespace-nowrap transition-colors duration-200 ease-out ${
+                    activeTab === 'insights'
+                      ? 'font-semibold text-[#4B3B78] dark:text-[#D5C7F2]'
+                      : 'font-normal text-[#6D6771] dark:text-[#9C99A3]'
+                  }`}
+                >
+                  Insights
+                </span>
+              </motion.button>
+            </div>
+          </LayoutGroup>
+        </nav>
 
+        {/* Add / Edit Transaction Sheet */}
         <TransactionModal
           isOpen={modalOpen}
           editingTransaction={editingTx}
-          prefillTransaction={prefillTransaction}
+          defaultDate={modalDefaultDate}
+          transactions={transactions}
           categories={categories}
           subcategories={subcategories}
+          paymentMethods={paymentMethods}
           currency={settings.currency}
-          transactions={transactions}
-          initialType={newTransactionType}
-          onClose={closeTransactionModal}
+          onClose={() => setModalOpen(false)}
           onSave={handleSaveTransaction}
-          onDuplicate={openDuplicateDraft}
           onDelete={handleDeleteTransaction}
           onAddCategory={addCategory}
           onAddSubcategory={addSubcategory}
         />
       </div>
     </MotionConfig>
-  );
-}
-
-/* ---------------------------------------------
-   Authenticated user gate
---------------------------------------------- */
-
-interface AuthenticatedGateProps {
-  themeMode: ThemeMode;
-  onThemeModeChange: (mode: ThemeMode) => void;
-  userId: string;
-  userEmail: string;
-  username: string;
-  avatarUrl: string;
-  createdAt: string;
-}
-
-function AuthenticatedGate({
-  themeMode,
-  onThemeModeChange,
-  userId,
-  userEmail,
-  username,
-  avatarUrl,
-  createdAt,
-}: AuthenticatedGateProps) {
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    setStorageUser(userId);
-    setReady(true);
-
-    return () => {
-      setStorageUser(null);
-    };
-  }, [userId]);
-
-  if (!ready) {
-    return <MinoLoadingScreen />;
-  }
-
-  return (
-    <MinoApp
-      themeMode={themeMode}
-      onThemeModeChange={onThemeModeChange}
-      userId={userId}
-      userEmail={userEmail}
-      username={username}
-      avatarUrl={avatarUrl}
-      createdAt={createdAt}
-    />
-  );
-}
-
-/* ---------------------------------------------
-   App entry point
---------------------------------------------- */
-
-export default function App() {
-  const { user, loading, authEvent } = useAuth();
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
-    try {
-      const stored = window.localStorage.getItem('mino-theme-mode-v1');
-      return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
-    } catch { return 'system'; }
-  });
-
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const applyTheme = () => {
-      const dark = themeMode === 'dark' || (themeMode === 'system' && media.matches);
-      document.documentElement.classList.toggle('dark', dark);
-      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-      const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-      if (themeMeta) themeMeta.content = dark ? '#09090B' : '#FAFAFA';
-    };
-    applyTheme();
-    if (themeMode === 'system') media.addEventListener('change', applyTheme);
-    try { window.localStorage.setItem('mino-theme-mode-v1', themeMode); } catch { /* storage may be unavailable */ }
-    return () => media.removeEventListener('change', applyTheme);
-  }, [themeMode]);
-
-
-  if (loading) {
-    return <MinoLoadingScreen />;
-  }
-
-  // Supabase emits PASSWORD_RECOVERY after the email link is opened.
-  if (authEvent === 'PASSWORD_RECOVERY') {
-    return <AuthScreen passwordRecovery />;
-  }
-
-  // The authentication screen handles sign-in/sign-up.
-  // useAuth observes the Supabase authentication state.
-  if (!user) {
-    return <AuthScreen />;
-  }
-
-  const userEmail = user.email ?? '';
-
-  // Prefer display_name but support older username metadata.
-  const displayName =
-    typeof user.user_metadata?.display_name === 'string'
-      ? user.user_metadata.display_name
-      : '';
-
-  const existingUsername =
-    typeof user.user_metadata?.username === 'string'
-      ? user.user_metadata.username
-      : '';
-
-  const username = displayName || existingUsername;
-
-  // Public avatar URL saved in Supabase user metadata.
-  const avatarUrl =
-    typeof user.user_metadata?.avatar_url === 'string'
-      ? user.user_metadata.avatar_url
-      : '';
-
-  const createdAt = user.created_at ?? '';
-
-  return (
-    <AuthenticatedGate
-      key={user.id}
-      themeMode={themeMode}
-      onThemeModeChange={setThemeMode}
-      userId={user.id}
-      userEmail={userEmail}
-      username={username}
-      avatarUrl={avatarUrl}
-      createdAt={createdAt}
-    />
   );
 }

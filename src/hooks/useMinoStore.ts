@@ -1,58 +1,60 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_CATEGORIES,
+  DEFAULT_PAYMENT_METHODS,
   DEFAULT_SETTINGS,
   DEFAULT_SUBCATEGORIES,
 } from '../data/defaults';
-
 import type {
   Category,
   CategoryIconName,
-  CurrencyCode,
+  DebtItem,
   MinoBackup,
   MinoSettings,
-  MonthlyBudgetRecord,
+  MonthlyBudget,
   PaymentMethod,
+  PaymentMethodItem,
+  RecurringFrequency,
+  RecurringTransaction,
+  SavingsGoal,
   Subcategory,
   Transaction,
+  TransactionTemplate,
   TransactionType,
 } from '../types/mino';
-
+import { getCurrentLocalMonth, getTodayLocalDate, roundCurrencyAmount } from '../utils/format';
 import {
-  getCurrentLocalMonth,
-  getTodayLocalDate,
-  isValidLocalDate,
-} from '../utils/format';
-
+  computeMonthlyBudgetSnapshot,
+  generateDueRecurringTransactions,
+  getUpcomingRecurring,
+} from '../utils/recurring';
 import {
-  loadBudgetHistory,
+  loadBudgets,
   loadCategories,
+  loadDebts,
+  loadPaymentMethods,
+  loadRecurring,
+  loadSavingsGoals,
   loadSettings,
   loadSubcategories,
+  loadTemplates,
   loadTransactions,
-  saveBudgetHistory,
+  saveBudgets,
   saveCategories,
+  saveDebts,
+  savePaymentMethods,
+  saveRecurring,
+  saveSavingsGoals,
   saveSettings,
   saveSubcategories,
+  saveTemplates,
   saveTransactions,
-  validateBackup,
 } from '../utils/storage';
 
-import {
-  fetchTransactions,
-  addTransactionToCloud,
-  deleteTransactionFromCloud,
-} from '../services/transactionService';
-
 function generateId(prefix: string): string {
-  if (
-    typeof crypto !== 'undefined' &&
-    typeof crypto.randomUUID === 'function'
-  ) {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return `${prefix}-${crypto.randomUUID()}`;
   }
-
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
@@ -65,399 +67,171 @@ export interface TransactionInput {
   notes?: string;
   paymentMethod?: PaymentMethod;
   date: string;
+  receiptImage?: string;
 }
 
-function hasValidTransactionFields(
-  input: TransactionInput,
-  categories: Category[],
-  subcategories: Subcategory[]
-): boolean {
-  const category = categories.find(
-    (item) => item.id === input.categoryId
-  );
-
-  if (
-    !Number.isFinite(input.amount) ||
-    input.amount <= 0 ||
-    !category ||
-    category.type !== input.type
-  ) {
-    return false;
-  }
-
-  return (
-    !input.subcategoryId ||
-    subcategories.some(
-      (subcategory) =>
-        subcategory.id === input.subcategoryId &&
-        subcategory.categoryId === input.categoryId
-    )
-  );
+export interface RecurringInput {
+  name: string;
+  type: TransactionType;
+  amount: number;
+  categoryId: string;
+  subcategoryId?: string;
+  paymentMethod?: PaymentMethod;
+  notes?: string;
+  frequency: RecurringFrequency;
+  startDate: string;
+  endDate?: string;
+  enabled?: boolean;
 }
 
-function roundTransactionAmount(
-  amount: number,
-  currency: CurrencyCode
-): number {
-  return currency === 'JPY' || currency === 'MMK'
-    ? Math.round(amount)
-    : Math.round(amount * 100) / 100;
-}
-
-export function useMinoStore(userId: string) {
-  const [transactions, setTransactions] = useState<Transaction[]>(
-    () => loadTransactions()
+export function useMinoStore() {
+  const [transactions, setTransactions] = useState<Transaction[]>(() => loadTransactions());
+  const [categories, setCategories] = useState<Category[]>(() => loadCategories());
+  const [subcategories, setSubcategories] = useState<Subcategory[]>(() => loadSubcategories());
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodItem[]>(() =>
+    loadPaymentMethods()
   );
-
-  const [categories, setCategories] = useState<Category[]>(
-    () => loadCategories()
+  const [budgets, setBudgets] = useState<MonthlyBudget[]>(() => loadBudgets());
+  const [recurringRules, setRecurringRules] = useState<RecurringTransaction[]>(() =>
+    loadRecurring()
   );
+  const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>(() => loadSavingsGoals());
+  const [templates, setTemplates] = useState<TransactionTemplate[]>(() => loadTemplates());
+  const [debts, setDebts] = useState<DebtItem[]>(() => loadDebts());
+  const [settings, setSettings] = useState<MinoSettings>(() => loadSettings());
 
-  const [subcategories, setSubcategories] = useState<Subcategory[]>(
-    () => loadSubcategories()
-  );
-
-  const [settings, setSettings] = useState<MinoSettings>(
-    () => loadSettings()
-  );
-
-  const [budgetHistory, setBudgetHistory] = useState<
-    MonthlyBudgetRecord[]
-  >(() => loadBudgetHistory());
-
-  const [cloudReady, setCloudReady] = useState(false);
-  const [syncRevision, setSyncRevision] = useState(0);
-
-  // Keep a boot snapshot so edits made while the first cloud request is
-  // offline can be distinguished from unchanged local data during merge.
-  const initialLocalSnapshotRef = useRef(
-    new Map(transactions.map((transaction) => [transaction.id, JSON.stringify(transaction)]))
-  );
-  const cloudLoadedRef = useRef(false);
-
-  const currentMonth = getCurrentLocalMonth();
-
-  // Keep the latest transactions available to asynchronous operations.
-  const transactionsRef = useRef(transactions);
-  transactionsRef.current = transactions;
-
-  // Snapshot of transactions already represented in local/cloud storage.
-  const syncSnapshotRef = useRef<Map<string, string>>(new Map());
-
-  // Keep cloud operations in order.
-  const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
-
-  // Load cloud transactions and retry the initial fetch when connectivity returns.
+  // Keep light theme active
   useEffect(() => {
-    let cancelled = false;
-    let loadingCloud = false;
-
-    const loadCloudTransactions = async () => {
-      if (loadingCloud || cloudLoadedRef.current) return;
-      loadingCloud = true;
-      setCloudReady(false);
-
-      try {
-        const cloudTransactions = await fetchTransactions(userId);
-        if (cancelled) return;
-
-        const cloudMap = new Map(
-          cloudTransactions.map((transaction) => [
-            transaction.id,
-            JSON.stringify(transaction),
-          ])
-        );
-        const localMap = new Map(
-          transactionsRef.current.map((transaction) => [transaction.id, transaction])
-        );
-        const baseline = cloudLoadedRef.current
-          ? syncSnapshotRef.current
-          : initialLocalSnapshotRef.current;
-
-        // Preserve local edits made while offline, but prefer the cloud copy
-        // for unchanged IDs. Keep local-only rows and local deletions as well.
-        const locallyChanged = new Set(
-          Array.from(localMap.values())
-            .filter((transaction) =>
-              baseline.get(transaction.id) !== JSON.stringify(transaction)
-            )
-            .map((transaction) => transaction.id)
-        );
-        const locallyDeleted = new Set(
-          Array.from(baseline.keys()).filter((id) => !localMap.has(id))
-        );
-
-        const merged = new Map<string, Transaction>(
-          cloudTransactions.map((transaction) => [transaction.id, transaction])
-        );
-
-        for (const [id, transaction] of localMap) {
-          if (!merged.has(id) || locallyChanged.has(id)) {
-            merged.set(id, transaction);
-          }
-        }
-
-        for (const id of locallyDeleted) {
-          merged.delete(id);
-        }
-
-        // This is the last confirmed server snapshot. The sync effect below
-        // will upload local-only/edited rows and apply local deletions.
-        syncSnapshotRef.current = cloudMap;
-        cloudLoadedRef.current = true;
-        setTransactions(Array.from(merged.values()));
-        setCloudReady(true);
-      } catch (error) {
-        if (!cancelled) {
-          console.error('Failed to load transactions from Supabase:', error);
-          // Keep edits local until cloud access is restored. The online event
-          // retries this initial load before any queued changes are synced.
-          setCloudReady(false);
-        }
-      } finally {
-        loadingCloud = false;
-      }
-    };
-
-    void loadCloudTransactions();
-    window.addEventListener('online', loadCloudTransactions);
-
-    return () => {
-      cancelled = true;
-      window.removeEventListener('online', loadCloudTransactions);
-    };
-  }, [userId]);
-
-  // Re-run the delta check when the browser comes back online.
-  useEffect(() => {
-    const retryPendingChanges = () => setSyncRevision((revision) => revision + 1);
-    window.addEventListener('online', retryPendingChanges);
-    return () => window.removeEventListener('online', retryPendingChanges);
+    document.documentElement.classList.remove('dark');
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', '#FFFAF8');
+    }
   }, []);
 
-  // Detect transaction additions, edits, and deletions. Only advance the
-  // snapshot after every queued cloud operation succeeds, so failures remain
-  // detectable and can be retried when connectivity returns.
-  useEffect(() => {
-    if (!cloudReady) return;
-
-    const previous = syncSnapshotRef.current;
-    const next = new Map(
-      transactions.map((transaction) => [
-        transaction.id,
-        JSON.stringify(transaction),
-      ])
-    );
-
-    const changedTransactions = transactions.filter(
-      (transaction) => previous.get(transaction.id) !== JSON.stringify(transaction)
-    );
-    const deletedIds = Array.from(previous.keys()).filter((id) => !next.has(id));
-
-    if (changedTransactions.length === 0 && deletedIds.length === 0) return;
-
-    syncQueueRef.current = syncQueueRef.current
-      .then(async () => {
-        await Promise.all([
-          ...changedTransactions.map((transaction) =>
-            addTransactionToCloud(transaction, userId)
-          ),
-          ...deletedIds.map((id) => deleteTransactionFromCloud(id, userId)),
-        ]);
-        syncSnapshotRef.current = next;
-      })
-      .catch((error) => {
-        console.error('Failed to synchronize transactions with Supabase:', error);
-      });
-  }, [transactions, cloudReady, userId, syncRevision]);
-
-  // Save local transactions.
   useEffect(() => {
     saveTransactions(transactions);
   }, [transactions]);
 
-  // Save local categories.
   useEffect(() => {
     saveCategories(categories);
   }, [categories]);
 
-  // Save local subcategories.
   useEffect(() => {
     saveSubcategories(subcategories);
   }, [subcategories]);
 
-  // Save local settings.
+  useEffect(() => {
+    savePaymentMethods(paymentMethods);
+  }, [paymentMethods]);
+
+  useEffect(() => {
+    saveBudgets(budgets);
+  }, [budgets]);
+
+  useEffect(() => {
+    saveRecurring(recurringRules);
+  }, [recurringRules]);
+
+  useEffect(() => {
+    saveSavingsGoals(savingsGoals);
+  }, [savingsGoals]);
+
+  useEffect(() => {
+    saveTemplates(templates);
+  }, [templates]);
+
+  useEffect(() => {
+    saveDebts(debts);
+  }, [debts]);
+
   useEffect(() => {
     saveSettings(settings);
   }, [settings]);
 
-  // Save local budget history.
+  // Reliable, duplicate-safe recurring transaction generation on load and when rules update
   useEffect(() => {
-    saveBudgetHistory(budgetHistory);
-  }, [budgetHistory]);
+    const today = getTodayLocalDate();
+    const { generatedTransactions, updatedRules } = generateDueRecurringTransactions(
+      recurringRules,
+      transactions,
+      today
+    );
 
-  // Track monthly budget changes.
-  useEffect(() => {
-    if (settings.monthlyBudget === null) return;
+    if (generatedTransactions.length > 0) {
+      setTransactions((prev) => {
+        const existingIds = new Set(prev.map((t) => t.id));
+        const fresh = generatedTransactions.filter((t) => !existingIds.has(t.id));
+        return fresh.length > 0 ? [...fresh, ...prev] : prev;
+      });
+    }
 
-    setBudgetHistory((previous) => {
-      const current = previous.find(
-        (record) => record.month === currentMonth
+    const rulesChanged = updatedRules.some((r, idx) => {
+      const prev = recurringRules[idx];
+      return (
+        !prev ||
+        r.nextDueDate !== prev.nextDueDate ||
+        r.lastGeneratedDate !== prev.lastGeneratedDate ||
+        r.enabled !== prev.enabled
       );
-
-      if (current?.budget === settings.monthlyBudget) {
-        return previous;
-      }
-
-      return [
-        {
-          month: currentMonth,
-          budget: settings.monthlyBudget!,
-        },
-        ...previous.filter(
-          (record) => record.month !== currentMonth
-        ),
-      ].sort((a, b) => b.month.localeCompare(a.month));
     });
-  }, [settings.monthlyBudget, currentMonth]);
+    if (rulesChanged) {
+      setRecurringRules(updatedRules);
+    }
+  }, [recurringRules, transactions]);
 
-  // Add transaction.
-  const addTransaction = useCallback(
-    (input: TransactionInput): Transaction | null => {
-      if (
-        !hasValidTransactionFields(
-          input,
-          categories,
-          subcategories
-        ) ||
-        !isValidLocalDate(input.date)
-      ) {
-        return null;
-      }
+  const addTransaction = useCallback((input: TransactionInput) => {
+    const trimmedNotes = input.notes?.trim();
+    const next: Transaction = {
+      id: generateId('tx'),
+      type: input.type,
+      amount: input.amount,
+      categoryId: input.categoryId,
+      ...(input.subcategoryId ? { subcategoryId: input.subcategoryId } : {}),
+      description: input.description.trim(),
+      ...(trimmedNotes ? { notes: trimmedNotes } : {}),
+      ...(input.paymentMethod ? { paymentMethod: input.paymentMethod } : {}),
+      ...(input.receiptImage ? { receiptImage: input.receiptImage } : {}),
+      date: input.date,
+      createdAt: Date.now(),
+    };
+    setTransactions((prev) => [next, ...prev]);
+    return next;
+  }, []);
 
-      const amount = roundTransactionAmount(
-        input.amount,
-        settings.currency
-      );
-
-      if (amount <= 0) return null;
-
-      const trimmedNotes = input.notes?.trim();
-
-      const next: Transaction = {
-        id: generateId('tx'),
-        type: input.type,
-        amount,
-        categoryId: input.categoryId,
-        ...(input.subcategoryId
-          ? { subcategoryId: input.subcategoryId }
-          : {}),
-        description: input.description.trim(),
-        ...(trimmedNotes ? { notes: trimmedNotes } : {}),
-        ...(input.paymentMethod
-          ? { paymentMethod: input.paymentMethod }
-          : {}),
-        date: input.date,
-        createdAt: Date.now(),
-      };
-
-      setTransactions((previous) => [next, ...previous]);
-
-      return next;
-    },
-    [categories, subcategories, settings.currency]
-  );
-
-  // Restore a transaction with its original ID for Undo.
-  const restoreTransaction = useCallback((transaction: Transaction) => {
-    setTransactions((previous) =>
-      previous.some((item) => item.id === transaction.id)
-        ? previous
-        : [transaction, ...previous]
+  const updateTransaction = useCallback((id: string, updates: TransactionInput) => {
+    const trimmedNotes = updates.notes?.trim();
+    setTransactions((prev) =>
+      prev.map((tx) => {
+        if (tx.id !== id) return tx;
+        const next: Transaction = {
+          id: tx.id,
+          type: updates.type,
+          amount: updates.amount,
+          categoryId: updates.categoryId,
+          description: updates.description.trim(),
+          date: updates.date,
+          createdAt: tx.createdAt,
+          ...(tx.recurringId ? { recurringId: tx.recurringId } : {}),
+          ...(tx.recurringDate ? { recurringDate: tx.recurringDate } : {}),
+        };
+        if (updates.subcategoryId) next.subcategoryId = updates.subcategoryId;
+        if (trimmedNotes) next.notes = trimmedNotes;
+        if (updates.paymentMethod) next.paymentMethod = updates.paymentMethod;
+        if (updates.receiptImage) next.receiptImage = updates.receiptImage;
+        return next;
+      })
     );
   }, []);
 
-  // Update transaction.
-  const updateTransaction = useCallback(
-    (id: string, updates: TransactionInput): boolean => {
-      if (
-        !hasValidTransactionFields(
-          updates,
-          categories,
-          subcategories
-        ) ||
-        !isValidLocalDate(updates.date)
-      ) {
-        return false;
-      }
-
-      const amount = roundTransactionAmount(
-        updates.amount,
-        settings.currency
-      );
-
-      if (
-        amount <= 0 ||
-        !transactions.some((transaction) => transaction.id === id)
-      ) {
-        return false;
-      }
-
-      const trimmedNotes = updates.notes?.trim();
-
-      setTransactions((previous) =>
-        previous.map((tx) => {
-          if (tx.id !== id) return tx;
-
-          const next: Transaction = {
-            id: tx.id,
-            type: updates.type,
-            amount,
-            categoryId: updates.categoryId,
-            description: updates.description.trim(),
-            date: updates.date,
-            createdAt: tx.createdAt,
-          };
-
-          if (updates.subcategoryId) {
-            next.subcategoryId = updates.subcategoryId;
-          }
-
-          if (trimmedNotes) {
-            next.notes = trimmedNotes;
-          }
-
-          if (updates.paymentMethod) {
-            next.paymentMethod = updates.paymentMethod;
-          }
-
-          return next;
-        })
-      );
-
-      return true;
-    },
-    [transactions, categories, subcategories, settings.currency]
-  );
-
-  // Delete transaction.
   const deleteTransaction = useCallback((id: string) => {
-    setTransactions((previous) =>
-      previous.filter((tx) => tx.id !== id)
-    );
+    setTransactions((prev) => prev.filter((tx) => tx.id !== id));
   }, []);
 
-  // Add category.
   const addCategory = useCallback(
-    (input: {
-      name: string;
-      type: TransactionType;
-      icon: CategoryIconName;
-    }) => {
+    (input: { name: string; type: TransactionType; icon: CategoryIconName }) => {
       const trimmed = input.name.trim();
-
       if (!trimmed) return null;
-
       const next: Category = {
         id: generateId('cat'),
         name: trimmed,
@@ -465,60 +239,50 @@ export function useMinoStore(userId: string) {
         icon: input.icon,
         isDefault: false,
       };
-
-      setCategories((previous) => [...previous, next]);
-
+      setCategories((prev) => [...prev, next]);
       return next;
     },
     []
   );
 
-  // Delete category.
   const deleteCategory = useCallback(
     (id: string) => {
-      const target = categories.find((category) => category.id === id);
-
+      const target = categories.find((c) => c.id === id);
       if (!target || target.isDefault) return;
 
-      setCategories((previous) =>
-        previous.filter((category) => category.id !== id)
-      );
-
-      setSubcategories((previous) =>
-        previous.filter((subcategory) => subcategory.categoryId !== id)
-      );
-
-      // Reassign affected transactions to the default Other category.
-      setTransactions((previous) =>
-        previous.map((tx) => {
+      setCategories((prev) => prev.filter((c) => c.id !== id));
+      setSubcategories((prev) => prev.filter((s) => s.categoryId !== id));
+      setTransactions((prev) =>
+        prev.map((tx) => {
           if (tx.categoryId !== id) return tx;
-
           const { subcategoryId: _removed, ...rest } = tx;
-
           return {
             ...rest,
-            categoryId:
-              tx.type === 'income' ? 'inc-other' : 'exp-other',
+            categoryId: tx.type === 'income' ? 'inc-other' : 'exp-other',
           };
+        })
+      );
+      setBudgets((prev) =>
+        prev.map((b) => {
+          if (!(id in b.categoryLimits)) return b;
+          const { [id]: _removed, ...restLimits } = b.categoryLimits;
+          return { ...b, categoryLimits: restLimits, updatedAt: Date.now() };
         })
       );
     },
     [categories]
   );
 
-  // Add subcategory.
   const addSubcategory = useCallback(
     (input: { categoryId: string; name: string }): Subcategory | null => {
       const trimmed = input.name.trim();
-
       if (!trimmed || !input.categoryId) return null;
 
       const duplicate = subcategories.find(
-        (subcategory) =>
-          subcategory.categoryId === input.categoryId &&
-          subcategory.name.toLowerCase() === trimmed.toLowerCase()
+        (s) =>
+          s.categoryId === input.categoryId &&
+          s.name.toLowerCase() === trimmed.toLowerCase()
       );
-
       if (duplicate) return duplicate;
 
       const next: Subcategory = {
@@ -527,90 +291,58 @@ export function useMinoStore(userId: string) {
         name: trimmed,
         isDefault: false,
       };
-
-      setSubcategories((previous) => {
+      setSubcategories((prev) => {
         if (
-          previous.some(
-            (subcategory) =>
-              subcategory.categoryId === input.categoryId &&
-              subcategory.name.toLowerCase() === trimmed.toLowerCase()
+          prev.some(
+            (s) =>
+              s.categoryId === input.categoryId &&
+              s.name.toLowerCase() === trimmed.toLowerCase()
           )
         ) {
-          return previous;
+          return prev;
         }
-
-        return [...previous, next];
+        return [...prev, next];
       });
-
       return next;
     },
     [subcategories]
   );
 
-  // Rename subcategory.
   const renameSubcategory = useCallback(
     (id: string, name: string): boolean => {
       const trimmed = name.trim();
-
       if (!trimmed) return false;
-
-      const target = subcategories.find(
-        (subcategory) => subcategory.id === id
-      );
-
+      const target = subcategories.find((s) => s.id === id);
       if (!target || target.isDefault) return false;
-
       const duplicate = subcategories.some(
-        (subcategory) =>
-          subcategory.id !== id &&
-          subcategory.categoryId === target.categoryId &&
-          subcategory.name.toLowerCase() === trimmed.toLowerCase()
+        (s) =>
+          s.id !== id &&
+          s.categoryId === target.categoryId &&
+          s.name.toLowerCase() === trimmed.toLowerCase()
       );
-
       if (duplicate) return false;
 
-      setSubcategories((previous) =>
-        previous.map((subcategory) =>
-          subcategory.id === id
-            ? { ...subcategory, name: trimmed }
-            : subcategory
-        )
+      setSubcategories((prev) =>
+        prev.map((s) => (s.id === id ? { ...s, name: trimmed } : s))
       );
-
       return true;
     },
     [subcategories]
   );
 
-  // Delete subcategory.
   const deleteSubcategory = useCallback(
     (id: string, reassignToSubcategoryId?: string) => {
-      const target = subcategories.find(
-        (subcategory) => subcategory.id === id
-      );
-
+      const target = subcategories.find((s) => s.id === id);
       if (!target || target.isDefault) return;
 
-      setSubcategories((previous) =>
-        previous.filter((subcategory) => subcategory.id !== id)
-      );
-
-      setTransactions((previous) =>
-        previous.map((tx) => {
+      setSubcategories((prev) => prev.filter((s) => s.id !== id));
+      setTransactions((prev) =>
+        prev.map((tx) => {
           if (tx.subcategoryId !== id) return tx;
-
           const { subcategoryId: _removed, ...rest } = tx;
-
-          if (
-            reassignToSubcategoryId &&
-            reassignToSubcategoryId !== id
-          ) {
-            return {
-              ...rest,
-              subcategoryId: reassignToSubcategoryId,
-            };
+          if (reassignToSubcategoryId && reassignToSubcategoryId !== id) {
+            return { ...rest, subcategoryId: reassignToSubcategoryId };
           }
-
           return rest;
         })
       );
@@ -618,122 +350,458 @@ export function useMinoStore(userId: string) {
     [subcategories]
   );
 
-  // Update settings.
-  const updateSettings = useCallback(
-    (partial: Partial<MinoSettings>) => {
-      setSettings((previous) => ({
-        ...previous,
-        ...partial,
-      }));
+  // Payment methods management
+  const addPaymentMethod = useCallback(
+    (label: string): PaymentMethodItem | null => {
+      const trimmed = label.trim().slice(0, 28);
+      if (!trimmed) return null;
+      const duplicate = paymentMethods.find(
+        (m) => m.label.toLowerCase() === trimmed.toLowerCase()
+      );
+      if (duplicate) return null;
+      const next: PaymentMethodItem = {
+        id: generateId('pm'),
+        label: trimmed,
+        isDefault: false,
+      };
+      setPaymentMethods((prev) => [...prev, next]);
+      return next;
+    },
+    [paymentMethods]
+  );
+
+  const renamePaymentMethod = useCallback(
+    (id: string, label: string): boolean => {
+      const trimmed = label.trim().slice(0, 28);
+      if (!trimmed) return false;
+      const duplicate = paymentMethods.some(
+        (m) => m.id !== id && m.label.toLowerCase() === trimmed.toLowerCase()
+      );
+      if (duplicate) return false;
+      setPaymentMethods((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, label: trimmed } : m))
+      );
+      return true;
+    },
+    [paymentMethods]
+  );
+
+  const deletePaymentMethod = useCallback(
+    (id: string) => {
+      const target = paymentMethods.find((m) => m.id === id);
+      if (!target || target.isDefault) return;
+      setPaymentMethods((prev) => prev.filter((m) => m.id !== id));
+      setTransactions((prev) =>
+        prev.map((tx) => {
+          if (tx.paymentMethod !== id) return tx;
+          const { paymentMethod: _removed, ...rest } = tx;
+          return rest;
+        })
+      );
+      setRecurringRules((prev) =>
+        prev.map((r) => {
+          if (r.paymentMethod !== id) return r;
+          const { paymentMethod: _removed, ...rest } = r;
+          return rest;
+        })
+      );
+      setTemplates((prev) =>
+        prev.map((t) => {
+          if (t.paymentMethod !== id) return t;
+          const { paymentMethod: _removed, ...rest } = t;
+          return rest;
+        })
+      );
+    },
+    [paymentMethods]
+  );
+
+  // Monthly & Category Budgets
+  const upsertMonthlyBudget = useCallback(
+    (
+      month: string,
+      overallLimit: number | null,
+      categoryLimits?: Record<string, number>,
+      alsoSetAsDefault = false
+    ) => {
+      setBudgets((prev) => {
+        const existing = prev.find((b) => b.month === month);
+        const nextEntry: MonthlyBudget = {
+          month,
+          overallLimit,
+          categoryLimits: categoryLimits ?? existing?.categoryLimits ?? {},
+          updatedAt: Date.now(),
+        };
+        if (existing) {
+          return prev.map((b) => (b.month === month ? nextEntry : b));
+        }
+        return [...prev, nextEntry];
+      });
+      if (alsoSetAsDefault) {
+        setSettings((prev) => ({ ...prev, monthlyBudget: overallLimit }));
+      }
     },
     []
   );
 
-  // Import CSV transactions.
+  const setCategoryBudget = useCallback(
+    (month: string, categoryId: string, amount: number | null) => {
+      setBudgets((prev) => {
+        const existing = prev.find((b) => b.month === month);
+        const currentLimits = { ...(existing?.categoryLimits ?? {}) };
+        if (amount === null || amount <= 0) {
+          delete currentLimits[categoryId];
+        } else {
+          currentLimits[categoryId] = amount;
+        }
+        const nextEntry: MonthlyBudget = {
+          month,
+          overallLimit: existing ? existing.overallLimit : settings.monthlyBudget,
+          categoryLimits: currentLimits,
+          updatedAt: Date.now(),
+        };
+        if (existing) {
+          return prev.map((b) => (b.month === month ? nextEntry : b));
+        }
+        return [...prev, nextEntry];
+      });
+    },
+    [settings.monthlyBudget]
+  );
+
+  const deleteMonthlyBudget = useCallback(
+    (month: string) => {
+      setBudgets((prev) => {
+        const existing = prev.find((b) => b.month === month);
+        if (!existing) {
+          return [
+            ...prev,
+            { month, overallLimit: null, categoryLimits: {}, updatedAt: Date.now() },
+          ];
+        }
+        return prev.map((b) =>
+          b.month === month
+            ? { ...b, overallLimit: null, categoryLimits: {}, updatedAt: Date.now() }
+            : b
+        );
+      });
+      if (month === getCurrentLocalMonth()) {
+        setSettings((prev) => ({ ...prev, monthlyBudget: null }));
+      }
+    },
+    []
+  );
+
+  // Recurring Transactions CRUD
+  const addRecurringRule = useCallback((input: RecurringInput) => {
+    const next: RecurringTransaction = {
+      id: generateId('recrule'),
+      name: input.name.trim(),
+      type: input.type,
+      amount: input.amount,
+      categoryId: input.categoryId,
+      ...(input.subcategoryId ? { subcategoryId: input.subcategoryId } : {}),
+      ...(input.paymentMethod ? { paymentMethod: input.paymentMethod } : {}),
+      ...(input.notes?.trim() ? { notes: input.notes.trim() } : {}),
+      frequency: input.frequency,
+      startDate: input.startDate,
+      ...(input.endDate ? { endDate: input.endDate } : {}),
+      enabled: input.enabled !== false,
+      nextDueDate: input.startDate,
+      createdAt: Date.now(),
+    };
+    setRecurringRules((prev) => [next, ...prev]);
+    return next;
+  }, []);
+
+  const updateRecurringRule = useCallback((id: string, updates: RecurringInput) => {
+    setRecurringRules((prev) =>
+      prev.map((rule) => {
+        if (rule.id !== id) return rule;
+        const scheduleChanged =
+          rule.startDate !== updates.startDate || rule.frequency !== updates.frequency;
+        const nextDueDate = scheduleChanged
+          ? updates.startDate > (rule.lastGeneratedDate ?? '')
+            ? updates.startDate
+            : rule.nextDueDate
+          : rule.nextDueDate;
+        const next: RecurringTransaction = {
+          id: rule.id,
+          name: updates.name.trim(),
+          type: updates.type,
+          amount: updates.amount,
+          categoryId: updates.categoryId,
+          frequency: updates.frequency,
+          startDate: updates.startDate,
+          enabled: updates.enabled !== false,
+          nextDueDate,
+          createdAt: rule.createdAt,
+          ...(rule.lastGeneratedDate ? { lastGeneratedDate: rule.lastGeneratedDate } : {}),
+        };
+        if (updates.subcategoryId) next.subcategoryId = updates.subcategoryId;
+        if (updates.paymentMethod) next.paymentMethod = updates.paymentMethod;
+        if (updates.notes?.trim()) next.notes = updates.notes.trim();
+        if (updates.endDate) next.endDate = updates.endDate;
+        return next;
+      })
+    );
+  }, []);
+
+  const toggleRecurringRule = useCallback((id: string) => {
+    setRecurringRules((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r))
+    );
+  }, []);
+
+  const deleteRecurringRule = useCallback((id: string) => {
+    setRecurringRules((prev) => prev.filter((r) => r.id !== id));
+  }, []);
+
+  // Savings Goals CRUD
+  const addSavingsGoal = useCallback(
+    (input: { name: string; targetAmount: number; targetDate?: string; initialAmount?: number }) => {
+      const initial = input.initialAmount && input.initialAmount > 0 ? input.initialAmount : 0;
+      const contributions =
+        initial > 0
+          ? [
+              {
+                id: generateId('sc'),
+                amount: initial,
+                type: 'deposit' as const,
+                date: getTodayLocalDate(),
+                note: 'Initial deposit',
+                createdAt: Date.now(),
+              },
+            ]
+          : [];
+      const next: SavingsGoal = {
+        id: generateId('goal'),
+        name: input.name.trim(),
+        targetAmount: input.targetAmount,
+        currentAmount: initial,
+        ...(input.targetDate ? { targetDate: input.targetDate } : {}),
+        contributions,
+        createdAt: Date.now(),
+      };
+      setSavingsGoals((prev) => [...prev, next]);
+      return next;
+    },
+    []
+  );
+
+  const updateSavingsGoal = useCallback(
+    (id: string, updates: { name: string; targetAmount: number; targetDate?: string }) => {
+      setSavingsGoals((prev) =>
+        prev.map((g) => {
+          if (g.id !== id) return g;
+          const next: SavingsGoal = {
+            ...g,
+            name: updates.name.trim(),
+            targetAmount: updates.targetAmount,
+          };
+          if (updates.targetDate) next.targetDate = updates.targetDate;
+          else delete next.targetDate;
+          return next;
+        })
+      );
+    },
+    []
+  );
+
+  const deleteSavingsGoal = useCallback((id: string) => {
+    setSavingsGoals((prev) => prev.filter((g) => g.id !== id));
+  }, []);
+
+  const recordSavingsContribution = useCallback(
+    (
+      goalId: string,
+      input: {
+        amount: number;
+        type: 'deposit' | 'withdraw';
+        date: string;
+        note?: string;
+        recordAsTransaction?: boolean;
+      }
+    ): boolean => {
+      const goal = savingsGoals.find((g) => g.id === goalId);
+      if (!goal || input.amount <= 0) return false;
+      if (input.type === 'withdraw' && input.amount > goal.currentAmount) return false;
+
+      let linkedTransactionId: string | undefined;
+      if (input.recordAsTransaction) {
+        const createdTx = addTransaction({
+          type: input.type === 'deposit' ? 'expense' : 'income',
+          amount: roundCurrencyAmount(input.amount, settings.currency),
+          categoryId: input.type === 'deposit' ? 'exp-other' : 'inc-other',
+          description:
+            input.type === 'deposit'
+              ? `Savings transfer: ${goal.name}`
+              : `Savings withdrawal: ${goal.name}`,
+          notes: input.note?.trim(),
+          date: input.date,
+        });
+        linkedTransactionId = createdTx.id;
+      }
+
+      const entry = {
+        id: generateId('sc'),
+        amount: roundCurrencyAmount(input.amount, settings.currency),
+        type: input.type,
+        date: input.date,
+        ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+        ...(linkedTransactionId ? { linkedTransactionId } : {}),
+        createdAt: Date.now(),
+      };
+
+      setSavingsGoals((prev) =>
+        prev.map((g) => {
+          if (g.id !== goalId) return g;
+          const delta = input.type === 'deposit' ? entry.amount : -entry.amount;
+          return {
+            ...g,
+            currentAmount: Math.max(
+              0,
+              roundCurrencyAmount(g.currentAmount + delta, settings.currency)
+            ),
+            contributions: [entry, ...g.contributions],
+          };
+        })
+      );
+      return true;
+    },
+    [savingsGoals, addTransaction, settings.currency]
+  );
+
+  // Templates CRUD
+  const addTemplate = useCallback(
+    (input: Omit<TransactionTemplate, 'id' | 'createdAt'>) => {
+      const next: TransactionTemplate = {
+        ...input,
+        id: generateId('tpl'),
+        name: input.name.trim(),
+        createdAt: Date.now(),
+      };
+      setTemplates((prev) => [next, ...prev]);
+      return next;
+    },
+    []
+  );
+
+  const deleteTemplate = useCallback((id: string) => {
+    setTemplates((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  // Debts CRUD
+  const addDebt = useCallback(
+    (input: {
+      person: string;
+      type: 'owed_to_me' | 'i_owe';
+      amount: number;
+      note?: string;
+      dueDate?: string;
+    }) => {
+      const next: DebtItem = {
+        id: generateId('debt'),
+        person: input.person.trim(),
+        type: input.type,
+        amount: input.amount,
+        ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+        ...(input.dueDate ? { dueDate: input.dueDate } : {}),
+        settled: false,
+        createdAt: Date.now(),
+      };
+      setDebts((prev) => [next, ...prev]);
+      return next;
+    },
+    []
+  );
+
+  const toggleDebtSettled = useCallback((id: string) => {
+    setDebts((prev) =>
+      prev.map((d) => (d.id === id ? { ...d, settled: !d.settled } : d))
+    );
+  }, []);
+
+  const deleteDebt = useCallback((id: string) => {
+    setDebts((prev) => prev.filter((d) => d.id !== id));
+  }, []);
+
+  const updateSettings = useCallback((partial: Partial<MinoSettings>) => {
+    setSettings((prev) => ({ ...prev, ...partial }));
+  }, []);
+
   const importCsvTransactions = useCallback(
     (payload: {
       transactions: Transaction[];
       newCategories: Category[];
       newSubcategories: Subcategory[];
     }) => {
-      const allCategories = [
-        ...categories,
-        ...payload.newCategories,
-      ];
-
-      const allSubcategories = [
-        ...subcategories,
-        ...payload.newSubcategories,
-      ];
-
-      const imported = payload.transactions.flatMap((transaction) => {
-        if (
-          !hasValidTransactionFields(
-            transaction,
-            allCategories,
-            allSubcategories
-          ) ||
-          !isValidLocalDate(transaction.date)
-        ) {
-          return [];
-        }
-
-        const amount = roundTransactionAmount(
-          transaction.amount,
-          settings.currency
-        );
-
-        return amount > 0
-          ? [{ ...transaction, amount }]
-          : [];
-      });
-
       if (payload.newCategories.length > 0) {
-        setCategories((previous) => [
-          ...previous,
-          ...payload.newCategories,
-        ]);
+        setCategories((prev) => [...prev, ...payload.newCategories]);
       }
-
       if (payload.newSubcategories.length > 0) {
-        setSubcategories((previous) => [
-          ...previous,
-          ...payload.newSubcategories,
-        ]);
+        setSubcategories((prev) => [...prev, ...payload.newSubcategories]);
       }
-
-      if (imported.length > 0) {
-        setTransactions((previous) => [
-          ...imported,
-          ...previous,
-        ]);
+      if (payload.transactions.length > 0) {
+        setTransactions((prev) => {
+          // Prevent accidental duplicate imports on identical date+type+amount+category+description
+          const existingFingerprints = new Set(
+            prev.map(
+              (t) => `${t.date}|${t.type}|${t.amount}|${t.categoryId}|${t.description.trim()}`
+            )
+          );
+          const unique = payload.transactions.filter((t) => {
+            const fp = `${t.date}|${t.type}|${t.amount}|${t.categoryId}|${t.description.trim()}`;
+            if (existingFingerprints.has(fp)) return false;
+            existingFingerprints.add(fp);
+            return true;
+          });
+          return unique.length > 0 ? [...unique, ...prev] : prev;
+        });
       }
-    },
-    [categories, subcategories, settings.currency]
-  );
-
-  // Restore backup.
-  const restoreBackup = useCallback(
-    (backup: MinoBackup): boolean => {
-      const validated = validateBackup(backup);
-
-      if (!validated) return false;
-
-      setTransactions(validated.transactions);
-      setCategories(validated.categories);
-      setSubcategories(
-        validated.subcategories ?? DEFAULT_SUBCATEGORIES
-      );
-      setBudgetHistory(validated.budgetHistory ?? []);
-      setSettings(validated.settings);
-
-      return true;
     },
     []
   );
 
-  // Clear all data.
+  const restoreBackup = useCallback((backup: MinoBackup) => {
+    setTransactions(backup.transactions);
+    setCategories(backup.categories);
+    setSubcategories(backup.subcategories ?? DEFAULT_SUBCATEGORIES);
+    setPaymentMethods(backup.paymentMethods ?? DEFAULT_PAYMENT_METHODS);
+    setBudgets(backup.budgets ?? []);
+    setRecurringRules(backup.recurringTransactions ?? []);
+    setSavingsGoals(backup.savingsGoals ?? []);
+    setTemplates(backup.templates ?? []);
+    setDebts(backup.debts ?? []);
+    setSettings(backup.settings);
+  }, []);
+
   const clearAllData = useCallback(() => {
     setTransactions([]);
     setCategories(DEFAULT_CATEGORIES);
     setSubcategories(DEFAULT_SUBCATEGORIES);
-    setBudgetHistory([]);
-
-    setSettings(DEFAULT_SETTINGS);
+    setPaymentMethods(DEFAULT_PAYMENT_METHODS);
+    setBudgets([]);
+    setRecurringRules([]);
+    setSavingsGoals([]);
+    setTemplates([]);
+    setDebts([]);
+    setSettings((prev) => ({
+      ...DEFAULT_SETTINGS,
+      darkMode: prev.darkMode,
+    }));
   }, []);
 
-  // Sort transactions.
   const sortedTransactions = useMemo(
     () =>
       [...transactions].sort((a, b) =>
-        a.date === b.date
-          ? b.createdAt - a.createdAt
-          : b.date.localeCompare(a.date)
+        a.date === b.date ? b.createdAt - a.createdAt : b.date.localeCompare(a.date)
       ),
     [transactions]
   );
 
-  // Calculate financial summary.
+  const currentMonth = getCurrentLocalMonth();
+
   const summary = useMemo(() => {
     let totalIncome = 0;
     let totalExpense = 0;
@@ -743,35 +811,61 @@ export function useMinoStore(userId: string) {
     for (const tx of transactions) {
       if (tx.type === 'income') {
         totalIncome += tx.amount;
-
         if (tx.date.startsWith(currentMonth)) {
           monthIncome += tx.amount;
         }
       } else {
         totalExpense += tx.amount;
-
         if (tx.date.startsWith(currentMonth)) {
           monthExpense += tx.amount;
         }
       }
     }
 
+    const totalSavedGoals = savingsGoals.reduce((sum, g) => sum + g.currentAmount, 0);
+    const totalTargetGoals = savingsGoals.reduce((sum, g) => sum + g.targetAmount, 0);
+
     return {
       totalBalance: totalIncome - totalExpense,
       monthIncome,
       monthExpense,
+      totalSavedGoals,
+      totalTargetGoals,
     };
-  }, [transactions, currentMonth]);
+  }, [transactions, savingsGoals, currentMonth]);
+
+  const currentMonthBudget = useMemo(
+    () =>
+      computeMonthlyBudgetSnapshot({
+        month: currentMonth,
+        transactions,
+        categories,
+        budgets,
+        fallbackOverallBudget: settings.monthlyBudget,
+      }),
+    [currentMonth, transactions, categories, budgets, settings.monthlyBudget]
+  );
+
+  const upcomingRecurring = useMemo(
+    () => getUpcomingRecurring(recurringRules, getTodayLocalDate(), 5),
+    [recurringRules]
+  );
 
   return {
     transactions: sortedTransactions,
     categories,
     subcategories,
+    paymentMethods,
+    budgets,
+    recurringRules,
+    savingsGoals,
+    templates,
+    debts,
     settings,
-    budgetHistory,
     summary,
+    currentMonthBudget,
+    upcomingRecurring,
     addTransaction,
-    restoreTransaction,
     updateTransaction,
     deleteTransaction,
     addCategory,
@@ -779,6 +873,25 @@ export function useMinoStore(userId: string) {
     addSubcategory,
     renameSubcategory,
     deleteSubcategory,
+    addPaymentMethod,
+    renamePaymentMethod,
+    deletePaymentMethod,
+    upsertMonthlyBudget,
+    setCategoryBudget,
+    deleteMonthlyBudget,
+    addRecurringRule,
+    updateRecurringRule,
+    toggleRecurringRule,
+    deleteRecurringRule,
+    addSavingsGoal,
+    updateSavingsGoal,
+    deleteSavingsGoal,
+    recordSavingsContribution,
+    addTemplate,
+    deleteTemplate,
+    addDebt,
+    toggleDebtSettled,
+    deleteDebt,
     importCsvTransactions,
     updateSettings,
     restoreBackup,
